@@ -1,0 +1,20 @@
+[
+ {
+  "id": "07a46ef9829b5b5206e80c",
+  "name": "Electronic",
+  "songCount": 1,
+  "albumCount": 1
+ },
+ {
+  "id": "489857695bb7c4681ce82e",
+  "name": "Pop",
+  "songCount": 2,
+  "albumCount": 1
+ },
+ {
+  "id": "7d5d0e68e376aec0fb68d1",
+  "name": "Rock",
+  "songCount": 1,
+  "albumCount": 1
+ }
+]

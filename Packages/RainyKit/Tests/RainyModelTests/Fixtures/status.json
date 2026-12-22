@@ -1,0 +1,25 @@
+{
+ "initialized": true,
+ "user": {
+  "id": "PWXNNJRgkvTdF4DZiaEz4b",
+  "username": "listener",
+  "displayName": "",
+  "email": "",
+  "isAdmin": false,
+  "canManage": false,
+  "canDownload": true,
+  "restrictLibraries": false,
+  "libraryIds": [],
+  "libraryFolders": [],
+  "hasApiKey": false,
+  "twoFactor": false,
+  "hasAppPassword": false,
+  "createdAt": 1797934573949,
+  "updatedAt": 1797934573949,
+  "lastLoginAt": 1797934573964,
+  "lastSeenAt": 1797934573964
+ },
+ "version": "dev",
+ "demo": false,
+ "mayDownload": true
+}

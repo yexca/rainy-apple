@@ -1,0 +1,219 @@
+import Foundation
+import Network
+import Observation
+import RainyAPI
+import RainyAudio
+import RainyModel
+import RainyPlayer
+
+/// One signed-in account: the way to its server, its player, and what keeps both up to date.
+///
+/// The lock screen and the audio session exist once, so the app has one of these at a time and ends it with `close()`
+/// or `signOut()` before it makes the next. What else is up to the app is in `docs/architecture.md`.
+@MainActor @Observable
+public final class AccountSession {
+    public let client: APIClient
+    public let player: PlayerStore
+
+    /// Goes up whenever anything in the library may have changed: what was loaded before is out of date.
+    public private(set) var libraryVersion = 0
+    /// Everybody who listens now. It stands still while the app is in the background.
+    public private(set) var listeners: [NowPlayingEntry] = []
+
+    /// The server ended the session. To go on, the app closes this object, signs in with the same credential id, and
+    /// makes a new one, which finds the queue where it was.
+    public var isSignedOut: Bool { hasEnded || player.notices.failure?.outcome == .signedOut }
+
+    private var hasEnded = false
+
+    @ObservationIgnored private let credentials: any CredentialStore
+    @ObservationIgnored private let covers: URLCache?
+    @ObservationIgnored private let directory: URL
+    /// How long the last changes may take to reach the server.
+    @ObservationIgnored private let patience: Duration
+
+    @ObservationIgnored let restoring: Task<Void, Never>
+    @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
+    @ObservationIgnored private var followingEvents: Task<Void, Never>?
+    @ObservationIgnored private var mayHaveMissedEvents = false
+    @ObservationIgnored private var isClosed = false
+
+    /// Brings back the queue from last time, paused.
+    /// - Parameters:
+    ///   - credentials: Where the credential is stored. Signing out removes it there.
+    ///   - settings: What the listener chose last time.
+    ///   - storage: Keeps the queue, in a directory for each account.
+    ///   - caches: Keeps covers, likewise.
+    public convenience init(
+        _ credential: Credential,
+        in credentials: any CredentialStore,
+        settings: PlayerSettings = PlayerSettings(),
+        storage: URL = .applicationSupportDirectory.appending(path: "Rainy"),
+        caches: URL = .cachesDirectory.appending(path: "Rainy")
+    ) {
+        let name = credential.id.uuidString
+        let covers = URLCache(
+            memoryCapacity: 16 << 20, diskCapacity: 256 << 20, directory: caches.appending(path: name)
+        )
+        let client = APIClient(credential, coverCache: covers)
+        self.init(
+            client, in: credentials, settings: settings, directory: storage.appending(path: name), covers: covers,
+            engine: QueuePlayerEngine(locate: client.address(of:)),
+            controls: SystemMediaControls { cover, size in try? await client.cover(cover, size: size) }
+        )
+    }
+
+    init(
+        _ client: APIClient,
+        in credentials: any CredentialStore,
+        settings: PlayerSettings = PlayerSettings(),
+        directory: URL,
+        covers: URLCache? = nil,
+        engine: any AudioEngine,
+        controls: any MediaControls,
+        patience: Duration = .seconds(10)
+    ) {
+        self.client = client
+        self.credentials = credentials
+        self.covers = covers
+        self.directory = directory
+        self.patience = patience
+        let player = PlayerStore(
+            engine: engine,
+            controls: controls,
+            services: AccountServices(client: client),
+            archive: QueueFileArchive(directory: directory),
+            settings: settings
+        )
+        self.player = player
+        restoring = Task { await player.restore() }
+        watchingNetwork = Task { [weak player] in
+            for await path in NWPathMonitor() where path.status == .satisfied { player?.checkConnection() }
+        }
+    }
+
+    isolated deinit { stopWatching() }
+
+    private func stopWatching() {
+        isClosed = true
+        watchingNetwork?.cancel()
+        followingEvents?.cancel()
+        followingEvents = nil
+    }
+
+    // MARK: - What the app does
+
+    /// Sends a request for a screen. When the server answers that the session is over, `isSignedOut` tells everybody.
+    public func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+        do {
+            return try await client.send(endpoint)
+        } catch {
+            if error.isSignedOut { serverEndedSession() }
+            throw error
+        }
+    }
+
+    /// The app is in front, after its start or again.
+    public func enterForeground() {
+        player.checkConnection()
+        guard followingEvents == nil, !hasEnded, !isClosed else { return }
+        if mayHaveMissedEvents { libraryVersion += 1 }
+        mayHaveMissedEvents = false
+        followingEvents = Task { [weak self, client] in
+            for await event in client.events() { self?.receive(event) }
+        }
+    }
+
+    /// The app leaves the front. Returns when everything is saved. Without a connection that can take longer than the
+    /// system lets the app run; the rest is sent when it runs again.
+    public func enterBackground() async {
+        // The system would cut the connection. Music in the background does not need it.
+        followingEvents?.cancel()
+        followingEvents = nil
+        mayHaveMissedEvents = true
+        await player.enterBackground()
+    }
+
+    /// Stops, and saves everything. The account stays signed in.
+    public func close() async {
+        stopWatching()
+        await wait(for: player.close)
+    }
+
+    /// Signs out here and on the server, and removes what this device keeps for the account. When its credential cannot
+    /// be removed, everything stays as it was.
+    /// - Returns: False when the server did not hear of it. Its session then lasts until nobody has used it for long
+    ///   enough.
+    @discardableResult
+    public func signOut() async throws(CredentialStoreError) -> Bool {
+        try credentials.remove(client.credential.id)
+        stopWatching()
+        await wait(for: player.signOut)
+        let isOver = await endServerSession()
+        covers?.removeAllCachedResponses()
+        try? FileManager.default.removeItem(at: directory)
+        return isOver
+    }
+
+    // MARK: -
+
+    private func receive(_ event: ServerEvent) {
+        switch event {
+        case .library: libraryVersion += 1
+        case .nowPlaying(let entries): listeners = entries
+        case .reconnected:
+            libraryVersion += 1
+            player.checkConnection()
+        case .signedOut: serverEndedSession()
+        }
+    }
+
+    private func serverEndedSession() {
+        guard !isClosed else { return }
+        hasEnded = true
+        player.pause()
+    }
+
+    private func endServerSession() async -> Bool {
+        // Nobody signs in to a demo server.
+        guard client.credential.token != nil else { return true }
+        do {
+            try await client.send(.logout, within: patience)
+            return true
+        } catch {
+            return error.isSignedOut
+        }
+    }
+
+    /// Nobody wants to look at a spinner because the server is away. What takes longer goes on by itself.
+    private func wait(for work: @escaping @MainActor () async -> Void) async {
+        let (done, finish) = AsyncStream<Never>.makeStream()
+        Task {
+            await work()
+            finish.finish()
+        }
+        let alarm = Task { [patience] in
+            try? await Task.sleep(for: patience)
+            finish.finish()
+        }
+        for await _ in done {}
+        alarm.cancel()
+    }
+}
+
+extension APIClient {
+    /// Only the server gets the session. A station's address is anybody's.
+    func address(of source: PlaybackSource) -> StreamAddress {
+        switch source {
+        case .original(let track):
+            StreamAddress(url: streamURL(for: track), cookies: playbackCookies)
+        case .transcode(let track, let transcode, let start):
+            StreamAddress(
+                url: streamURL(for: track, as: transcode.format, bitrate: transcode.bitrate, from: start),
+                cookies: playbackCookies
+            )
+        case .file(let url), .radio(let url):
+            StreamAddress(url: url)
+        }
+    }
+}

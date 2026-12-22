@@ -1,0 +1,23 @@
+[
+ {
+  "position": 1,
+  "startMs": 0,
+  "endMs": 30000,
+  "title": "Opening",
+  "artist": "First Cloud"
+ },
+ {
+  "position": 2,
+  "startMs": 30000,
+  "endMs": 60000,
+  "title": "Middle",
+  "artist": "DJ Drizzle"
+ },
+ {
+  "position": 3,
+  "startMs": 60000,
+  "endMs": 90000,
+  "title": "",
+  "artist": "DJ Drizzle"
+ }
+]

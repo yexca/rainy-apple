@@ -1,0 +1,618 @@
+{
+ "from": 1766300000000,
+ "to": 1797934574404,
+ "tz": "Asia/Tokyo",
+ "bucket": "week",
+ "firstPlayAt": 1766300000000,
+ "totals": {
+  "plays": 1,
+  "duration": 40,
+  "tracks": 1,
+  "artists": 1,
+  "albums": 1
+ },
+ "previous": null,
+ "newTracks": 1,
+ "newArtists": 1,
+ "activeDays": 1,
+ "longestStreak": 1,
+ "timeline": [
+  {
+   "start": 1765724400000,
+   "plays": 1,
+   "duration": 40
+  },
+  {
+   "start": 1766329200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1766934000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1767538800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1768143600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1768748400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1769353200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1769958000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1770562800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1771167600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1771772400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1772377200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1772982000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1773586800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1774191600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1774796400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1775401200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1776006000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1776610800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1777215600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1777820400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1778425200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1779030000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1779634800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1780239600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1780844400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1781449200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1782054000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1782658800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1783263600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1783868400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1784473200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1785078000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1785682800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1786287600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1786892400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1787497200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1788102000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1788706800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1789311600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1789916400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1790521200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1791126000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1791730800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1792335600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1792940400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1793545200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1794150000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1794754800000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1795359600000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1795964400000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1796569200000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1797174000000,
+   "plays": 0,
+   "duration": 0
+  },
+  {
+   "start": 1797778800000,
+   "plays": 0,
+   "duration": 0
+  }
+ ],
+ "clock": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "topArtists": [
+  {
+   "id": "86422198b5f6f2f7959989",
+   "name": "The Rainy Days",
+   "artist": "",
+   "plays": 1,
+   "duration": 40,
+   "coverArt": "ar-86422198b5f6f2f7959989_mxyjtny5",
+   "available": true
+  }
+ ],
+ "topAlbums": [
+  {
+   "id": "e4767703180573114b7fcc",
+   "name": "Blue Skies",
+   "artist": "The Rainy Days",
+   "plays": 1,
+   "duration": 40,
+   "coverArt": "al-e4767703180573114b7fcc_mxyjtny5",
+   "available": true
+  }
+ ],
+ "topTracks": [
+  {
+   "id": "YevqP2wqmscZPa834c4zxz",
+   "name": "Rain One",
+   "artist": "The Rainy Days",
+   "plays": 1,
+   "duration": 40,
+   "coverArt": "al-e4767703180573114b7fcc_mxyjtny5",
+   "available": true,
+   "track": {
+    "id": "YevqP2wqmscZPa834c4zxz",
+    "libraryId": 1,
+    "path": "The Rainy Days/Blue Skies/01 Rain One.flac",
+    "dir": "The Rainy Days/Blue Skies",
+    "filename": "01 Rain One.flac",
+    "suffix": "flac",
+    "size": 628624,
+    "mtime": 1797934524844,
+    "title": "Rain One",
+    "album": "Blue Skies",
+    "artist": "The Rainy Days",
+    "albumArtist": "The Rainy Days",
+    "albumId": "e4767703180573114b7fcc",
+    "artistId": "86422198b5f6f2f7959989",
+    "albumArtistId": "86422198b5f6f2f7959989",
+    "trackNumber": 1,
+    "trackTotal": 0,
+    "discNumber": 1,
+    "discTotal": 0,
+    "discSubtitle": "",
+    "year": 2020,
+    "date": "2020-05-04",
+    "originalYear": 0,
+    "genre": "Pop; Rock",
+    "genres": [
+     "Pop",
+     "Rock"
+    ],
+    "composer": "",
+    "comment": "",
+    "hasLrc": true,
+    "bpm": 0,
+    "compilation": false,
+    "duration": 40,
+    "bitrate": 124,
+    "sampleRate": 44100,
+    "bitDepth": 16,
+    "channels": 2,
+    "codec": "flac",
+    "hasCover": false,
+    "rgTrackGain": -3.5,
+    "rgTrackPeak": 0.5,
+    "rgAlbumGain": null,
+    "rgAlbumPeak": null,
+    "mbzTrackId": "",
+    "mbzAlbumId": "",
+    "mbzArtistId": "",
+    "mbzAlbumArtistId": "",
+    "sortTitle": "",
+    "sortAlbum": "",
+    "sortArtist": "",
+    "sortAlbumArtist": "",
+    "missing": false,
+    "createdAt": 1797934524844,
+    "updatedAt": 1797934573944,
+    "artists": [
+     {
+      "id": "86422198b5f6f2f7959989",
+      "name": "The Rainy Days"
+     }
+    ],
+    "albumArtists": [
+     {
+      "id": "86422198b5f6f2f7959989",
+      "name": "The Rainy Days"
+     }
+    ],
+    "starredAt": 1797934574095,
+    "rating": 0,
+    "playCount": 1,
+    "playedAt": 1766300000000,
+    "program": false,
+    "segmentCount": 0,
+    "starred": true,
+    "coverArt": "al-e4767703180573114b7fcc_mxyjtny5",
+    "contentType": "audio/flac",
+    "hasLyrics": true
+   }
+  }
+ ],
+ "topGenres": [
+  {
+   "id": "489857695bb7c4681ce82e",
+   "name": "Pop",
+   "artist": "",
+   "plays": 1,
+   "duration": 40,
+   "coverArt": "",
+   "available": true
+  },
+  {
+   "id": "7d5d0e68e376aec0fb68d1",
+   "name": "Rock",
+   "artist": "",
+   "plays": 1,
+   "duration": 40,
+   "coverArt": "",
+   "available": true
+  }
+ ],
+ "clients": [
+  {
+   "id": "web",
+   "name": "web",
+   "artist": "",
+   "plays": 1,
+   "duration": 40,
+   "coverArt": "",
+   "available": false
+  }
+ ]
+}

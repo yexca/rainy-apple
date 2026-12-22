@@ -1,0 +1,268 @@
+{
+ "recentlyAdded": [
+  {
+   "id": "bf4dc0b99f7319bb4031ff",
+   "libraryId": 1,
+   "name": "Live Mix",
+   "sortName": "live mix",
+   "artist": "DJ Drizzle",
+   "artistId": "bdf2148e7368483977d61d",
+   "year": 2023,
+   "releaseDate": "",
+   "genre": "",
+   "compilation": false,
+   "songCount": 1,
+   "discCount": 1,
+   "duration": 90,
+   "size": 1358787,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524947,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "bdf2148e7368483977d61d",
+     "name": "DJ Drizzle"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-bf4dc0b99f7319bb4031ff_mxyjtny3"
+  },
+  {
+   "id": "25fed50e2f583a02265db7",
+   "libraryId": 1,
+   "name": "Tones",
+   "sortName": "tones",
+   "artist": "Sine Wave",
+   "artistId": "03054a3fbab92a8b3d0c86",
+   "year": 2019,
+   "releaseDate": "",
+   "genre": "Electronic",
+   "compilation": false,
+   "songCount": 4,
+   "discCount": 1,
+   "duration": 730.036,
+   "size": 4352679,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524831,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "03054a3fbab92a8b3d0c86",
+     "name": "Sine Wave"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-25fed50e2f583a02265db7_mxyjtny3"
+  },
+  {
+   "id": "e4767703180573114b7fcc",
+   "libraryId": 1,
+   "name": "Blue Skies",
+   "sortName": "blue skies",
+   "artist": "The Rainy Days",
+   "artistId": "86422198b5f6f2f7959989",
+   "year": 2020,
+   "releaseDate": "2020-05-04",
+   "genre": "Pop; Rock",
+   "compilation": false,
+   "songCount": 4,
+   "discCount": 1,
+   "duration": 120.064,
+   "size": 2288494,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524792,
+   "updatedAt": 1797934573949,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "86422198b5f6f2f7959989",
+     "name": "The Rainy Days"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-e4767703180573114b7fcc_mxyjtny5"
+  },
+  {
+   "id": "ec1cd3d6f0c0d3226c4501",
+   "libraryId": 1,
+   "name": "[Unknown Album]",
+   "sortName": "unknown album",
+   "artist": "[Unknown Artist]",
+   "artistId": "44459756b31e4078c5054f",
+   "year": 0,
+   "releaseDate": "",
+   "genre": "",
+   "compilation": false,
+   "songCount": 1,
+   "discCount": 1,
+   "duration": 5,
+   "size": 882078,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524759,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "44459756b31e4078c5054f",
+     "name": "[Unknown Artist]"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-ec1cd3d6f0c0d3226c4501_mxyjtny3"
+  }
+ ],
+ "recentlyPlayed": [],
+ "random": [
+  {
+   "id": "e4767703180573114b7fcc",
+   "libraryId": 1,
+   "name": "Blue Skies",
+   "sortName": "blue skies",
+   "artist": "The Rainy Days",
+   "artistId": "86422198b5f6f2f7959989",
+   "year": 2020,
+   "releaseDate": "2020-05-04",
+   "genre": "Pop; Rock",
+   "compilation": false,
+   "songCount": 4,
+   "discCount": 1,
+   "duration": 120.064,
+   "size": 2288494,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524792,
+   "updatedAt": 1797934573949,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "86422198b5f6f2f7959989",
+     "name": "The Rainy Days"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-e4767703180573114b7fcc_mxyjtny5"
+  },
+  {
+   "id": "25fed50e2f583a02265db7",
+   "libraryId": 1,
+   "name": "Tones",
+   "sortName": "tones",
+   "artist": "Sine Wave",
+   "artistId": "03054a3fbab92a8b3d0c86",
+   "year": 2019,
+   "releaseDate": "",
+   "genre": "Electronic",
+   "compilation": false,
+   "songCount": 4,
+   "discCount": 1,
+   "duration": 730.036,
+   "size": 4352679,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524831,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "03054a3fbab92a8b3d0c86",
+     "name": "Sine Wave"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-25fed50e2f583a02265db7_mxyjtny3"
+  },
+  {
+   "id": "bf4dc0b99f7319bb4031ff",
+   "libraryId": 1,
+   "name": "Live Mix",
+   "sortName": "live mix",
+   "artist": "DJ Drizzle",
+   "artistId": "bdf2148e7368483977d61d",
+   "year": 2023,
+   "releaseDate": "",
+   "genre": "",
+   "compilation": false,
+   "songCount": 1,
+   "discCount": 1,
+   "duration": 90,
+   "size": 1358787,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524947,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "bdf2148e7368483977d61d",
+     "name": "DJ Drizzle"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-bf4dc0b99f7319bb4031ff_mxyjtny3"
+  },
+  {
+   "id": "ec1cd3d6f0c0d3226c4501",
+   "libraryId": 1,
+   "name": "[Unknown Album]",
+   "sortName": "unknown album",
+   "artist": "[Unknown Artist]",
+   "artistId": "44459756b31e4078c5054f",
+   "year": 0,
+   "releaseDate": "",
+   "genre": "",
+   "compilation": false,
+   "songCount": 1,
+   "discCount": 1,
+   "duration": 5,
+   "size": 882078,
+   "mbzAlbumId": "",
+   "createdAt": 1797934524759,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "program": false,
+   "artists": [
+    {
+     "id": "44459756b31e4078c5054f",
+     "name": "[Unknown Artist]"
+    }
+   ],
+   "starred": false,
+   "coverArt": "al-ec1cd3d6f0c0d3226c4501_mxyjtny3"
+  }
+ ],
+ "stats": {
+  "tracks": 10,
+  "albums": 4,
+  "artists": 4
+ }
+}

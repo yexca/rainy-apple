@@ -1,0 +1,97 @@
+{
+ "items": [
+  {
+   "id": 1,
+   "trackId": "YevqP2wqmscZPa834c4zxz",
+   "playedAt": 1766300000000,
+   "client": "web",
+   "title": "Rain One",
+   "artist": "The Rainy Days",
+   "album": "Blue Skies",
+   "albumArtist": "The Rainy Days",
+   "artistId": "86422198b5f6f2f7959989",
+   "albumId": "e4767703180573114b7fcc",
+   "duration": 40,
+   "track": {
+    "id": "YevqP2wqmscZPa834c4zxz",
+    "libraryId": 1,
+    "path": "The Rainy Days/Blue Skies/01 Rain One.flac",
+    "dir": "The Rainy Days/Blue Skies",
+    "filename": "01 Rain One.flac",
+    "suffix": "flac",
+    "size": 628624,
+    "mtime": 1797934524844,
+    "title": "Rain One",
+    "album": "Blue Skies",
+    "artist": "The Rainy Days",
+    "albumArtist": "The Rainy Days",
+    "albumId": "e4767703180573114b7fcc",
+    "artistId": "86422198b5f6f2f7959989",
+    "albumArtistId": "86422198b5f6f2f7959989",
+    "trackNumber": 1,
+    "trackTotal": 0,
+    "discNumber": 1,
+    "discTotal": 0,
+    "discSubtitle": "",
+    "year": 2020,
+    "date": "2020-05-04",
+    "originalYear": 0,
+    "genre": "Pop; Rock",
+    "genres": [
+     "Pop",
+     "Rock"
+    ],
+    "composer": "",
+    "comment": "",
+    "hasLrc": true,
+    "bpm": 0,
+    "compilation": false,
+    "duration": 40,
+    "bitrate": 124,
+    "sampleRate": 44100,
+    "bitDepth": 16,
+    "channels": 2,
+    "codec": "flac",
+    "hasCover": false,
+    "rgTrackGain": -3.5,
+    "rgTrackPeak": 0.5,
+    "rgAlbumGain": null,
+    "rgAlbumPeak": null,
+    "mbzTrackId": "",
+    "mbzAlbumId": "",
+    "mbzArtistId": "",
+    "mbzAlbumArtistId": "",
+    "sortTitle": "",
+    "sortAlbum": "",
+    "sortArtist": "",
+    "sortAlbumArtist": "",
+    "missing": false,
+    "createdAt": 1797934524844,
+    "updatedAt": 1797934573944,
+    "artists": [
+     {
+      "id": "86422198b5f6f2f7959989",
+      "name": "The Rainy Days"
+     }
+    ],
+    "albumArtists": [
+     {
+      "id": "86422198b5f6f2f7959989",
+      "name": "The Rainy Days"
+     }
+    ],
+    "starredAt": 1797934574095,
+    "rating": 0,
+    "playCount": 1,
+    "playedAt": 1766300000000,
+    "program": false,
+    "segmentCount": 0,
+    "starred": true,
+    "coverArt": "al-e4767703180573114b7fcc_mxyjtny5",
+    "contentType": "audio/flac",
+    "hasLyrics": true
+   }
+  }
+ ],
+ "total": 1
+}

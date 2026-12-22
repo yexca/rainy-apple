@@ -1,0 +1,17 @@
+# Build output
+.build/
+.swiftpm/
+DerivedData/
+*.xcresult
+
+# Per-user Xcode state
+xcuserdata/
+*.xcuserstate
+
+# Secrets and local configuration
+.env
+.env.*
+*.p12
+*.mobileprovision
+
+.DS_Store

@@ -1,0 +1,73 @@
+{
+ "items": [
+  {
+   "id": "bdf2148e7368483977d61d",
+   "name": "DJ Drizzle",
+   "sortName": "dj drizzle",
+   "indexKey": "D",
+   "albumCount": 1,
+   "songCount": 1,
+   "mbzArtistId": "",
+   "createdAt": 1797934524947,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "starred": false,
+   "coverArt": "ar-bdf2148e7368483977d61d_mxyjtny3"
+  },
+  {
+   "id": "86422198b5f6f2f7959989",
+   "name": "The Rainy Days",
+   "sortName": "rainy days",
+   "indexKey": "R",
+   "albumCount": 1,
+   "songCount": 4,
+   "mbzArtistId": "",
+   "createdAt": 1797934524792,
+   "updatedAt": 1797934573949,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "starred": false,
+   "coverArt": "ar-86422198b5f6f2f7959989_mxyjtny5"
+  },
+  {
+   "id": "03054a3fbab92a8b3d0c86",
+   "name": "Sine Wave",
+   "sortName": "sine wave",
+   "indexKey": "S",
+   "albumCount": 1,
+   "songCount": 4,
+   "mbzArtistId": "",
+   "createdAt": 1797934524831,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "starred": false,
+   "coverArt": "ar-03054a3fbab92a8b3d0c86_mxyjtny3"
+  },
+  {
+   "id": "44459756b31e4078c5054f",
+   "name": "[Unknown Artist]",
+   "sortName": "unknown artist",
+   "indexKey": "U",
+   "albumCount": 1,
+   "songCount": 1,
+   "mbzArtistId": "",
+   "createdAt": 1797934524759,
+   "updatedAt": 1797934573947,
+   "starredAt": null,
+   "rating": 0,
+   "playCount": 0,
+   "playedAt": 0,
+   "starred": false,
+   "coverArt": "ar-44459756b31e4078c5054f_mxyjtny3"
+  }
+ ],
+ "total": 4
+}

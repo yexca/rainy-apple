@@ -1,0 +1,21 @@
+{
+ "synced": true,
+ "lines": [
+  {
+   "start": 900,
+   "text": "first line"
+  },
+  {
+   "start": 900,
+   "text": "第一行"
+  },
+  {
+   "start": 5400,
+   "text": "second line"
+  }
+ ],
+ "source": "lrc",
+ "raw": "[ti:Rain One]\n[offset:100]\n[00:01.00]first line\n[00:01.00]第一行\n[00:05.50]second line\n",
+ "offset": 100,
+ "lang": ""
+}

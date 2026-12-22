@@ -1,0 +1,121 @@
+# Architecture
+
+Rainy for Apple platforms is a native client of a self-hosted
+[Rainy](https://github.com/yexca/rainy) server, for iOS, iPadOS, and macOS 26
+and later.
+
+## Modules
+
+`Packages/RainyKit` is a Swift package with everything except screens.
+
+| Module | Holds | Builds on |
+| --- | --- | --- |
+| `RainyModel` | Value types with the server's JSON names; typed ids | Foundation |
+| `RainyAPI` | Requests, sign-in, stored credentials, server events | `RainyModel` |
+| `RainyPlayer` | Queue and [playback rules](playback.md), and the interfaces it needs from the outside (`Ports`) | `RainyModel` |
+| `RainyAudio` | The [audio engine](audio-engine.md), audio session, and lock screen | `RainyModel`, the interfaces of `RainyPlayer` |
+| `RainyKit` | Puts one signed-in account together from the modules above | all of them |
+
+- `RainyPlayer` imports neither AVFoundation nor a network API, and
+  `RainyAPI` and `RainyAudio` do not know each other. `RainyKit` is the only
+  place where they meet.
+- None of the modules has a third-party dependency.
+
+## The Player
+
+`RainyPlayer` separates deciding from doing:
+
+```text
+listener, engine, timers, server answers
+        │ event
+        ▼
+  player state  ──── effects ────▶  PlayerStore  ────▶  engine, server, timers
+  (a value, no I/O)                 (main actor)
+```
+
+The state takes an event and the time it happened, changes itself, and
+returns what is to be done. `PlayerStore` does it and feeds the answers back
+as events. Every rule can therefore be tested without sound, a server, or
+waiting.
+
+Each load has a ticket, and signals carry the ticket of the load they are
+about, so an answer that arrives after the player moved on is recognized.
+
+The position is not published while it moves. The state holds where playback
+was at one moment and whether it runs; screens compute the rest, so nothing
+updates many times a second.
+
+## One Account
+
+`AccountSession` holds what belongs to a signed-in account: the API client,
+the player with its engine and the lock screen, the stream of server events,
+and a watch on the network. When the connection may be back, it tells the
+player; when the library may have changed, `libraryVersion` goes up and
+screens load again. Screens send their requests through it: the server's
+events only tell within half a minute that the session is over, a refused
+request tells at once.
+
+There is one lock screen and one audio session, so the app has one
+`AccountSession` at a time and ends it before it makes the next:
+
+- `signOut()` saves, ends the session on the server, and removes the
+  credential and everything the device keeps for the account. It works without
+  a connection; the server's session then stays until it expires.
+- `close()` saves and keeps everything. It comes before a change to another
+  account, and before signing in again when `isSignedOut` says that the server
+  ended the session. A sign-in with the same credential id finds the queue
+  where it was.
+
+What the device keeps for an account lies under its credential id: the queue
+in Application Support, covers in Caches, and the credential in the Keychain.
+
+A play that the server does not confirm is looked up in the listening history
+and sent again after 2, 8, and 20 seconds. After that it is lost, as it is when
+the app ends before.
+
+### What the App Brings
+
+| The app | Because |
+| --- | --- |
+| Calls `enterForeground()` whenever `scenePhase` becomes `active`, also after the start, and `enterBackground()` when it becomes `background`, with background time until that returns | Events only arrive in front, and the system stops an app that plays nothing |
+| Stores `player.settings` when they change and passes them to the next session | They belong to the device, not to an account |
+| Calls `player.noteActivity()` when the listener does something | The timer "when you're away" measures the time since |
+| Creates no `AVPlayer` before its first session | See [Signals](audio-engine.md#signals) |
+| Has the background mode `audio` on iOS | Playback would stop with the app |
+| Has a Keychain access group on macOS | The Keychain that works as on iOS is only open to signed apps with one |
+| Explains its use of the local network (`NSLocalNetworkUsageDescription`) | The system asks the user before the first connection to a server at home |
+| Lists in `NSExceptionDomains` where plain HTTP is allowed, and never sets `NSAllowsArbitraryLoads` | See below |
+| Sets `NSAllowsArbitraryLoadsForMedia` | Many radio stations have no HTTPS. It opens AVFoundation only, and App Store review asks for the reason |
+
+Servers at home rarely have a certificate. On its own, the system lets plain
+HTTP through to private addresses, `.local` names, and names without a dot. It
+stops everything else before it is sent, and `NSAllowsLocalNetworking` does
+not change that. `NSExceptionDomains` therefore needs `100.64.0.0/10`
+(Tailscale) and the domains that home networks use, such as `lan`, `home.arpa`,
+and `ts.net` with their subdomains. A request that was stopped fails with
+`unreachable(.appTransportSecurityRequiresSecureConnection)`, which tells the
+screen to ask for an `https` address.
+
+## Concurrency
+
+- The package uses the Swift 6 language mode.
+- `PlayerStore`, the audio engine, and everything a screen observes live on
+  the main actor. The API client is a value and runs anywhere.
+- Work that can be abandoned is a task that is canceled: a request for a song
+  that was skipped, a timer, a lookup.
+
+## Decisions
+
+- **The native API, not Subsonic.** It has error codes, change events, stable
+  paging of random lists, program episodes, songs inside a file, and measured
+  loudness, and it is what the web player uses.
+- **Tolerant models.** The app and the server are updated separately. A field
+  the server does not send gets a default, an unknown code is kept, and only
+  an entity's id is required.
+- **The system's player, not a decoder of its own.** `AVQueuePlayer` brings
+  buffering, AirPlay, and background playback. What it cannot decode is
+  transcoded by the server.
+- **Names follow the JSON.** `albumId` stays `albumId`, so a field can be
+  searched for across both repositories.
+- **Managing the library stays in the web app.** So do accounts, server
+  settings, and first-run setup.
