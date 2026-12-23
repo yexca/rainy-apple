@@ -46,6 +46,10 @@ public final class Navigator {
         state(of: .playlist(id), in: place) { PlaylistModel(id) }
     }
 
+    public func favorites(in place: Place) -> FavoritesModel {
+        state(of: .section(.favorites), in: place) { FavoritesModel() }
+    }
+
     public func filter(of section: LibrarySection, in place: Place) -> ListFilterModel {
         state(of: .section(section), in: place) { ListFilterModel() }
     }

@@ -41,6 +41,8 @@ struct PlaylistChooser: View {
         .frame(width: 420, height: 480)
         #endif
         .showsNotices()
+        // The window cannot ask while it shows this sheet.
+        .signsInAgain()
         .createsPlaylist(isPresented: $isCreating, with: songs) { dismiss() }
     }
 

@@ -54,15 +54,17 @@ opened on top of it, for each place.
   confuse the selection of `TabView`.
 - With the tabs, the views of the page are new. So `Navigator`, one for each
   window, keeps what the listener did there: the songs being arranged, a change
-  on its way, the filters, the column of the radio page, and the column, the
-  period, and the chart of the listening page. It ends when the page closes, and
-  the next time the page starts anew. What the home page shows stays as long as
-  the window.
+  on its way, the filters, the column of the favorites and of the radio page, and
+  the column, the period, and the chart of the listening page. It ends when the
+  page closes, and the next time the page starts anew. What the home page shows
+  stays as long as the window.
 - The form with the details of a playlist is a sheet of the window. As a sheet of
-  the page, it would close with the views. The window cannot show a second sheet,
-  so the form itself asks for the password when the session ends.
-- The list of songs inside a file is a sheet of the window for the same reason,
-  and asks for the password, too. Now Playing covers the window and has its own.
+  the page, it would close with the views. The list of songs inside a file is one
+  for the same reason.
+- The window cannot show a second sheet. So these two, and the sheet that asks
+  for a playlist, ask for the password themselves when the session ends, and the
+  listener goes on there. Now Playing covers the window and has its own list of
+  songs. It closes instead, with the sheet above it.
 - On an iPad, a page in a window that became wider would take touches only where
   the smaller window was. `fillsTouchArea()` works around this error of UIKit.
 - A playlist that is gone, wherever it was deleted, has no place any more, and
@@ -81,7 +83,9 @@ opened on top of it, for each place.
 - Songs may have to be loaded before they play. The listener's latest choice
   counts: what an earlier one asked for changes nothing when it arrives.
 - What cannot be done is not offered: a demo server refuses changes, so there
-  the app has no stars and no playlist menus.
+  the app has no stars and no playlist menus. The page of an artist without
+  songs, who only presents programs, has no number of songs and no buttons to
+  play them.
 
 ### Filters
 

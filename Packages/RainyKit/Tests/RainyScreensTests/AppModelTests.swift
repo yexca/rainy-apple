@@ -14,18 +14,13 @@ final class AppModelTests {
     private let rainy: FakeRainy
     private let credentials = MemoryCredentials()
     private let directory = FileManager.default.temporaryDirectory.appending(path: "RainyScreens-\(UUID().uuidString)")
-    private let suite = "RainyScreens-\(UUID().uuidString)"
-    private let defaults: UserDefaults
+    private let defaults = MemoryDefaults()
 
     init() async throws {
         rainy = try await FakeRainy()
-        defaults = try #require(UserDefaults(suiteName: suite))
     }
 
-    deinit {
-        try? FileManager.default.removeItem(at: directory)
-        UserDefaults().removePersistentDomain(forName: suite)
-    }
+    deinit { try? FileManager.default.removeItem(at: directory) }
 
     private func app() -> AppModel {
         AppModel(credentials: credentials, defaults: defaults) { [credentials, directory] credential, settings in

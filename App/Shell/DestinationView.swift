@@ -12,7 +12,7 @@ struct DestinationView: View {
         case .section(.albums): AlbumsView(filter: navigator.filter(of: .albums, in: place))
         case .section(.artists): ArtistsView(filter: navigator.filter(of: .artists, in: place))
         case .section(.songs): SongsView(filter: navigator.filter(of: .songs, in: place))
-        case .section(.favorites): FavoritesView()
+        case .section(.favorites): FavoritesView(model: navigator.favorites(in: place))
         case .section(.listening): ListeningView(model: navigator.listening(in: place))
         case .section(.radio): RadioView(model: navigator.radio(in: place))
         case .album(let id): AlbumView(id: id)

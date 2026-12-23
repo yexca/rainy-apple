@@ -176,6 +176,22 @@ struct NavigatorTests {
         #expect(navigator.filter(of: .songs, in: .library) === next)
     }
 
+    @Test func theFavoritesStayAtTheirColumnUntilTheyAreClosed() {
+        navigator.place = .section(.favorites)
+        let model = navigator.favorites(in: .section(.favorites))
+        #expect(model.column == .songs)
+        model.column = .artists
+        navigator.open(.artist("r1"))
+        navigator.adapt(toNarrow: true)
+        #expect(navigator.favorites(in: .library) === model)
+        navigator.adapt(toNarrow: false)
+        #expect(navigator.favorites(in: .section(.favorites)) === model)
+        navigator.adapt(toNarrow: true)
+        navigator[path: .library] = []
+        navigator.open(.section(.favorites))
+        #expect(navigator.favorites(in: .library).column == .songs)
+    }
+
     /// The place from before still has its pages. They must not bring back what was closed since.
     @Test func aPageThatWasClosedInANarrowWindowIsNewInAWideOne() {
         navigator.place = .section(.songs)
