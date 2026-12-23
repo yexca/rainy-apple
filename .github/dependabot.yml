@@ -1,0 +1,15 @@
+# Keeps the pinned actions current. The app has no other dependencies.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci(actions)
+    groups:
+      github-actions:
+        patterns: ["*"]

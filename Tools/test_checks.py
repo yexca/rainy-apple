@@ -1,4 +1,4 @@
-"""Tests of the checks. They use sources made up here, not the repository."""
+"""Tests of the tools. They use sources made up here, not the repository."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import release
+import simulator
 from checks import boundaries, links, repository, sensitive, swift, texts
 
 PLAYER = "Packages/RainyKit/Sources/RainyPlayer/Player.swift"
@@ -255,6 +257,39 @@ class SensitiveTests(unittest.TestCase):
             with self.subTest(file):
                 self.assertEqual(len(sensitive.check({file: None})), 1)
         self.assertEqual(sensitive.check({"Config/App.xcconfig": "", "AGENTS.md": ""}), [])
+
+
+class ReleaseTests(unittest.TestCase):
+    sources = {release.SETTINGS: "// Shared.\nMARKETING_VERSION = 1.10.0\n", "docs/history/v1.10.0.md": "A note.\n"}
+
+    def test_the_version_comes_from_the_settings(self) -> None:
+        self.assertEqual(release.version({release.SETTINGS: self.sources[release.SETTINGS]}), "1.10.0")
+        self.assertEqual(release.version(self.sources, "v1.10.0"), "1.10.0")
+
+    def test_a_tag_that_is_not_ready_is_refused(self) -> None:
+        for tag, changes, problem in [
+            ("v1.1.0", {}, "is not the version"), ("1.10.0", {}, "is not the version"),
+            ("v1.10.0", {"docs/history/v1.10.0.md": "\n"}, "no release note"),
+            ("v1.10.0", {release.SETTINGS: "MARKETING_VERSION = 1.10"}, "no MARKETING_VERSION"),
+        ]:
+            with self.subTest(problem), self.assertRaisesRegex(ValueError, problem):
+                release.version({**self.sources, **changes}, tag)
+
+
+class SimulatorTests(unittest.TestCase):
+    prefix = "com.apple.CoreSimulator.SimRuntime."
+
+    def test_it_is_an_iphone_on_the_newest_ios(self) -> None:
+        devices = {
+            self.prefix + "iOS-26-9": [{"name": "iPhone 17", "udid": "old"}],
+            self.prefix + "iOS-26-10": [{"name": "iPad mini", "udid": "pad"}, {"name": "iPhone 17", "udid": "new"}],
+            self.prefix + "iOS-27-0": [{"name": "iPad mini", "udid": "pad"}],
+            self.prefix + "watchOS-28-0": [{"name": "iPhone of a watch", "udid": "watch"}],
+        }
+        self.assertEqual(simulator.destination(devices), "platform=iOS Simulator,id=new")
+
+    def test_there_may_be_none(self) -> None:
+        self.assertIsNone(simulator.destination({self.prefix + "iOS-27-0": []}))
 
 
 class RepositoryTests(unittest.TestCase):

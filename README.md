@@ -52,6 +52,7 @@ a real server.
 - [Rainy server](docs/server.md)
 - [Testing](docs/testing.md)
 - [Commits and merges](docs/commits.md)
+- [Releases](docs/release.md)
 
 ## License
 

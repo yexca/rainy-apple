@@ -19,7 +19,8 @@ one. Modules are in `Packages/RainyKit/Sources`.
 | `RainyAudio` | AVFoundation, lock screen, audio session | [Audio engine](docs/audio-engine.md) |
 | `RainyAPI`, `RainyModel` | Requests, sign-in, events | [Rainy server](docs/server.md) |
 | `RainyKit`, `Package.swift`, `Info.plist` | Modules, concurrency, sessions | [Architecture](docs/architecture.md) |
-| `Packages/RainyKit/Tests`, `Tools/` | Tests, what they share, and checks | [Testing](docs/testing.md) |
+| `Packages/RainyKit/Tests`, `Tools/`, `.github/` | Tests, checks, CI | [Testing](docs/testing.md) |
+| `docs/history/` | The version, a release and its note | [Releases](docs/release.md) |
 
 ## Invariants
 
@@ -86,4 +87,5 @@ The commands are in [Testing](docs/testing.md).
   ([merging](docs/commits.md#merging-into-main)).
 - Never commit credentials, tokens, personal media, or build output.
 - When behavior changes, update its page in `docs/` in the same change. Pages
-  describe the current state in present tense: no history, no plans.
+  describe the current state in present tense: no plans, and history only in the
+  release notes of `docs/history/`.

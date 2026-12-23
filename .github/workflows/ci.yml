@@ -1,0 +1,102 @@
+# Runs what docs/testing.md describes, as far as it needs no device, no person,
+# and no real server. A release needs a run of this for its commit.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request takes the place of its last run. On main, every
+# commit keeps a run of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # The runner has several versions. The release workflow uses the same one.
+  DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+
+jobs:
+  repository:
+    name: Repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the repository
+        run: python3 Tools/check.py
+
+      - name: Test the tools
+        run: python3 -m unittest discover Tools
+
+      - name: Check the workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  package-mac:
+    name: Package on the Mac
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The build settings of the app do not reach the package, so its warnings
+      # become errors here.
+      - name: Test the package
+        working-directory: Packages/RainyKit
+        run: swift test -Xswiftc -warnings-as-errors
+
+  package-ios:
+    name: Package on iOS
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find a simulator
+        run: |
+          destination=$(python3 Tools/simulator.py)
+          echo "$destination"
+          echo "DESTINATION=$destination" >> "$GITHUB_ENV"
+
+      - name: Test the package
+        working-directory: Packages/RainyKit
+        run: >-
+          xcodebuild test -scheme RainyKit -destination "$DESTINATION"
+          -collect-test-diagnostics never
+
+  app:
+    name: App for ${{ matrix.platform }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      # One platform can break without the other, and both results count.
+      fail-fast: false
+      matrix:
+        platform: [iOS Simulator, macOS]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the app
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: >-
+          xcodebuild build -quiet -project Rainy.xcodeproj -scheme Rainy
+          -destination "generic/platform=$PLATFORM" CODE_SIGNING_ALLOWED=NO

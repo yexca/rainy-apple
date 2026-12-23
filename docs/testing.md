@@ -28,7 +28,7 @@ it is staged. Names after the command run only these checks:
 - `sensitive` knows common shapes of secrets, not every secret. It does not read
   pictures or earlier commits.
 
-The checks have tests of their own:
+The tools have tests of their own:
 
 ```bash
 python3 -m unittest discover Tools
@@ -62,8 +62,10 @@ From `Packages/RainyKit`:
 
 ```bash
 xcodebuild test -scheme RainyKit \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+  -destination "$(python3 ../../Tools/simulator.py)"
 ```
+
+`simulator.py` names an iPhone on the newest iOS that is installed.
 
 The platforms differ where it matters for `RainyAudio`: iOS has an audio
 session and does not decode Ogg Vorbis.
@@ -110,6 +112,24 @@ bookmarks. The library needs at least two songs.
 
 `xcodebuild` passes a variable on to the simulator when its name starts with
 `TEST_RUNNER_`, as in `TEST_RUNNER_RAINY_TEST_URL`.
+
+## Continuous Integration
+
+The workflow `CI` runs for every pull request, for every push to `main`, and by
+hand from the Actions page. Its jobs run side by side:
+
+| Job | Runs |
+| --- | --- |
+| Repository | The checks, the tests of the tools, and `actionlint` for the workflows |
+| Package on the Mac | `swift test`, with warnings as errors |
+| Package on iOS | The same tests on a simulator |
+| App for iOS Simulator, App for macOS | A build without a signature |
+
+- It uses Xcode 27.0. `DEVELOPER_DIR` in `ci.yml` and `release.yml` names it.
+- The `Live` suites are skipped, because it knows no server.
+- Actions are pinned to a commit. Dependabot proposes newer ones every week.
+
+A [release](release.md) needs a run that passed for its commit.
 
 ## By Hand
 
