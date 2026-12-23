@@ -9,25 +9,23 @@ import Testing
 @testable import RainyModel
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class AppModelTests {
+struct AppModelTests {
     private let rainy: FakeRainy
     private let credentials = MemoryCredentials()
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "RainyScreens-\(UUID().uuidString)")
     private let defaults = MemoryDefaults()
 
     init() async throws {
         rainy = try await FakeRainy()
     }
 
-    deinit { try? FileManager.default.removeItem(at: directory) }
-
     private func app() -> AppModel {
-        AppModel(credentials: credentials, defaults: defaults) { [credentials, directory] credential, settings in
-            AccountSession(
-                APIClient(credential), in: credentials, settings: settings,
-                directory: directory.appending(path: credential.id.uuidString), engine: StubEngine(),
-                controls: StubControls()
+        AppModel(credentials: credentials, defaults: defaults) { [credentials] credential, settings in
+            let directory = TestDirectory.url.appending(path: credential.id.uuidString)
+            return AccountSession(
+                APIClient(credential), in: credentials, settings: settings, directory: directory,
+                archive: TestDirectory.archive(in: directory), engine: StubEngine(), controls: StubControls()
             )
         }
     }

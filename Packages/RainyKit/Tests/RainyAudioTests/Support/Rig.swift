@@ -20,10 +20,12 @@ final class Rig {
     private let engine: QueuePlayerEngine
     private var isCalling = false
 
-    init(_ server: LoopbackServer, session: (any AudioSession)? = nil) {
+    init(_ server: LoopbackServer, session: (any AudioSession)? = nil, fadeTime: FadeTime = .system) {
         let muted = MutedPlayers()
         self.muted = muted
-        engine = QueuePlayerEngine(session: session, makePlayer: muted.make) { server.address(of: $0) }
+        engine = QueuePlayerEngine(session: session, makePlayer: muted.make, fadeTime: fadeTime) {
+            server.address(of: $0)
+        }
         engine.onSignal = { [weak self] ticket, signal in
             guard let self else { return }
             #expect(isCalling == false, "\(signal) arrived while a method was running")

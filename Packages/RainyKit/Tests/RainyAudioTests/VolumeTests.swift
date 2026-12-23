@@ -25,6 +25,24 @@ struct RampTests {
     }
 }
 
+/// Time that passes only while the engine sleeps, however busy the machine is.
+@MainActor
+private final class StepTime {
+    var onSleep: () -> Void = {}
+    private let begin = ContinuousClock.now
+    private var passed = Duration.zero
+
+    var seconds: Double { passed / .seconds(1) }
+
+    var fadeTime: FadeTime {
+        FadeTime(now: { self.begin + self.passed }, sleep: { duration in
+            try Task.checkCancellation()
+            self.onSleep()
+            self.passed += duration
+        })
+    }
+}
+
 @Suite(.uncrowded)
 @MainActor
 struct VolumeTests {
@@ -41,17 +59,22 @@ struct VolumeTests {
     }
 
     @Test func `volume and gain move at the same time`() async throws {
-        let rig = Rig(try await Music(seconds: 5).server())
+        let time = StepTime()
+        let rig = Rig(try await Music(seconds: 5).server(), fadeTime: time.fadeTime)
         rig.load(.original())
         rig.call { $0.setVolume(0.5, over: 0.6) }
         rig.call { $0.setGain(0.5, for: LoadTicket(number: 1), over: 0.3) }
-        var seen: [Float] = []
-        try await rig.wait(for: "the end of both") {
-            seen.append(rig.player.volume)
-            return rig.player.volume == 0.25
+        var seen: [(seconds: Double, volume: Float)] = []
+        time.onSleep = { seen.append((time.seconds, rig.player.volume)) }
+        try await rig.wait(for: "the end of both") { rig.player.volume == 0.25 }
+
+        #expect(seen.count > 5)
+        #expect(seen.first?.volume == 1)
+        for (seconds, volume) in seen {
+            let expected = (1 - 0.5 * min(seconds / 0.6, 1)) * (1 - 0.5 * min(seconds / 0.3, 1))
+            #expect(abs(Double(volume) - expected) < 0.001, "after \(seconds) s")
         }
-        #expect(seen == seen.sorted(by: >))
-        #expect(Set(seen).count > 5)
+        #expect(abs(time.seconds - 0.6) < 0.03, "It ends with the longer one")
     }
 
     @Test(arguments: [

@@ -45,6 +45,7 @@ public final class QueuePlayerEngine: AudioEngine {
     private let makePlayer: @MainActor () -> AVQueuePlayer
     private let locate: @MainActor (PlaybackSource) -> StreamAddress
     private let session: (any AudioSession)?
+    private let fadeTime: FadeTime
     private var isSessionActive = false
 
     private var watchingPlayer: Task<Void, Never>?
@@ -71,11 +72,13 @@ public final class QueuePlayerEngine: AudioEngine {
     init(
         session: (any AudioSession)?,
         makePlayer: @escaping @MainActor () -> AVQueuePlayer = { AVQueuePlayer() },
+        fadeTime: FadeTime = .system,
         locate: @escaping @MainActor (PlaybackSource) -> StreamAddress
     ) {
         _ = Self.observation
         self.session = session
         self.makePlayer = makePlayer
+        self.fadeTime = fadeTime
         self.locate = locate
         player = makePlayer()
         watchPlayer()
@@ -188,7 +191,7 @@ public final class QueuePlayerEngine: AudioEngine {
     public func setGain(_ gain: Float, for ticket: LoadTicket, over duration: TimeInterval) {
         if let current, current.request.ticket == ticket {
             current.request.gain = gain
-            current.gain.move(to: gain, over: duration)
+            current.gain.move(to: gain, over: duration, at: fadeTime.now())
             adjustVolume()
         } else if case .queued(let next, _) = upcoming, next.request.ticket == ticket {
             next.request.gain = gain
@@ -200,7 +203,7 @@ public final class QueuePlayerEngine: AudioEngine {
     }
 
     public func setVolume(_ volume: Float, over duration: TimeInterval) {
-        self.volume.move(to: volume, over: duration)
+        self.volume.move(to: volume, over: duration, at: fadeTime.now())
         adjustVolume()
     }
 
@@ -500,9 +503,9 @@ public final class QueuePlayerEngine: AudioEngine {
         fading?.cancel()
         fading = nil
         guard !applyVolume() else { return }
-        fading = Task { [weak self] in
+        fading = Task { [weak self, fadeTime] in
             repeat {
-                try? await Task.sleep(for: .milliseconds(20))
+                try? await fadeTime.sleep(.milliseconds(20))
                 guard !Task.isCancelled, let self, !self.applyVolume() else { return }
             } while true
         }
@@ -510,7 +513,7 @@ public final class QueuePlayerEngine: AudioEngine {
 
     /// Returns whether volume and gain have arrived where they are going.
     private func applyVolume() -> Bool {
-        let now = ContinuousClock.now
+        let now = fadeTime.now()
         let gain = current?.gain ?? Ramp(1)
         player.volume = volume.value(at: now) * gain.value(at: now)
         return volume.isFinished(at: now) && gain.isFinished(at: now)

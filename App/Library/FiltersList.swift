@@ -1,5 +1,3 @@
-import RainyAPI
-import RainyModel
 import RainyScreens
 import SwiftUI
 
@@ -36,15 +34,14 @@ private struct FiltersByText: ViewModifier {
 }
 
 private struct FiltersList: ViewModifier {
-    @Bindable var filter: ListFilterModel
+    let filter: ListFilterModel
     let use: GenreUse
     @Environment(Account.self) private var account
-    @State private var genres = Loader<[Genre]>()
-    @State private var isChoosingGenre = false
+    @Environment(Navigator.self) private var navigator
 
     /// A library without genres has nothing to choose. When they could not be loaded, the chooser tries again.
     private var offersGenres: Bool {
-        guard let genres = genres.value else { return genres.error != nil }
+        guard let genres = filter.genres.value else { return filter.genres.error != nil }
         return filter.genre != nil || !genres.names(for: use).isEmpty
     }
 
@@ -58,15 +55,12 @@ private struct FiltersList: ViewModifier {
                 // A demo server has no favorites.
                 if offersGenres || !account.isReadOnly {
                     ToolbarItem(placement: .primaryAction) {
-                        FilterMenu(filter: filter, offersGenres: offersGenres) { isChoosingGenre = true }
+                        FilterMenu(filter: filter, offersGenres: offersGenres) {
+                            navigator.genreChoice = GenreChoice(for: filter, of: use)
+                        }
                     }
                 }
             }
-            .sheet(isPresented: $isChoosingGenre) {
-                GenreChooser(genres: genres, use: use, genre: $filter.genre)
-            }
-            .task(id: account.version) {
-                await genres.update(to: account.version) { () throws(APIError) in try await account.send(.genres) }
-            }
+            .task(id: account.version) { await filter.loadGenres(from: account) }
     }
 }

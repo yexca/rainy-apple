@@ -12,10 +12,9 @@ private let account = ["RAINY_TEST_URL", "RAINY_TEST_USERNAME", "RAINY_TEST_PASS
 
 /// Plays from a real server, muted, when the environment names one. The account needs at least two songs.
 @MainActor
-@Suite(.enabled(if: account.count == 3), .serialized)
+@Suite(.enabled(if: account.count == 3), .serialized, .ownDirectory)
 struct LivePlaybackTests {
     private let credentials = MemoryCredentials()
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "RainyKitTests-\(UUID().uuidString)")
 
     private func signIn() async throws -> Credential {
         try await RainyServer.find(at: ServerAddress(account[0])).signIn(username: account[1], password: account[2])
@@ -28,8 +27,9 @@ struct LivePlaybackTests {
         settings.skipsInstrumentals = false
         let client = APIClient(credential)
         let session = AccountSession(
-            client, in: credentials, settings: settings, directory: directory,
-            engine: QueuePlayerEngine.muted(client), controls: StubControls()
+            client, in: credentials, settings: settings, directory: TestDirectory.url,
+            archive: TestDirectory.archive(in: TestDirectory.url), engine: QueuePlayerEngine.muted(client),
+            controls: StubControls()
         )
         await session.restoring.value
         return session

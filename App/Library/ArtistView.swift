@@ -25,9 +25,11 @@ struct ArtistView: View {
         .toolbar {
             if let artist = loader.value?.artist {
                 ToolbarItem(placement: .primaryAction) { StarButton(item: artist) }
-                ToolbarItem(placement: .primaryAction) {
-                    // A merged name answers with the artist it belongs to.
-                    Menu("More", systemImage: "ellipsis") { CollectionActions(collection: .artist(artist.id)) }
+                // A merged name answers with the artist it belongs to.
+                if let songs = artist.songs {
+                    ToolbarItem(placement: .primaryAction) {
+                        Menu("More", systemImage: "ellipsis") { CollectionActions(collection: songs) }
+                    }
                 }
             }
         }

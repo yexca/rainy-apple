@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import RainyModel
 @testable import RainyScreens
@@ -255,5 +256,98 @@ struct NavigatorTests {
         navigator.adapt(toNarrow: true)
         #expect(navigator.form === form)
         #expect(navigator.playlist("p1", in: .playlists) === form.model)
+    }
+
+    @Test func theQuestionBeforeDeletingStaysUntilThePlaylistIsGone() {
+        navigator.place = .playlist("p1")
+        navigator.deletion.ask(about: Playlist(id: "p1"))
+        navigator.adapt(toNarrow: true)
+        navigator.playlistsChanged(to: [Playlist(id: "p1")])
+        #expect(navigator.deletion.isAsking)
+        #expect(navigator.deletion.playlist?.id == "p1")
+        navigator.playlistsChanged(to: [Playlist(id: "p2")])
+        #expect(!navigator.deletion.isAsking)
+    }
+
+    @Test func aGenreIsChosenForThePageOfBefore() {
+        navigator.place = .section(.albums)
+        navigator.genreChoice = GenreChoice(for: navigator.filter(of: .albums, in: .section(.albums)), of: .albums)
+        navigator.adapt(toNarrow: true)
+        navigator.genreChoice?.filter.genre = "Jazz"
+        #expect(navigator.filter(of: .albums, in: .library).filter.genre == "Jazz")
+    }
+
+    // MARK: Songs that are half arranged
+
+    /// The page of a playlist in a place, with its songs in another order than the server has.
+    private func arrange(_ id: Playlist.ID, in place: Place) -> PlaylistModel {
+        let page = navigator.playlist(id, in: place)
+        let rows = [Track(id: "t1"), Track(id: "t2")].map {
+            PlaylistRow(id: PlaylistRow.ID(track: $0.id, occurrence: 0), track: $0)
+        }
+        page.edit = PlaylistEdit(rows)
+        page.edit?.move(IndexSet(integer: 1), before: 0)
+        return page
+    }
+
+    private func order(_ page: PlaylistModel) -> [Track.ID]? { page.edit?.rows.map(\.track.id) }
+
+    @Test func anotherPlaylistInANarrowWindowDoesNotEndThem() {
+        navigator.place = .playlist("p1")
+        let page = arrange("p1", in: .playlist("p1"))
+        navigator.place = .playlist("p2")
+        _ = navigator.playlist("p2", in: .playlist("p2"))
+        navigator.adapt(toNarrow: true)
+        #expect(navigator[path: .playlists] == [.playlist("p2")])
+        #expect(navigator.playlist("p2", in: .playlists).edit == nil)
+
+        navigator[path: .playlists] = [.playlist("p1")]
+        #expect(navigator.playlist("p1", in: .playlists) === page)
+        page.edit = nil
+        navigator[path: .playlists] = []
+        navigator.open(.playlist("p1"))
+        #expect(navigator.playlist("p1", in: .playlists).edit == nil)
+    }
+
+    /// The pages of the sidebar's playlist take the place of these.
+    @Test func theyOutlastThePageUnderAllPlaylists() {
+        navigator.place = .playlists
+        navigator.open(.playlist("p1"))
+        _ = arrange("p1", in: .playlists)
+        navigator.place = .playlist("p2")
+        navigator.adapt(toNarrow: true)
+        #expect(navigator[path: .playlists] == [.playlist("p2")])
+        navigator[path: .playlists] = [.playlist("p1")]
+        #expect(order(navigator.playlist("p1", in: .playlists)) == ["t2", "t1"])
+        navigator.adapt(toNarrow: false)
+        #expect(order(navigator.playlist("p1", in: .playlist("p1"))) == ["t2", "t1"])
+    }
+
+    @Test func theyOutlastAPageThatClosesAlsoWhereThePlaylistIsOpen() {
+        let sidebar = navigator.playlist("p1", in: .playlist("p1"))
+        navigator.place = .search
+        navigator.open(.playlist("p1"))
+        _ = arrange("p1", in: .search)
+        navigator.open(.artist("r1"))
+        #expect(sidebar.edit == nil)
+        navigator.search()
+        #expect(navigator.playlist("p1", in: .playlist("p1")) === sidebar)
+        #expect(order(sidebar) == ["t2", "t1"])
+    }
+
+    @Test func anOrderThatDidNotChangeEndsWithThePage() {
+        navigator.place = .search
+        navigator.open(.playlist("p1"))
+        navigator.playlist("p1", in: .search).startEditing()
+        navigator.search()
+        #expect(navigator.playlist("p1", in: .playlist("p1")).edit == nil)
+    }
+
+    @Test func theyEndWithTheirPlaylist() {
+        navigator.place = .search
+        navigator.open(.playlist("p1"))
+        _ = arrange("p1", in: .search)
+        navigator.playlistsChanged(to: [Playlist(id: "p2")])
+        #expect(navigator.playlist("p1", in: .playlist("p1")).edit == nil)
     }
 }

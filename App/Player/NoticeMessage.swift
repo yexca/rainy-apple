@@ -86,6 +86,10 @@ struct NoticeMessage: Identifiable {
         case .addedToQueue:
             (symbol, title, detail) = ("text.line.last.and.arrowtriangle.forward", "Added to the queue", nil)
         case .addedToPlaylist(let name): (symbol, title, detail) = ("checkmark", "Added to “\(name)”", nil)
+        case .notAddedToPlaylist(let name, let error):
+            (symbol, title, detail) = ("exclamationmark.triangle", "Couldn’t add to “\(name)”", error.message)
+        case .playlistNotCreated(let name, let error):
+            (symbol, title, detail) = ("exclamationmark.triangle", "Couldn’t create “\(name)”", error.message)
         case .playlistDeleted(let name): (symbol, title, detail) = ("trash", "Deleted “\(name)”", nil)
         case .playlistChangedElsewhere:
             (symbol, title, detail) = (

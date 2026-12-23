@@ -7,6 +7,11 @@ public struct Notice: Identifiable, Equatable, Sendable {
         case playingNext
         case addedToQueue
         case addedToPlaylist(name: String)
+        /// The songs are not in the playlist. This is also said when the session is over: the screen that asks for the
+        /// password does not tell what became of them.
+        case notAddedToPlaylist(name: String, APIError)
+        /// Likewise.
+        case playlistNotCreated(name: String, APIError)
         case playlistDeleted(name: String)
         /// The playlist is not what the listener saw any more, so their change was not sent.
         case playlistChangedElsewhere

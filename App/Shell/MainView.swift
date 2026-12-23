@@ -11,8 +11,11 @@ struct MainView: View {
     @State private var presentation = PlayerPresentation()
     @State private var covers = CoverStore()
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
 
-    private var isNarrow: Bool { width == .compact }
+    /// A large iPhone on its side is wide, but has no sidebar. Its tab bar would put most of the places of a wide
+    /// window into a list of its own, whose back button would stand next to the one of the page.
+    private var isNarrow: Bool { width == .compact || height == .compact }
     private var playlists: [Playlist] { account.playlists.value ?? [] }
 
     var body: some View {
@@ -50,8 +53,12 @@ struct MainView: View {
         .choosesPlaylists()
         .showsSegments()
         .sheet(item: $navigator.form) { PlaylistDetailsForm(form: $0) }
+        .sheet(item: $navigator.genreChoice) { GenreChooser(choice: $0) }
+        .namesPlaylist(navigator.newPlaylist) { Task { await navigator.newPlaylist.create(for: account) } }
+        .deletesPlaylist(navigator.deletion)
         .signsInAgain()
         .dismissesNotices()
+        .opensSearchWithKeys()
         .environment(navigator)
         .environment(presentation)
         .environment(covers)

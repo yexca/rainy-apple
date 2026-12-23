@@ -9,20 +9,18 @@ import Testing
 @testable import RainyModel
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class AlbumModelTests {
+struct AlbumModelTests {
     private let rainy: FakeRainy
     private let account: Account
     private let engine = StubEngine()
     private let model = AlbumModel("s1")
-    private let directory = URL.forOneTest
 
     init() async throws {
         rainy = try await FakeRainy()
-        account = try await .signedIn(to: rainy, directory: directory, engine: engine)
+        account = try await .signedIn(to: rainy, engine: engine)
     }
-
-    deinit { try? FileManager.default.removeItem(at: directory) }
 
     /// A show whose episodes `e1`, `e2`, … are ten minutes long and came out on one day after the other.
     private func offerShow(of count: Int, _ change: @Sendable (inout [Track]) -> Void = { _ in }) {

@@ -7,11 +7,11 @@ import Testing
 @testable import RainyModel
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class SegmentsModelTests {
+struct SegmentsModelTests {
     private let account: Account
     private let model: SegmentsModel
-    private let directory = URL.forOneTest
 
     init() async throws {
         let rainy = try await FakeRainy()
@@ -26,12 +26,10 @@ final class SegmentsModelTests {
                 return true
             }
         }
-        account = try await .signedIn(to: rainy, directory: directory)
+        account = try await .signedIn(to: rainy)
         model = SegmentsModel(FakeRainy.tracks[0])
         await model.load(from: account)
     }
-
-    deinit { try? FileManager.default.removeItem(at: directory) }
 
     private var player: PlayerStore { account.player }
     private var queued: [Int?] { player.queue.map { $0.segment?.position } }

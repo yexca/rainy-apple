@@ -8,8 +8,9 @@ import Testing
 @testable import RainyModel
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class HomeModelTests {
+struct HomeModelTests {
     /// What the server answers next.
     private struct Offer {
         var day = "2026-10-02"
@@ -24,7 +25,6 @@ final class HomeModelTests {
     private let rainy: FakeRainy
     private let account: Account
     private let model = HomeModel()
-    private let directory = URL.forOneTest
     private let offer: Offered
 
     /// The server's side holds on to it, too.
@@ -39,11 +39,9 @@ final class HomeModelTests {
         let offer = Offered()
         self.offer = offer
         rainy = try await FakeRainy()
-        account = try await .signedIn(to: rainy, directory: directory)
+        account = try await .signedIn(to: rainy)
         rainy.change { $0.intercept = { try await Self.answer($0, $1, offer) } }
     }
-
-    deinit { try? FileManager.default.removeItem(at: directory) }
 
     private static func answer(
         _ request: LoopbackServer.Request, _ reply: LoopbackServer.Reply, _ offer: Offered

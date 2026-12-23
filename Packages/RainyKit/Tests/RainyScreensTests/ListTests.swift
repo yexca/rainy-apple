@@ -1,6 +1,7 @@
 import Foundation
 import RainyModel
 import Testing
+@testable import KitSupport
 @testable import RainyScreens
 
 struct ListTests {
@@ -26,14 +27,21 @@ struct ListTests {
         #expect(discs.map(\.tracks.count) == [2, 2])
         #expect(discs[1].subtitle == "Live")
     }
+
+    /// Somebody who only presents programs has nothing to play or to add.
+    @Test func anArtistWithoutSongsHasNoCollection() {
+        var artist = Artist(id: "r1")
+        #expect(artist.songs == nil)
+        artist.songCount = 1
+        #expect(artist.songs == .artist("r1"))
+    }
 }
 
+@Suite(.ownDirectory)
 @MainActor
 struct RecentSearchesTests {
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "RainyScreens-\(UUID().uuidString)")
-
     @Test func theLatestIsFirstAndTheyStay() {
-        defer { try? FileManager.default.removeItem(at: directory) }
+        let directory = TestDirectory.url
         let searches = RecentSearches(in: directory)
         for text in ["blue", "  ", " rain ", "Blue"] { searches.add(text) }
         #expect(searches.texts == ["Blue", "rain"])

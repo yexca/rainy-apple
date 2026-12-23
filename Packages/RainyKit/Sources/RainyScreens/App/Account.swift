@@ -187,21 +187,27 @@ public final class Account {
         }
     }
 
-    public func add(_ songs: SongsToAdd, to playlist: Playlist) async {
+    /// - Returns: Whether the server has them now.
+    func add(_ songs: SongsToAdd, to playlist: Playlist) async -> Bool {
         do {
             let tracks = try await songs.tracks(from: self)
-            guard !tracks.isEmpty else { return say(.nothingToPlay) }
+            guard !tracks.isEmpty else {
+                say(.nothingToPlay)
+                return false
+            }
             _ = try await send(.addTracks(tracks.map(\.id), to: playlist.id))
             playlistsChanged()
             say(.addedToPlaylist(name: playlist.name))
+            return true
         } catch {
-            say(.failed(error))
+            say(.notAddedToPlaylist(name: playlist.name, error))
+            return false
         }
     }
 
     /// Creates a playlist, also an empty one.
     /// - Returns: Whether it is there now.
-    public func createPlaylist(named name: String, with songs: SongsToAdd? = nil) async -> Bool {
+    func createPlaylist(named name: String, with songs: SongsToAdd? = nil) async -> Bool {
         do {
             let tracks = try await songs?.tracks(from: self) ?? []
             let playlist = try await send(.createPlaylist(name: name, tracks: tracks.map(\.id)))
@@ -209,7 +215,7 @@ public final class Account {
             if songs != nil { say(.addedToPlaylist(name: playlist.name)) }
             return true
         } catch {
-            say(.failed(error))
+            say(.playlistNotCreated(name: name, error))
             return false
         }
     }

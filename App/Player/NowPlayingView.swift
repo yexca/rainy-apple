@@ -32,6 +32,7 @@ struct NowPlayingView: View {
         // The background is always dark, so everything on it is light. The sheet has a background of its own.
         .environment(\.colorScheme, .dark)
         .choosesPlaylists()
+        .opensSearchWithKeys()
         .showsSegments()
         .onChange(of: account.player.current == nil) { _, isEmpty in
             if isEmpty { presentation.isExpanded = false }

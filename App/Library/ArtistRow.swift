@@ -9,7 +9,7 @@ struct ArtistRow: View {
     var body: some View {
         NavigationLink(value: Destination.artist(artist.id)) { ArtistLabel(artist: artist) }
             .contextMenu {
-                CollectionActions(collection: .artist(artist.id))
+                if let songs = artist.songs { CollectionActions(collection: songs) }
                 StarButton(item: artist)
             }
     }

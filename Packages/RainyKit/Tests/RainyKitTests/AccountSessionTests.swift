@@ -4,10 +4,12 @@ import RainyAPI
 import RainyAudio
 import RainyModel
 import RainyPlayer
+import Synchronization
 import Testing
 @testable import KitSupport
 @testable import RainyKit
 
+@Suite(.ownDirectory)
 @MainActor
 struct AccountSessionTests {
     private let rainy: FakeRainy
@@ -15,23 +17,24 @@ struct AccountSessionTests {
     private let engine = StubEngine()
     private let controls = StubControls()
     private let id = UUID()
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "RainyKitTests-\(UUID().uuidString)")
 
     init() async throws { rainy = try await FakeRainy() }
 
     /// A session as the app makes it after signing in, except for the sound and the lock screen.
     private func session(
-        engine: (any AudioEngine)? = nil, patience: Duration = .seconds(10)
+        engine: (any AudioEngine)? = nil,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) throws -> AccountSession {
         let credential = try rainy.credential(id: id)
         try credentials.save(credential)
         return AccountSession(
-            APIClient(credential), in: credentials, directory: directory, engine: engine ?? self.engine,
-            controls: controls, patience: patience
+            APIClient(credential), in: credentials, directory: TestDirectory.url,
+            archive: TestDirectory.archive(in: TestDirectory.url), engine: engine ?? self.engine, controls: controls,
+            sleep: sleep
         )
     }
 
-    private func hasFiles() -> Bool { FileManager.default.fileExists(atPath: directory.path()) }
+    private func hasFiles() -> Bool { FileManager.default.fileExists(atPath: TestDirectory.url.path()) }
 
     // MARK: The start
 
@@ -193,19 +196,30 @@ struct AccountSessionTests {
     }
 
     @Test func signingOutDoesNotWaitForeverForTheLastChange() async throws {
-        let session = try session(patience: .milliseconds(300))
+        let (alarm, ring) = AsyncStream<Never>.makeStream()
+        let (server, answer) = AsyncStream<Never>.makeStream()
+        defer { answer.finish() }
+        let isSet = Mutex(false)
+        let session = try session(sleep: { _ in
+            isSet.withLock { $0 = true }
+            for await _ in alarm {}
+        })
         await session.restoring.value
-        session.player.play([FakeRainy.tracks[0]])
         rainy.change {
             $0.intercept = { request, _ in
-                if request.method == "PUT" { try await Task.sleep(for: .seconds(20)) }
+                if request.method == "PUT" { for await _ in server {} }
                 return false
             }
         }
-        let begin = ContinuousClock.now
-        #expect(try await session.signOut())
-        #expect(ContinuousClock.now - begin < .seconds(10))
+        session.player.play([FakeRainy.tracks[0]])
+        let signingOut = Task { try await session.signOut() }
+        try await until { isSet.withLock { $0 } && rainy.count("PUT /api/queue") == 1 }
+        #expect(rainy.count("POST /api/auth/logout") == 0, "It does wait")
+
+        ring.finish()
+        #expect(try await signingOut.value)
         #expect(rainy.count("POST /api/auth/logout") == 1)
+        #expect(rainy.now.queue.trackIds.isEmpty, "The change is still on its way")
     }
 
     @Test func withoutTheKeychainNothingIsSignedOut() async throws {

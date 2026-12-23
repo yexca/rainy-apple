@@ -13,6 +13,11 @@ public enum SongCollection: Hashable, Sendable {
     case songs([Track])
 }
 
+extension Artist {
+    /// All songs of the artist; nil for somebody who only presents programs and has none.
+    public var songs: SongCollection? { songCount > 0 ? .artist(id) : nil }
+}
+
 extension SongCollection {
     /// How many songs are queued at once.
     static let limit = 1000

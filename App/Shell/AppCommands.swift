@@ -12,7 +12,9 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .textEditing) {
             Button("Search Library", systemImage: "magnifyingglass") { openPage?.search() }
+                #if os(macOS)
                 .keyboardShortcut("f")
+                #endif
                 .disabled(openPage == nil)
         }
         CommandMenu("Playback") {

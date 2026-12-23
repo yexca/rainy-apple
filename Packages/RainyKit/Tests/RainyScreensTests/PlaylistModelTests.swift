@@ -6,23 +6,21 @@ import Testing
 @testable import KitSupport
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class PlaylistModelTests {
+struct PlaylistModelTests {
     private let rainy: FakeRainy
     private let account: Account
-    private let directory = URL.forOneTest
     private let model = PlaylistModel("p1")
 
     init() async throws {
         rainy = try await FakeRainy()
-        account = try await .signedIn(to: rainy, directory: directory)
+        account = try await .signedIn(to: rainy)
         rainy.change {
             $0.playlists = [FakeRainy.SharedList(id: "p1", name: "Rain", trackIds: ["t1", "t2", "t1", "t3", "t4"])]
         }
         await model.load(from: account)
     }
-
-    deinit { try? FileManager.default.removeItem(at: directory) }
 
     private var shown: [String] { model.rows.map(\.track.id.rawValue) }
     private var stored: [String] { rainy.now.playlists.first?.trackIds.map(\.rawValue) ?? [] }
@@ -64,9 +62,7 @@ final class PlaylistModelTests {
     }
 
     @Test func aDemoChangesNothing() async throws {
-        let directory = URL.forOneTest
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let demo = try await Account.signedIn(to: rainy, token: nil, directory: directory)
+        let demo = try await Account.signedIn(to: rainy, token: nil)
         await model.load(from: demo)
         #expect(model.loader.value?.readonly == false)
         #expect(!model.canChange(with: demo))

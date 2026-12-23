@@ -5,19 +5,16 @@ import RainyAPI
 @testable import RainyScreens
 
 extension Account {
-    /// An account on a small server that keeps what it stores in `directory`.
+    /// An account on a small server. What it stores is in the test's directory.
     static func signedIn(
-        to rainy: FakeRainy, token: String? = "synthetic", directory: URL, engine: StubEngine? = nil
+        to rainy: FakeRainy, token: String? = "synthetic", engine: StubEngine? = nil
     ) async throws -> Account {
+        let directory = TestDirectory.url.appending(path: UUID().uuidString)
         let account = Account(AccountSession(
             APIClient(try rainy.credential(token: token)), in: MemoryCredentials(), directory: directory,
-            engine: engine ?? StubEngine(), controls: StubControls()
+            archive: TestDirectory.archive(in: directory), engine: engine ?? StubEngine(), controls: StubControls()
         ))
         await account.session.restoring.value
         return account
     }
-}
-
-extension URL {
-    static var forOneTest: URL { .temporaryDirectory.appending(path: "RainyScreens-\(UUID().uuidString)") }
 }

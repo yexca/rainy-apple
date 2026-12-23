@@ -1,3 +1,11 @@
+/// Where a fade gets the time from; tests have their own.
+struct FadeTime {
+    var now: @MainActor () -> ContinuousClock.Instant
+    var sleep: @MainActor (Duration) async throws -> Void
+
+    static let system = FadeTime(now: { .now }, sleep: { try await Task.sleep(for: $0) })
+}
+
 /// A value on its way to another one in a straight line.
 struct Ramp {
     private var from: Float
@@ -11,7 +19,7 @@ struct Ramp {
         begin = .now
     }
 
-    mutating func move(to target: Float, over seconds: Double, at now: ContinuousClock.Instant = .now) {
+    mutating func move(to target: Float, over seconds: Double, at now: ContinuousClock.Instant) {
         from = value(at: now)
         self.target = target
         begin = now

@@ -51,6 +51,17 @@ public enum GenreUse: Sendable {
     case albums, songs
 }
 
+/// The list that the listener chooses a genre for.
+@MainActor
+public struct GenreChoice: Identifiable {
+    public let filter: ListFilterModel
+    public let use: GenreUse
+
+    public init(for filter: ListFilterModel, of use: GenreUse) { (self.filter, self.use) = (filter, use) }
+
+    public nonisolated var id: ObjectIdentifier { ObjectIdentifier(filter) }
+}
+
 extension [Genre] {
     /// The names of the genres that find something and have the text in their name.
     public func names(for use: GenreUse, matching text: String = "") -> [String] {

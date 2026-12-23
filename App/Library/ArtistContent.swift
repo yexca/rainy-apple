@@ -9,8 +9,7 @@ struct ArtistContent: View {
     @State private var showsAllSongs = false
 
     private static let fewSongs = 5
-    /// Somebody who only presents programs has none.
-    private var hasSongs: Bool { detail.artist.songCount > 0 }
+    private var allSongs: SongCollection? { detail.artist.songs }
     private var songs: ArraySlice<Track> { detail.topTracks.prefix(showsAllSongs ? .max : Self.fewSongs) }
 
     var body: some View {
@@ -34,17 +33,15 @@ struct ArtistContent: View {
             HStack(spacing: 6) {
                 if detail.artist.albumCount > 0 {
                     Text("\(detail.artist.albumCount) albums")
-                    if hasSongs { Text(verbatim: "·").accessibilityHidden(true) }
+                    if allSongs != nil { Text(verbatim: "·").accessibilityHidden(true) }
                 }
-                if hasSongs { Text("\(detail.artist.songCount) songs") }
+                if allSongs != nil { Text("\(detail.artist.songCount) songs") }
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
         } buttons: {
-            if hasSongs {
-                PlayButtons { shuffled in
-                    Task { await account.play(.artist(detail.artist.id), shuffled: shuffled) }
-                }
+            if let allSongs {
+                PlayButtons { shuffled in Task { await account.play(allSongs, shuffled: shuffled) } }
             }
         }
     }

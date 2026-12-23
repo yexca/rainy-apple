@@ -4,16 +4,14 @@ import SwiftUI
 
 /// A library can have hundreds of genres, too many for a menu.
 struct GenreChooser: View {
-    let genres: Loader<[Genre]>
-    let use: GenreUse
-    @Binding var genre: String?
+    let choice: GenreChoice
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
 
     var body: some View {
         NavigationStack {
-            LoadedView(loader: genres) { genres in
-                let names = genres.names(for: use, matching: text)
+            LoadedView(loader: choice.filter.genres) { genres in
+                let names = genres.names(for: choice.use, matching: text)
                 List {
                     if text.isEmpty { row(Text("All Genres"), chooses: nil) }
                     ForEach(names, id: \.self) { row(Text($0), chooses: $0) }
@@ -42,17 +40,21 @@ struct GenreChooser: View {
         #if os(macOS)
         .frame(width: 420, height: 480)
         #endif
+        .showsNotices()
+        // The window cannot ask while it shows this sheet.
+        .signsInAgain()
     }
 
     private func row(_ title: Text, chooses name: String?) -> some View {
-        Button {
-            genre = name
+        let isChosen = choice.filter.genre == name
+        return Button {
+            choice.filter.genre = name
             dismiss()
         } label: {
             HStack {
                 title
                 Spacer()
-                if genre == name {
+                if isChosen {
                     Image(systemName: "checkmark")
                         .fontWeight(.semibold)
                         .foregroundStyle(.tint)
@@ -61,6 +63,6 @@ struct GenreChooser: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(genre == name ? .isSelected : [])
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }

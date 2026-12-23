@@ -34,7 +34,9 @@ public final class AccountSession {
     /// What this device keeps for the account. Signing out removes it.
     @ObservationIgnored public let directory: URL
     /// How long the last changes may take to reach the server.
-    @ObservationIgnored private let patience: Duration
+    private static let patience = Duration.seconds(10)
+    /// Lets `patience` pass; tests have their own time.
+    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
 
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
@@ -73,22 +75,23 @@ public final class AccountSession {
         in credentials: any CredentialStore,
         settings: PlayerSettings = PlayerSettings(),
         directory: URL,
+        archive: (any QueueArchive)? = nil,
         covers: URLCache? = nil,
         engine: any AudioEngine,
         controls: any MediaControls,
-        patience: Duration = .seconds(10)
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.client = client
         self.credentials = credentials
         self.covers = covers
         self.directory = directory
-        self.patience = patience
+        self.sleep = sleep
         let (progress, listener) = AsyncStream<ListeningProgress.Change>.makeStream()
         let player = PlayerStore(
             engine: engine,
             controls: controls,
             services: AccountServices(client: client) { listener.yield($0) },
-            archive: QueueFileArchive(directory: directory),
+            archive: archive ?? QueueFileArchive(directory: directory),
             settings: settings
         )
         self.player = player
@@ -193,7 +196,7 @@ public final class AccountSession {
         // Nobody signs in to a demo server.
         guard client.credential.token != nil else { return true }
         do {
-            try await client.send(.logout, within: patience)
+            try await client.send(.logout, within: Self.patience)
             return true
         } catch {
             return error.isSignedOut
@@ -207,8 +210,8 @@ public final class AccountSession {
             await work()
             finish.finish()
         }
-        let alarm = Task { [patience] in
-            try? await Task.sleep(for: patience)
+        let alarm = Task { [sleep] in
+            try? await sleep(Self.patience)
             finish.finish()
         }
         for await _ in done {}

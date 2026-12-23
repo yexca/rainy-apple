@@ -1357,6 +1357,38 @@
         }
       }
     },
+    "Couldn’t add to “%@”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加到「%@」"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」に追加できませんでした"
+          }
+        }
+      }
+    },
+    "Couldn’t create “%@”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法创建「%@」"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を作成できませんでした"
+          }
+        }
+      }
+    },
     "Couldn’t sign out" : {
       "localizations" : {
         "zh-Hans" : {

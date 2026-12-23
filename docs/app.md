@@ -52,19 +52,28 @@ opened on top of it, for each place.
   width changes, the listener stays on the same page.
 - The two sets are never there at once, not even hidden: two tabs of one place
   confuse the selection of `TabView`.
+- A window without height for a sidebar, which is a large iPhone on its side,
+  has the places of a narrow one. Its tab bar shows five at most and puts the
+  rest into a list, whose back button stands next to the one of the page.
 - With the tabs, the views of the page are new. So `Navigator`, one for each
   window, keeps what the listener did there: the songs being arranged, a change
   on its way, the filters, the column of the favorites and of the radio page, and
   the column, the period, and the chart of the listening page. It ends when the
   page closes, and the next time the page starts anew. What the home page shows
   stays as long as the window.
-- The form with the details of a playlist is a sheet of the window. As a sheet of
-  the page, it would close with the views. The list of songs inside a file is one
-  for the same reason.
-- The window cannot show a second sheet. So these two, and the sheet that asks
-  for a playlist, ask for the password themselves when the session ends, and the
-  listener goes on there. Now Playing covers the window and has its own list of
-  songs. It closes instead, with the sheet above it.
+- Songs that are half arranged outlast their page. The listener may open another
+  playlist, or press the tab once more, and find them as they were in the next
+  page of the playlist, wherever it opens in the window. Only Done, Cancel, and
+  the end of the playlist end that.
+- The form with the details of a playlist, the list of genres, the name of a new
+  playlist, and the question before deleting one belong to the window. As a part of
+  the page, they would close with the views. The list of songs inside a file is one
+  of them for the same reason.
+- The window cannot show a second sheet. So each of its sheets asks for the
+  password itself when the session ends, and the listener goes on there. Now
+  Playing covers the window and has its own list of songs and of playlists. It
+  closes instead, with the sheet above it. So do the settings, a sheet of the home
+  page: if they asked, too, the question would close with them.
 - On an iPad, a page in a window that became wider would take touches only where
   the smaller window was. `fillsTouchArea()` works around this error of UIKit.
 - A playlist that is gone, wherever it was deleted, has no place any more, and
@@ -87,9 +96,10 @@ opened on top of it, for each place.
 - Songs may have to be loaded before they play. The listener's latest choice
   counts: what an earlier one asked for changes nothing when it arrives.
 - What cannot be done is not offered: a demo server refuses changes, so there
-  the app has no stars and no playlist menus. The page of an artist without
-  songs, who only presents programs, has no number of songs and no buttons to
-  play them.
+  the app has no stars and no playlist menus. An artist without songs, who only
+  presents programs, has nothing to play, to queue, or to add to a playlist: no
+  buttons and no number of songs on the page, and no such entries in a menu. A
+  menu without an entry is not there.
 
 ### Filters
 
@@ -220,6 +230,12 @@ opened on top of it, for each place.
   not the one the listener saw, nothing is sent: the page shows the latest
   version and says so.
 - The form sends only the fields that changed. It stays open when saving fails.
+- The sheet that asks for a playlist closes when the server has the songs
+  (`PlaylistChoice`). Until then it shows where they go and takes no other choice.
+  When that fails, it stays, says that they were not added, and the listener can
+  choose again. The name of a new playlist stays, too (`NewPlaylist`).
+- That they were not added is also said when the session is over, because the
+  sheet of Now Playing is gone then.
 - Deleting asks first. The queue plays on.
 
 ## The Player
@@ -276,6 +292,11 @@ What a Mac does by itself is not enough, so `MenuKeys` looks at a key first:
 - SwiftUI brings a menu up to date only when it opens. A command that was not
   available when the app started would have no shortcut until then.
 - The sidebar would keep a space to look for a name.
+
+On an iPad, the system's own Find has Command-F in the menu, and a second command
+with the same keys is left out there. So the window and Now Playing take these keys
+themselves (`opensSearchWithKeys()`), and Search Library stands in the menu without
+them.
 
 Now Playing takes the keys when it covers the window. Otherwise they would still
 go to the sidebar behind it.

@@ -12,9 +12,17 @@ public final class Navigator {
     public private(set) var homeVisits = 1
     /// The search page should put the cursor into its field, and then sets this back.
     public var wantsToType = false
-    /// The details of a playlist while the listener changes them. The form belongs to the window: a sheet of the page
-    /// would close when the width changes.
+
+    // What belongs to the window. As a part of the page, it would close when the width changes.
+
+    /// The details of a playlist while the listener changes them.
     public var form: PlaylistForm?
+    /// What the listener chooses a genre for.
+    public var genreChoice: GenreChoice?
+    /// What the playlists page creates.
+    public let newPlaylist = NewPlaylist()
+    public let deletion = PlaylistDeletion()
+
     private var paths: [Place: [Destination]] = [:]
     /// What the listener did on the pages that are open. The views of a page come and go with the width of the window.
     @ObservationIgnored private var states: [Place: [Destination: AnyObject]] = [:]
@@ -25,7 +33,9 @@ public final class Navigator {
         get { paths[place, default: []] }
         set {
             paths[place] = newValue
-            states[place] = states[place]?.filter { isOpen($0.key, in: place) }
+            let closed = states[place]?.filter { !isOpen($0.key, in: place) } ?? [:]
+            for page in closed.keys { states[place]?[page] = nil }
+            keepSongs(of: closed)
         }
     }
 
@@ -42,8 +52,23 @@ public final class Navigator {
 
     // MARK: What a page keeps while it is open
 
+    /// A page that opens goes on where the listener left the songs half arranged, in whichever place that was.
     public func playlist(_ id: Playlist.ID, in place: Place) -> PlaylistModel {
-        state(of: .playlist(id), in: place) { PlaylistModel(id) }
+        let page = Destination.playlist(id)
+        return state(of: page, in: place) {
+            let open = states.values.lazy.compactMap { $0[page] as? PlaylistModel }
+            return open.first(where: \.isHalfArranged) ?? PlaylistModel(id)
+        }
+    }
+
+    /// Songs that are half arranged outlast their page. They wait in the place that every playlist has of its own,
+    /// until the listener is done with them or cancels.
+    private func keepSongs(of closed: [Destination: AnyObject]) {
+        for case let model as PlaylistModel in closed.values where model.isHalfArranged {
+            let own = state(of: .playlist(model.id), in: .playlist(model.id)) { model }
+            // Its page may be there already, and would not notice another model.
+            if own.edit == nil { own.edit = model.edit }
+        }
     }
 
     public func favorites(in place: Place) -> FavoritesModel {
@@ -102,18 +127,21 @@ public final class Navigator {
         let known = Set(playlists.map(\.id))
         if case .playlist(let id) = place, !known.contains(id) { place = .playlists }
         if let id = form?.model.id, !known.contains(id) { form = nil }
+        if let id = deletion.playlist?.id, !known.contains(id) { deletion.isAsking = false }
+        for place in paths.keys where self[path: place].contains(where: { $0.isPlaylist(missingFrom: known) }) {
+            self[path: place].removeAll { $0.isPlaylist(missingFrom: known) }
+        }
+        // Last, because a page that closes may leave something here.
         for place in Set(paths.keys).union(states.keys) {
-            if case .playlist(let id) = place, !known.contains(id) {
-                (paths[place], states[place]) = (nil, nil)
-            } else if self[path: place].contains(where: { $0.isPlaylist(missingFrom: known) }) {
-                self[path: place].removeAll { $0.isPlaylist(missingFrom: known) }
-            }
+            if case .playlist(let id) = place, !known.contains(id) { (paths[place], states[place]) = (nil, nil) }
         }
     }
 
     /// The old place still has its path, but what the pages keep belongs to the place where the listener is.
     private func move(_ path: [Destination], to place: Place) {
+        let closed = states[place] ?? [:]
         states[place] = states.removeValue(forKey: self.place)
+        keepSongs(of: closed)
         show(path, in: place)
     }
 

@@ -7,9 +7,9 @@ import Testing
 @testable import RainyScreens
 
 /// Names decide the letters, and a filter or another order takes them away.
+@Suite(.ownDirectory)
 @MainActor
 struct ArtistsModelTests {
-    private let directory = URL.forOneTest
     private let byName = ArtistSort.name.query(.ascending)
     private let model = ArtistsModel()
 
@@ -21,7 +21,7 @@ struct ArtistsModelTests {
                 return artist
             }
         }
-        return try await .signedIn(to: rainy, directory: directory)
+        return try await .signedIn(to: rainy)
     }
 
     private var letters: [String]? {
@@ -33,7 +33,6 @@ struct ArtistsModelTests {
     }
 
     @Test func lettersOnlyByNameAndWithoutAFilter() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let rainy = try await FakeRainy()
         let account = try await signIn(to: rainy)
         #expect(model.content == nil)
@@ -51,7 +50,6 @@ struct ArtistsModelTests {
     }
 
     @Test func whatIsThereStaysUntilTheNextIsThere() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let rainy = try await FakeRainy()
         let account = try await signIn(to: rainy)
         await model.load(byName, from: account)
@@ -74,7 +72,6 @@ struct ArtistsModelTests {
     }
 
     @Test func goingBackLeavesTheErrorBehind() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let rainy = try await FakeRainy()
         let account = try await signIn(to: rainy)
         await model.load(byName, from: account)

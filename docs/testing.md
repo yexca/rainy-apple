@@ -51,6 +51,8 @@ These tests need no server and no network:
   credentials in memory.
 - `RainyModelTests/Fixtures` holds answers recorded from Rainy v0.4.4 with a
   synthetic library.
+- A suite with `.ownDirectory` gives each test a directory (`TestDirectory`) and
+  removes it afterwards. An archive that writes late cannot bring it back.
 - Audio is generated while the tests run and is played muted. Nothing is
   published to the system's Now Playing.
 - The Keychain is replaced by a stand-in: a test process has no access to the

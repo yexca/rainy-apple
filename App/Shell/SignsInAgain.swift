@@ -3,7 +3,8 @@ import RainyScreens
 import SwiftUI
 
 extension View {
-    /// Asks for the password when the server ended the session.
+    /// Asks for the password when the server ended the session. For the window and for the sheets that it shows itself.
+    /// A sheet of a page closes when the window asks, and with it would go what it asks by itself.
     func signsInAgain() -> some View { modifier(SignsInAgain()) }
 }
 

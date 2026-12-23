@@ -7,19 +7,17 @@ import Testing
 @testable import RainyModel
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class StationTests {
+struct StationTests {
     private let rainy: FakeRainy
     private let account: Account
-    private let directory = URL.forOneTest
     private let station = RadioStation(id: "r1", name: "Rain", streamUrl: "http://127.0.0.1:9/rain")
 
     init() async throws {
         rainy = try await FakeRainy()
-        account = try await .signedIn(to: rainy, directory: directory)
+        account = try await .signedIn(to: rainy)
     }
-
-    deinit { try? FileManager.default.removeItem(at: directory) }
 
     @Test func stationsStandByTheirName() async throws {
         rainy.change {

@@ -9,18 +9,16 @@ import Testing
 @testable import RainyModel
 @testable import RainyScreens
 
+@Suite(.ownDirectory)
 @MainActor
-final class AccountTests {
+struct AccountTests {
     private let rainy: FakeRainy
     private let account: Account
-    private let directory = URL.forOneTest
 
     init() async throws {
         rainy = try await FakeRainy()
-        account = try await .signedIn(to: rainy, directory: directory)
+        account = try await .signedIn(to: rainy)
     }
-
-    deinit { try? FileManager.default.removeItem(at: directory) }
 
     /// An empty text is an answer without content.
     private func answer(_ answers: [String: String]) {

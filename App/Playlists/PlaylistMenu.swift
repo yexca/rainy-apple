@@ -6,7 +6,6 @@ struct PlaylistMenu: View {
     let model: PlaylistModel
     @Environment(Account.self) private var account
     @Environment(Navigator.self) private var navigator
-    @State private var isDeleting = false
 
     var body: some View {
         Menu("More", systemImage: "ellipsis") {
@@ -19,16 +18,12 @@ struct PlaylistMenu: View {
                         .disabled(model.isSaving)
                 }
                 Divider()
-                Button("Delete Playlist", systemImage: "trash", role: .destructive) { isDeleting = true }
+                if let playlist = model.loader.value?.playlist {
+                    Button("Delete Playlist", systemImage: "trash", role: .destructive) {
+                        navigator.deletion.ask(about: playlist)
+                    }
+                }
             }
-        }
-        .confirmationDialog(
-            "Delete “\(model.loader.value?.playlist.name ?? "")”?", isPresented: $isDeleting, titleVisibility: .visible,
-            presenting: model.loader.value?.playlist
-        ) { playlist in
-            Button("Delete Playlist", role: .destructive) { Task { await account.delete(playlist) } }
-        } message: { _ in
-            Text("The playlist will be deleted for everyone. The songs stay in your library.")
         }
     }
 }

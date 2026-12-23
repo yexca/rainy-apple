@@ -12,6 +12,8 @@ public final class PlaylistModel {
     public let loader = Loader<PlaylistDetail>()
     /// The songs while the listener arranges them, and nil at other times.
     public var edit: PlaylistEdit?
+    /// The listener moved or removed songs, and the server does not have that yet.
+    var isHalfArranged: Bool { edit?.isChanged == true }
     /// A change of the songs is on its way.
     public var isSaving: Bool { isSendingOrder || removal != nil }
 

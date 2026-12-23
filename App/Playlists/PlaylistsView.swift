@@ -4,7 +4,7 @@ import SwiftUI
 
 struct PlaylistsView: View {
     @Environment(Account.self) private var account
-    @State private var isCreating = false
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         LoadedView(loader: account.playlists) { playlists in
@@ -28,10 +28,10 @@ struct PlaylistsView: View {
         .toolbar {
             if !account.isReadOnly {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("New Playlist", systemImage: "plus") { isCreating = true }
+                    Button("New Playlist", systemImage: "plus") { navigator.newPlaylist.isAsking = true }
+                        .disabled(navigator.newPlaylist.isCreating)
                 }
             }
         }
-        .createsPlaylist(isPresented: $isCreating)
     }
 }
