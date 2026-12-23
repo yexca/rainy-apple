@@ -43,6 +43,8 @@ struct TimelineChart: View {
                 .opacity(selected == nil || selected == interval ? 1 : 0.4)
             }
             .chartXSelection(value: $moment)
+            // On the Mac, the bar below the pointer is the selected one without any gesture.
+            #if os(iOS)
             // By itself, a selection would only last as long as the finger is there.
             .chartGesture { chart in
                 SpatialTapGesture()
@@ -55,6 +57,7 @@ struct TimelineChart: View {
                             }
                     )
             }
+            #endif
             .chartXAxis {
                 AxisMarks { mark in
                     AxisGridLine()

@@ -70,6 +70,10 @@ opened on top of it, for each place.
 - A playlist that is gone, wherever it was deleted, has no place any more, and
   its page closes in every window.
 - The layout follows the size of the window, not the device.
+- The pages with a bar that stays above them (favorites, listening, radio) have a
+  small title, because the bar would blur a large one. When the tab bar is above
+  the page, the system leaves no room for it, so the bar itself shows the title
+  (`pinnedBar`). The tab bar only says "Library".
 
 ## Content
 
@@ -155,6 +159,8 @@ opened on top of it, for each place.
 - In the grid of days and hours, an hour with more plays is darker and larger.
   The colors follow the root of the plays, because one busy hour would make all
   others look alike.
+- A tap selects a bar of the chart or an hour of the grid. On the Mac, the
+  pointer does it without a click.
 - VoiceOver reads the chart, and each day of the grid, as one element that goes
   through its values. The chart can also be heard.
 - Connecting Last.fm or ListenBrainz and exporting are in the web app.

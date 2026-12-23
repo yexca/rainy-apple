@@ -8,8 +8,8 @@ struct ListeningBar: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        let layout = width == .compact || textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 20))
+        let isStacked = width == .compact || textSize.isAccessibilitySize
+        let layout = isStacked ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 20))
         layout {
             Picker("Listening", selection: $model.column) {
                 Text("Overview").tag(ListeningModel.Column.overview)
@@ -17,7 +17,12 @@ struct ListeningBar: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: width == .compact ? 420 : 260)
+            #if os(macOS)
+            // The system keeps it small there and would center it in the room it does not use.
+            .fixedSize()
+            #else
+            .frame(maxWidth: isStacked ? 420 : 260)
+            #endif
             PeriodRow(model: model)
                 .frame(maxWidth: .infinity)
         }

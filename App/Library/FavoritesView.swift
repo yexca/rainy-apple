@@ -25,7 +25,7 @@ struct FavoritesView: View {
         } placeholder: {
             RowsPlaceholder()
         }
-        .safeAreaBar(edge: .top) {
+        .pinnedBar("Favorites") {
             Picker("Favorites", selection: $model.column) {
                 Text("Songs").tag(FavoritesModel.Column.songs)
                 Text("Albums").tag(FavoritesModel.Column.albums)
@@ -37,11 +37,6 @@ struct FavoritesView: View {
             .pageMargins(.horizontal)
             .padding(.vertical, 8)
         }
-        .navigationTitle("Favorites")
-        #if os(iOS)
-        // The bar with the columns would blur a large title above it.
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .refreshable { await loader.reload() }
         .task(id: version) {
             await loader.update(to: version) { () throws(APIError) in try await account.send(.starred) }

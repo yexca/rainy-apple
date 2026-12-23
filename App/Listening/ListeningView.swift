@@ -18,12 +18,7 @@ struct ListeningView: View {
                 }
             }
         }
-        .safeAreaBar(edge: .top) { ListeningBar(model: model) }
-        .navigationTitle("Listening")
-        #if os(iOS)
-        // The bar with the columns would blur a large title above it.
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .pinnedBar("Listening") { ListeningBar(model: model) }
         .refreshable { await model.reload() }
         .keepsCurrent(for: model.version(for: account)) { await model.load(at: $0, in: $1, from: account) }
     }

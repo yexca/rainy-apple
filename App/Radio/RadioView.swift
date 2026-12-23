@@ -15,7 +15,7 @@ struct RadioView: View {
             case .stations: StationsView(loader: stations)
             }
         }
-        .safeAreaBar(edge: .top) {
+        .pinnedBar("Radio") {
             Picker("Radio", selection: $model.column) {
                 Text("Programs").tag(RadioModel.Column.programs)
                 Text("Stations").tag(RadioModel.Column.stations)
@@ -26,10 +26,5 @@ struct RadioView: View {
             .pageMargins(.horizontal)
             .padding(.vertical, 8)
         }
-        .navigationTitle("Radio")
-        #if os(iOS)
-        // The bar with the columns would blur a large title above it.
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
