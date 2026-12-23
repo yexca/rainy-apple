@@ -69,6 +69,18 @@ the shapes.
   same day or week gets the same songs as long as most of them are still there.
 - `/api/recommend/picks` picks other songs each time, except for `onRepeat`.
   `reasons` has a code for each song in `tryNew` and none for the others.
+- `/api/listening/report` and `/api/listening/history` take `from` and `to` in
+  milliseconds. `to` is no part of the period. Without them, the period begins
+  with the first play and ends now. The history has the latest play first and
+  gives at most 500 at once.
+- The report counts days and hours in the time zone of `tz`. The bars of its
+  `timeline` are hours for up to 3 days, days for up to 93, weeks from Monday for
+  up to 731, and months beyond that. The first row of `clock` is Monday.
+- `previous` has the totals of the same length of time before, and is missing for
+  a report about everything. `firstPlayAt` is the first play of all, whatever the
+  period.
+- An entry that is gone from the library is there with its old name and
+  `available: false`. Plays without the name of a player are not among `clients`.
 - A write in demo mode answers `403 demo_read_only`. The app sends no plays,
   queue, or bookmarks there.
 

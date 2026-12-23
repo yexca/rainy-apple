@@ -1,7 +1,7 @@
 import RainyScreens
 import SwiftUI
 
-/// The mixes of this day and this week.
+/// The mixes of this day and this week, and what the month before was like.
 struct ForYouShelf: View {
     let model: HomeModel
     @Environment(\.horizontalSizeClass) private var width
@@ -16,7 +16,7 @@ struct ForYouShelf: View {
     }
 
     var body: some View {
-        if !kinds.isEmpty {
+        if !kinds.isEmpty || model.recap != nil {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle("Made for You").pageMargins(.horizontal)
                 ScrollView(.horizontal) {
@@ -24,6 +24,8 @@ struct ForYouShelf: View {
                         ForEach(kinds, id: \.self) { kind in
                             if let mix = model.suggestion(kind) { MixCard(mix: mix) } else { MixCardPlaceholder() }
                         }
+                        // At the end, because nobody knows that it comes before it is there.
+                        if let recap = model.recap { RecapCard(recap: recap) }
                     }
                 }
                 .scrollIndicators(.hidden)

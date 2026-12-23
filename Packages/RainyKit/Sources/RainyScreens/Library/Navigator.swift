@@ -54,6 +54,14 @@ public final class Navigator {
         state(of: .section(.radio), in: place) { RadioModel() }
     }
 
+    public func listening(in place: Place) -> ListeningModel {
+        state(of: .section(.listening), in: place) { ListeningModel() }
+    }
+
+    public func recap(of month: CalendarMonth, in place: Place) -> ListeningModel {
+        state(of: .recap(month), in: place) { ListeningModel(.month(month)) }
+    }
+
     private func state<State: AnyObject>(of page: Destination, in place: Place, _ new: () -> State) -> State {
         if let state = states[place]?[page] as? State { return state }
         let state = new()

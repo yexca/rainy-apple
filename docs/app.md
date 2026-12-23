@@ -9,15 +9,16 @@ the package, where it is tested without a screen.
 | Place | Holds |
 | --- | --- |
 | `App/Shell` | The window, its places and pages, the menu bar, starting and ending |
-| `App/SignIn`, `Home`, `Library`, `Radio`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
+| `App/SignIn`, `Home`, `Library`, `Listening`, `Radio`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
 | `App/Segments` | The songs inside one file |
 | `App/Player` | The player at the bottom, Now Playing, queue, and lyrics |
 | `App/Shared` | What several parts use: covers, rows, headers, placeholders, error texts |
 | `App/Localizable.xcstrings`, `App/InfoPlist.xcstrings` | All texts |
 | `Config` | Every build setting; the project file has none of its own |
 | `RainyScreens/App` | `AppModel` (is somebody signed in), `Account` (what screens see of the account), signing in |
-| `RainyScreens/Content` | Loading, long lists, search, stars |
-| `RainyScreens/Home`, `RainyScreens/Radio` | Mixes and picked songs; shows and stations |
+| `RainyScreens/Content` | Loading, long lists, search, stars, days and months |
+| `RainyScreens/Home`, `RainyScreens/Radio` | Mixes, picked songs, and the recap of the month before; shows and stations |
+| `RainyScreens/Listening` | Periods, the listening report, and the history |
 | `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, songs inside a file, lyrics |
 | `RainyScreens/Playlists` | Changing a playlist |
 
@@ -53,9 +54,10 @@ opened on top of it, for each place.
   confuse the selection of `TabView`.
 - With the tabs, the views of the page are new. So `Navigator`, one for each
   window, keeps what the listener did there: the songs being arranged, a change
-  on its way, the filters, and the column of the radio page. It ends when the
-  page closes, and the next time the page starts anew. What the home page shows
-  stays as long as the window.
+  on its way, the filters, the column of the radio page, and the column, the
+  period, and the chart of the listening page. It ends when the page closes, and
+  the next time the page starts anew. What the home page shows stays as long as
+  the window.
 - The form with the details of a playlist is a sheet of the window. As a sheet of
   the page, it would close with the views. The window cannot show a second sheet,
   so the form itself asks for the password when the session ends.
@@ -105,11 +107,14 @@ opened on top of it, for each place.
   or one that cannot be loaded, is left out, and the rest of the page does not
   wait for it.
 - A mix belongs to the listener's day, or to the week from Monday, in the time
-  zone of the device. `KeepsMixesCurrent` asks for the next ones at midnight, and
-  looks at the clock again when the app comes back from the background.
+  zone of the device. `KeepsCurrent` asks for the next ones at midnight, and looks
+  at the clock again when the app comes back from the background.
 - When the next mix cannot be loaded, or the server's clock is behind and it
   answers with the old one, the app asks again after 5 minutes. A mix from a day
   or week that is over is not shown while the next one fails to load.
+- In the first 7 days of a month, a card next to the mixes looks back at the month
+  before, and opens its report. Without a play in that month, or when it cannot
+  be loaded, there is no card, and the mixes do not wait for it.
 - The server picks other songs each time it is asked. So the app asks when the
   window opens, when the listener comes back to the page after 30 minutes or
   more, and when the listener wants others. A star, another width, and the
@@ -118,6 +123,37 @@ opened on top of it, for each place.
   songs of its kind from there.
 - "Try New" says why a song was picked. A reason this version does not know is
   left out.
+
+### Listening
+
+- A period is the last 7, 30, or 90 days, the last 12 months, everything, or a
+  month or year of the calendar. Months and years before the first play are not
+  offered. The last 12 months begin with the first day of a month.
+- Days begin at midnight in the time zone of the device. At midnight, a period
+  that ends now moves on.
+- What is there stays, dimmed, until the answer for another period arrives. An
+  old period is not left standing when the new one cannot be loaded.
+- The report and the history load again when the server took a play from this
+  device (`AccountSession.progress`). How far the listener is in a song changes
+  nothing. The server does not announce plays from elsewhere.
+- Only the report knows the first play. So it loads for the history, too, and
+  tells whether nothing was played in this period or never.
+- A change compares with the period of the same length before. Without plays
+  there, there is none to show. It is rounded to whole percents first, so a
+  change of 0 has no direction.
+- Plays per day count every day of the period until now, also the ones without
+  music.
+- Tapping one of the top songs plays all of them from there. In the history, it
+  plays the one song.
+- What is gone from the library keeps the name it had, is dimmed, and leads
+  nowhere. A song whose file is missing counts as gone.
+- A month or year of the calendar begins with a recap of what the report says.
+- In the grid of days and hours, an hour with more plays is darker and larger.
+  The colors follow the root of the plays, because one busy hour would make all
+  others look alike.
+- VoiceOver reads the chart, and each day of the grid, as one element that goes
+  through its values. The chart can also be heard.
+- Connecting Last.fm or ListenBrainz and exporting are in the web app.
 
 ### Programs
 

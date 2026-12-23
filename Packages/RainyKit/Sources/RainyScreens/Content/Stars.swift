@@ -139,6 +139,14 @@ extension WeeklyMix: CarriesStars {
     var stars: [(Stars.Key, Bool)] { tracks.stars }
 }
 
+extension ListeningReport: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { topTracks.compactMap(\.track).stars }
+}
+
+extension Play: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { track?.stars ?? [] }
+}
+
 extension SongPicks: CarriesStars {
     var stars: [(Stars.Key, Bool)] { (quick + tryNew + onRepeat + rediscover).stars }
 }

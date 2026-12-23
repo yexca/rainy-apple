@@ -13,10 +13,12 @@ struct DestinationView: View {
         case .section(.artists): ArtistsView(filter: navigator.filter(of: .artists, in: place))
         case .section(.songs): SongsView(filter: navigator.filter(of: .songs, in: place))
         case .section(.favorites): FavoritesView()
+        case .section(.listening): ListeningView(model: navigator.listening(in: place))
         case .section(.radio): RadioView(model: navigator.radio(in: place))
         case .album(let id): AlbumView(id: id)
         case .artist(let id): ArtistView(id: id)
         case .mix(let kind): MixView(kind: kind, model: navigator.home)
+        case .recap(let month): ListeningView(model: navigator.recap(of: month, in: place))
         case .playlist(let id): PlaylistView(model: navigator.playlist(id, in: place))
         }
     }

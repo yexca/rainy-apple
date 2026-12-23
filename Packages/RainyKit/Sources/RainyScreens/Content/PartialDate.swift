@@ -10,11 +10,7 @@ public struct PartialDate: Hashable, Comparable, Sendable {
     /// Its first moment in UTC, for a text that is formatted in UTC, too.
     public let start: Date
 
-    private static let gregorian = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        return calendar
-    }()
+    private static let gregorian = Calendar.gregorian(in: .gmt)
 
     /// nil when there is no such day.
     public init?(year: Int, month: Int? = nil, day: Int? = nil) {
@@ -55,10 +51,15 @@ public struct PartialDate: Hashable, Comparable, Sendable {
         )
     }
 
-    /// The day of a moment, from the calendar of its time zone.
-    init(day: DateComponents) {
+    /// The day a moment belongs to.
+    init(of moment: Date, in timeZone: TimeZone) {
+        let day = Calendar.gregorian(in: timeZone).dateComponents([.year, .month, .day], from: moment)
         // A calendar always has these parts.
         self = PartialDate(year: day.year ?? 0, month: day.month, day: day.day) ?? PartialDate(start: .distantPast)
+    }
+
+    init(firstOf month: CalendarMonth) {
+        self = PartialDate(year: month.year, month: month.month, day: 1) ?? PartialDate(start: .distantPast)
     }
 
     private init(start: Date) {
@@ -68,9 +69,28 @@ public struct PartialDate: Hashable, Comparable, Sendable {
 
     func adding(days: Int) -> PartialDate { PartialDate(start: start + TimeInterval(days) * 86_400) }
 
+    /// How many days after another one it is.
+    func days(since other: PartialDate) -> Int { Int((start.timeIntervalSince(other.start) / 86_400).rounded()) }
+
+    /// When it begins for the listener, which is at midnight unless a clock change leaves that out.
+    func midnight(in timeZone: TimeZone) -> Date {
+        let calendar = Calendar.gregorian(in: timeZone)
+        let parts = DateComponents(year: year, month: month ?? 1, day: day ?? 1)
+        return calendar.date(from: parts).map(calendar.startOfDay) ?? start
+    }
+
     /// A month or a year alone comes before the days in it.
     public static func < (one: Self, other: Self) -> Bool {
         (one.year, one.month ?? 0, one.day ?? 0) < (other.year, other.month ?? 0, other.day ?? 0)
+    }
+}
+
+extension Calendar {
+    /// The calendar of the server and of tags, whichever the listener prefers to read.
+    static func gregorian(in timeZone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 }
 

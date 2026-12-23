@@ -16,6 +16,7 @@ final class HomeModelTests {
         var week = "2026-09-28"
         var mixTracks = ["m1", "m2"]
         var picks = #"{"quick": [{"id": "q1"}, {"id": "q2"}], "onRepeat": [{"id": "r1"}]}"#
+        var recap = #"{"totals": {"plays": 12, "duration": 3600}, "topArtists": [{"name": "Rain"}]}"#
         var isDown = false
         var picksTaken = 0
     }
@@ -47,7 +48,8 @@ final class HomeModelTests {
     private static func answer(
         _ request: LoopbackServer.Request, _ reply: LoopbackServer.Reply, _ offer: Offered
     ) async throws -> Bool {
-        guard request.path.hasPrefix("/api/recommend/") || request.path == "/api/home" else { return false }
+        let paths = ["/api/recommend/", "/api/home", "/api/listening/report"]
+        guard paths.contains(where: request.path.hasPrefix) else { return false }
         let now = offer.now.withLock {
             if request.path.hasSuffix("picks") { $0.picksTaken += 1 }
             return $0
@@ -58,6 +60,7 @@ final class HomeModelTests {
         case "/api/recommend/daily": try await reply.send(json: #"{"date": "\#(now.day)", "tracks": [\#(tracks)]}"#)
         case "/api/recommend/weekly": try await reply.send(json: #"{"week": "\#(now.week)", "tracks": [\#(tracks)]}"#)
         case "/api/recommend/picks": try await reply.send(json: now.picks)
+        case "/api/listening/report": try await reply.send(json: now.recap)
         default: try await reply.send(json: "{}")
         }
         return true
@@ -94,7 +97,7 @@ final class HomeModelTests {
     @Test func aServerWhoseClockIsBehindIsAskedAgain() async {
         _ = await loadMixes(at: friday)
         let next = await loadMixes(at: midnight)
-        #expect(next == midnight + HomeModel.mixDelay)
+        #expect(next == midnight + HomeModel.retryDelay)
         #expect(model.suggestion(.daily)?.start == PartialDate(tag: "2026-10-02"), "It is what the server has")
         change { $0.day = "2026-10-03" }
         #expect(await loadMixes(at: next) == midnight + 86_400)
@@ -103,7 +106,7 @@ final class HomeModelTests {
 
     @Test func aMixThatCannotBeLoadedIsNotSuggested() async {
         change { $0.isDown = true }
-        #expect(await loadMixes(at: friday) == friday + HomeModel.mixDelay)
+        #expect(await loadMixes(at: friday) == friday + HomeModel.retryDelay)
         #expect(model.suggestion(.daily) == nil)
         change { $0.isDown = false }
         _ = await loadMixes(at: friday)
@@ -122,6 +125,45 @@ final class HomeModelTests {
         #expect(model.mix(.daily).value != nil)
         #expect(model.suggestion(.daily) == nil)
         #expect(model.suggestion(.weekly) == nil)
+    }
+
+    // MARK: The month before
+
+    @Test func theFirstWeekOffersTheMonthBefore() async throws {
+        #expect(await model.loadRecap(at: friday, in: Self.tokyo, from: account) == midnight)
+        let recap = try #require(model.recap)
+        #expect(recap.month == CalendarMonth(year: 2026, month: 9))
+        #expect(recap.artist == "Rain")
+        let request = try #require(rainy.server.requests.last)
+        #expect(request.query["from"] == "1788188400000", "Midnight in Tokyo")
+        #expect(request.query["to"] == "1790780400000")
+        _ = await model.loadRecap(at: midnight, in: Self.tokyo, from: account)
+        #expect(rainy.count("GET /api/listening/report") == 1)
+
+        // The eighth day begins, and with the next month the recap is another one.
+        _ = await model.loadRecap(at: midnight + 5 * 86_400, in: Self.tokyo, from: account)
+        #expect(model.recap == nil)
+        _ = await model.loadRecap(at: friday + 31 * 86_400, in: Self.tokyo, from: account)
+        #expect(model.recap?.month == CalendarMonth(year: 2026, month: 10))
+        #expect(rainy.count("GET /api/listening/report") == 2)
+    }
+
+    @Test func aMonthWithoutPlaysHasNoRecap() async {
+        change { $0.recap = "{}" }
+        #expect(await model.loadRecap(at: friday, in: Self.tokyo, from: account) == midnight)
+        #expect(model.recap == nil)
+    }
+
+    @Test func aRecapThatCannotBeLoadedDisturbsNothing() async {
+        change { $0.isDown = true }
+        #expect(await model.loadRecap(at: friday, in: Self.tokyo, from: account) == friday + HomeModel.retryDelay)
+        #expect(model.recap == nil)
+        #expect(account.notice == nil)
+        change { $0.isDown = false }
+        _ = await loadMixes(at: friday)
+        #expect(model.suggestion(.daily) != nil)
+        _ = await model.loadRecap(at: friday + HomeModel.retryDelay, in: Self.tokyo, from: account)
+        #expect(model.recap != nil)
     }
 
     // MARK: Picked songs

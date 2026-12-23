@@ -35,7 +35,8 @@ struct HomeView: View {
         .refreshable { await model.reload(at: .now, from: account) }
         .task(id: account.version) { await model.loadShelves(from: account) }
         .task(id: visit) { await model.loadPicks(for: visit.number, at: .now, from: account) }
-        .keepsMixesCurrent(in: model)
+        .keepsCurrent(for: account.version) { await model.loadMixes(at: $0, in: $1, from: account) }
+        .keepsCurrent(for: account.version) { await model.loadRecap(at: $0, in: $1, from: account) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Shuffle All", systemImage: "shuffle") {

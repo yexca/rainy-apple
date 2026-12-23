@@ -25,6 +25,8 @@ public struct ListeningReport: Hashable, Decodable, Sendable {
         public var tracks = 0
         public var artists = 0
         public var albums = 0
+
+        public init() {}
     }
 
     public struct Bucket: OpenCode {

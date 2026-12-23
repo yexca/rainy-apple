@@ -14,13 +14,21 @@ public final class HomeModel {
         var tries: Int
     }
 
+    private struct RecapVersion: Hashable {
+        var account: Account.Version
+        var month: CalendarMonth
+        var timeZone: TimeZone
+    }
+
     /// The albums.
     public let shelves = Loader<Home>()
     public let picks = Loader<SongPicks>()
     private let mixes = Dictionary(uniqueKeysWithValues: Mix.Kind.allCases.map { ($0, Loader<Mix>()) })
 
-    /// What the mixes were asked for last.
-    private var period: MixPeriod?
+    private let recaps = Loader<MonthRecap>()
+
+    /// The day of the last look at the clock.
+    private var today: Today?
     /// Goes up when the server still answered with the mix from before.
     @ObservationIgnored private var mixTries = 0
 
@@ -32,8 +40,8 @@ public final class HomeModel {
 
     /// How long the same picks are there when the listener comes back to the page.
     static let picksLast: TimeInterval = 30 * 60
-    /// How long to wait for a mix that should be there already.
-    static let mixDelay: TimeInterval = 5 * 60
+    /// How long to wait for a mix or a recap that should be there already.
+    static let retryDelay: TimeInterval = 5 * 60
 
     public init() {}
 
@@ -51,8 +59,9 @@ public final class HomeModel {
         async let shelves: Void = shelves.reload()
         async let daily: Void = mix(.daily).reload()
         async let weekly: Void = mix(.weekly).reload()
+        async let recap: Void = recaps.reload()
         async let picks: Void = picks.reload(pick(at: now, from: account))
-        _ = await (shelves, daily, weekly, picks)
+        _ = await (shelves, daily, weekly, recap, picks)
     }
 
     // MARK: The mixes
@@ -64,37 +73,60 @@ public final class HomeModel {
     public func suggestion(_ kind: Mix.Kind) -> Mix? {
         let loader = mix(kind)
         guard let mix = loader.value, !mix.tracks.isEmpty else { return nil }
-        if loader.error != nil, let start = mix.start, let period, start < period.start(of: kind) { return nil }
+        if loader.error != nil, let start = mix.start, let today, start < today.start(of: kind) { return nil }
         return mix
     }
 
     /// Loads the mixes of this moment.
     /// - Returns: When to ask again.
     public func loadMixes(at now: Date, in timeZone: TimeZone, from account: Account) async -> Date {
-        let period = MixPeriod(at: now, in: timeZone)
-        self.period = period
-        async let daily = load(.daily, of: period, from: account)
-        async let weekly = load(.weekly, of: period, from: account)
+        let today = Today(at: now, in: timeZone)
+        self.today = today
+        async let daily = load(.daily, of: today, from: account)
+        async let weekly = load(.weekly, of: today, from: account)
         let areCurrent = await (daily, weekly) == (true, true)
-        return areCurrent ? period.end : min(period.end, now + Self.mixDelay)
+        return areCurrent ? today.end : min(today.end, now + Self.retryDelay)
     }
 
     /// - Returns: Whether it is there. The server's clock may be behind this one, so that it answers with the mix from
     ///   before.
-    private func load(_ kind: Mix.Kind, of period: MixPeriod, from account: Account) async -> Bool {
+    private func load(_ kind: Mix.Kind, of today: Today, from account: Account) async -> Bool {
         let loader = mix(kind)
-        let start = period.start(of: kind)
+        let start = today.start(of: kind)
         let version = MixVersion(
-            account: account.version, start: start, timeZone: period.timeZone, tries: mixTries
+            account: account.version, start: start, timeZone: today.timeZone, tries: mixTries
         )
         await loader.update(to: version) { () async throws(APIError) in
-            try await account.mix(kind, in: period.timeZone)
+            try await account.mix(kind, in: today.timeZone)
         }
         guard let mix = loader.value, loader.error == nil else { return false }
         guard let answered = mix.start, answered < start else { return true }
         // The next try asks again, although there was an answer.
         mixTries += 1
         return false
+    }
+
+    // MARK: The month before
+
+    /// The recap of the month before, in the first week of a month and only when something was played.
+    public var recap: MonthRecap? {
+        guard let recap = recaps.value, recap.plays > 0, recap.month == today?.monthToRecap else { return nil }
+        return recap
+    }
+
+    /// Loads the recap of this moment, if there is one.
+    /// - Returns: When to ask again.
+    public func loadRecap(at now: Date, in timeZone: TimeZone, from account: Account) async -> Date {
+        let today = Today(at: now, in: timeZone)
+        self.today = today
+        guard let month = today.monthToRecap else { return today.end }
+        let version = RecapVersion(account: account.version, month: month, timeZone: timeZone)
+        await recaps.update(to: version) { () async throws(APIError) in
+            let bounds = ListeningPeriod.month(month).bounds(on: today)
+            let request = Endpoint.listeningReport(from: bounds.from, to: bounds.to, timeZone: timeZone, limit: 1)
+            return MonthRecap(try await account.send(request), of: month)
+        }
+        return recaps.error == nil ? today.end : min(today.end, now + Self.retryDelay)
     }
 
     // MARK: Picked songs

@@ -111,6 +111,34 @@ struct NavigatorTests {
         #expect(navigator.playlist("p1", in: .playlists) === playlist)
     }
 
+    @Test func theListeningReportKeepsItsPeriodUntilItIsClosed() {
+        navigator.place = .section(.listening)
+        let model = navigator.listening(in: .section(.listening))
+        #expect(model.period == .days(30))
+        (model.period, model.column, model.measure) = (.year(2025), .history, .hours)
+        navigator.adapt(toNarrow: true)
+        #expect(navigator.listening(in: .library) === model)
+        navigator.adapt(toNarrow: false)
+        #expect(navigator.listening(in: .section(.listening)) === model)
+        navigator.adapt(toNarrow: true)
+        navigator[path: .library] = []
+        navigator.open(.section(.listening))
+        #expect(navigator.listening(in: .library).period == .days(30))
+    }
+
+    @Test func aRecapOpensWithItsMonth() {
+        let month = CalendarMonth(year: 2026, month: 9)
+        navigator.open(.recap(month))
+        let model = navigator.recap(of: month, in: .home)
+        #expect(model.period == .month(month))
+        model.period = .days(7)
+        navigator.adapt(toNarrow: true)
+        #expect(navigator.recap(of: month, in: .home) === model)
+        navigator[path: .home] = []
+        navigator.open(.recap(month))
+        #expect(navigator.recap(of: month, in: .home).period == .month(month))
+    }
+
     @Test func theRadioPageStaysAtItsStationsUntilItIsClosed() {
         navigator.place = .section(.radio)
         #expect(navigator.radio(in: .section(.radio)).column == .programs)

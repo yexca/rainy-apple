@@ -6,6 +6,7 @@ import SwiftUI
 struct MixView: View {
     let kind: Mix.Kind
     let model: HomeModel
+    @Environment(Account.self) private var account
 
     private var tracks: [Track] { model.mix(kind).value?.tracks ?? [] }
 
@@ -27,7 +28,7 @@ struct MixView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .refreshable { await model.mix(kind).reload() }
-        .keepsMixesCurrent(in: model)
+        .keepsCurrent(for: account.version) { await model.loadMixes(at: $0, in: $1, from: account) }
         .toolbar {
             if !tracks.isEmpty {
                 ToolbarItem(placement: .primaryAction) {

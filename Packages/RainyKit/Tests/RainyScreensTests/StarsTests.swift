@@ -63,9 +63,15 @@ struct StarsTests {
         #expect(stars.isStarred(show.album))
     }
 
-    @Test func suggestedSongsTellTheirStars() async throws {
+    @Test func songsInOtherAnswersTellTheirStars() async throws {
+        var play = Play(id: 1)
+        play.track = starredSong
+        var report = try JSONDecoder().decode(ListeningReport.self, from: Data("{}".utf8))
+        report.topTracks = [ListeningReport.TopEntry(id: "t1"), ListeningReport.TopEntry(id: "t1")]
+        report.topTracks[1].track = starredSong
         let answers: [any CarriesStars] = [
-            DailyMix(tracks: [starredSong]), WeeklyMix(tracks: [starredSong]), SongPicks(rediscover: [starredSong])
+            DailyMix(tracks: [starredSong]), WeeklyMix(tracks: [starredSong]), SongPicks(rediscover: [starredSong]),
+            Page(items: [play], total: 1), report
         ]
         for answer in answers {
             try await stars.set(starredSong, false) { _ throws(APIError) in }
