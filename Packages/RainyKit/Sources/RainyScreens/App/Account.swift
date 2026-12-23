@@ -1,0 +1,200 @@
+import Foundation
+import Observation
+import RainyAPI
+import RainyKit
+import RainyModel
+import RainyPlayer
+
+/// The signed-in account as screens see it. It stays the same object when the listener signs in again, so the pages
+/// they had open stay open.
+@MainActor @Observable
+public final class Account {
+    /// Changes when content that was loaded before may be out of date.
+    public struct Version: Hashable, Sendable {
+        var session: Int
+        var library: Int
+    }
+
+    private struct PlaylistsVersion: Hashable {
+        var library: Version
+        var changes: Int
+    }
+
+    public private(set) var session: AccountSession
+    public let stars = Stars()
+    public let playlists = Loader<[Playlist]>()
+    public let searches: RecentSearches
+    /// Goes up when the listener changed a playlist here, which the server does not announce.
+    private var playlistChanges = 0
+    /// The latest one. A screen shows it for a while and dismisses it.
+    public private(set) var notice: Notice?
+    public internal(set) var isSigningOut = false
+
+    private var sessionCount = 0
+    /// Goes up whenever the listener wants to hear something else.
+    @ObservationIgnored private var choices = 0
+
+    init(_ session: AccountSession) {
+        self.session = session
+        searches = RecentSearches(in: session.directory)
+    }
+
+    public var player: PlayerStore { session.player }
+    public var credential: Credential { session.client.credential }
+    public var version: Version { Version(session: sessionCount, library: session.libraryVersion) }
+    /// A demo server refuses every change, so there is no use in offering one.
+    public var isReadOnly: Bool { credential.token == nil }
+
+    func change(to session: AccountSession) {
+        self.session = session
+        sessionCount += 1
+    }
+
+    /// Removes the account and everything this device keeps for it.
+    func signOut() async throws(CredentialStoreError) {
+        try await session.signOut()
+        searches.end()
+    }
+
+    /// Sends a request for a screen.
+    public func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+        let asked = stars.now
+        let answer = try await session.send(endpoint)
+        stars.learn(from: answer, asked: asked)
+        return answer
+    }
+
+    // MARK: Notices
+
+    func say(_ kind: Notice.Kind) {
+        // The listener left the screen, or has to sign in again, which has a screen of its own.
+        if case .failed(let error) = kind, error == .canceled || error.isSignedOut { return }
+        notice = Notice(kind: kind)
+    }
+
+    public func dismiss(_ notice: Notice) {
+        if self.notice == notice { self.notice = nil }
+    }
+
+    // MARK: Playing
+
+    /// Plays a list. `index` is the song the listener chose.
+    public func play(_ tracks: [Track], from index: Int? = nil, shuffled: Bool? = nil) {
+        choices += 1
+        let chosen = index.map { tracks[$0].id }
+        let playable = tracks.filter { !$0.missing }
+        guard !playable.isEmpty else { return say(.nothingToPlay) }
+        // The same song can be in a list twice, so the chosen one is found by its place.
+        let place = index.map { tracks[..<$0].count { !$0.missing } }
+        if let place, playable.indices.contains(place), playable[place].id == chosen {
+            player.play(playable, startingAt: place, shuffled: shuffled)
+        } else {
+            player.play(playable, shuffled: shuffled)
+        }
+    }
+
+    public func play(_ collection: SongCollection, shuffled: Bool) async {
+        let isLatest = choose()
+        await withTracks(of: collection) { if isLatest() { play($0, shuffled: shuffled) } }
+    }
+
+    /// Plays a long list from one of its songs, with what is around it.
+    public func play<Query>(_ list: PagedList<Track, Query>, from index: Int) async {
+        let isLatest = choose()
+        let (tracks, place) = await list.stretch(around: index)
+        if isLatest() { play(tracks, from: place) }
+    }
+
+    /// Songs that still have to be loaded do not replace what the listener chose after them.
+    /// - Returns: Whether this is still the latest choice.
+    private func choose() -> () -> Bool {
+        choices += 1
+        return { [choice = choices] in choice == self.choices }
+    }
+
+    public func playNext(_ tracks: [Track]) {
+        guard let tracks = playable(tracks) else { return }
+        player.playNext(tracks)
+        say(.playingNext)
+    }
+
+    public func addToQueue(_ tracks: [Track]) {
+        guard let tracks = playable(tracks) else { return }
+        player.addToQueue(tracks)
+        say(.addedToQueue)
+    }
+
+    public func playNext(_ collection: SongCollection) async { await withTracks(of: collection, playNext) }
+    public func addToQueue(_ collection: SongCollection) async { await withTracks(of: collection, addToQueue) }
+
+    private func playable(_ tracks: [Track]) -> [Track]? {
+        let tracks = tracks.filter { !$0.missing }
+        if tracks.isEmpty { say(.nothingToPlay) }
+        return tracks.isEmpty ? nil : tracks
+    }
+
+    private func withTracks(of collection: SongCollection, _ action: ([Track]) -> Void) async {
+        do {
+            action(try await collection.tracks(from: self))
+        } catch {
+            say(.failed(error))
+        }
+    }
+
+    // MARK: Stars
+
+    public func setStarred<Item: Starrable>(_ item: Item, _ starred: Bool) async where Item.ID == EntityID<Item> {
+        do {
+            try await stars.set(item, starred) { [session] isOn async throws(APIError) in
+                try await session.send(.star([item.id], isOn))
+            }
+            if var track = item as? Track {
+                // The queue is kept on the device with its songs' details.
+                track.starredAt = stars.isStarred(track) ? track.starredAt ?? .now : nil
+                player.update([track])
+            }
+        } catch {
+            say(.failed(error))
+        }
+    }
+
+    // MARK: Playlists
+
+    /// Changes when a playlist that was loaded before may be out of date.
+    public var playlistsVersion: some Hashable & Sendable {
+        PlaylistsVersion(library: version, changes: playlistChanges)
+    }
+
+    public func loadPlaylists() async {
+        await playlists.update(to: playlistsVersion) { () async throws(APIError) in
+            try await self.send(.playlists)
+        }
+    }
+
+    public func add(_ songs: SongsToAdd, to playlist: Playlist) async {
+        do {
+            let tracks = try await songs.tracks(from: self)
+            guard !tracks.isEmpty else { return say(.nothingToPlay) }
+            _ = try await send(.addTracks(tracks.map(\.id), to: playlist.id))
+            playlistChanges += 1
+            say(.addedToPlaylist(name: playlist.name))
+        } catch {
+            say(.failed(error))
+        }
+    }
+
+    /// Creates a playlist, also an empty one.
+    /// - Returns: Whether it is there now.
+    public func createPlaylist(named name: String, with songs: SongsToAdd? = nil) async -> Bool {
+        do {
+            let tracks = try await songs?.tracks(from: self) ?? []
+            let playlist = try await send(.createPlaylist(name: name, tracks: tracks.map(\.id)))
+            playlistChanges += 1
+            if songs != nil { say(.addedToPlaylist(name: playlist.name)) }
+            return true
+        } catch {
+            say(.failed(error))
+            return false
+        }
+    }
+}

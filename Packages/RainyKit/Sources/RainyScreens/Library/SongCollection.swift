@@ -1,0 +1,32 @@
+import RainyAPI
+import RainyModel
+
+/// Songs that are played as a whole.
+public enum SongCollection: Hashable, Sendable {
+    case album(Album.ID)
+    case artist(Artist.ID)
+    case playlist(Playlist.ID)
+    case starred
+    /// Random songs of the whole library.
+    case library
+}
+
+extension SongCollection {
+    /// How many songs are queued at once.
+    static let limit = 1000
+
+    @MainActor
+    func tracks(from account: Account) async throws(APIError) -> [Track] {
+        switch self {
+        case .album(let id): return try await account.send(.album(id)).tracks
+        case .playlist(let id): return try await account.send(.playlist(id)).tracks
+        case .artist(let id):
+            let query = TrackQuery(sort: .album, artistId: id)
+            return try await account.send(.tracks(query, limit: Self.limit)).items
+        case .starred:
+            let query = TrackQuery(sort: .starred, order: .descending, starred: true)
+            return try await account.send(.tracks(query, limit: Self.limit)).items
+        case .library: return try await account.send(.randomTracks(size: 300))
+        }
+    }
+}

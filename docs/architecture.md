@@ -6,7 +6,8 @@ and later.
 
 ## Modules
 
-`Packages/RainyKit` is a Swift package with everything except screens.
+`Packages/RainyKit` is a Swift package with everything except views and texts.
+Those are in the app target, see [The App](app.md).
 
 | Module | Holds | Builds on |
 | --- | --- | --- |
@@ -15,10 +16,12 @@ and later.
 | `RainyPlayer` | Queue and [playback rules](playback.md), and the interfaces it needs from the outside (`Ports`) | `RainyModel` |
 | `RainyAudio` | The [audio engine](audio-engine.md), audio session, and lock screen | `RainyModel`, the interfaces of `RainyPlayer` |
 | `RainyKit` | Puts one signed-in account together from the modules above | all of them |
+| `RainyScreens` | What screens know and decide: signing in, loading, long lists, places and pages, lyrics | all of them except `RainyAudio` |
 
 - `RainyPlayer` imports neither AVFoundation nor a network API, and
   `RainyAPI` and `RainyAudio` do not know each other. `RainyKit` is the only
   place where they meet.
+- `RainyScreens` does not import SwiftUI, so it is tested without a screen.
 - None of the modules has a third-party dependency.
 
 ## The Player
@@ -67,7 +70,8 @@ There is one lock screen and one audio session, so the app has one
   where it was.
 
 What the device keeps for an account lies under its credential id: the queue
-in Application Support, covers in Caches, and the credential in the Keychain.
+and recent searches in Application Support, covers in Caches, and the
+credential in the Keychain.
 
 A play that the server does not confirm is looked up in the listening history
 and sent again after 2, 8, and 20 seconds. After that it is lost, as it is when
@@ -101,6 +105,7 @@ screen to ask for an `https` address.
 - The package uses the Swift 6 language mode.
 - `PlayerStore`, the audio engine, and everything a screen observes live on
   the main actor. The API client is a value and runs anywhere.
+- In the app target, everything is on the main actor unless it says otherwise.
 - Work that can be abandoned is a task that is canceled: a request for a song
   that was skipped, a timer, a lookup.
 

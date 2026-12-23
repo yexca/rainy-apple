@@ -5,6 +5,7 @@ import RainyAudio
 import RainyModel
 import RainyPlayer
 import Testing
+@testable import KitSupport
 @testable import RainyKit
 
 @MainActor

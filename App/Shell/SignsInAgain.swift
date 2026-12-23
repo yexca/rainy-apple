@@ -1,0 +1,32 @@
+import RainyAPI
+import RainyScreens
+import SwiftUI
+
+extension View {
+    /// Asks for the password when the server ended the session.
+    func signsInAgain() -> some View { modifier(SignsInAgain()) }
+}
+
+private struct SignsInAgain: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(Account.self) private var account
+    @Environment(PlayerPresentation.self) private var presentation
+    @State private var isAsking = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: account.session.isSignedOut, initial: true) { _, isSignedOut in
+                // The player covers the window, and only one thing can.
+                if isSignedOut { presentation.isExpanded = false }
+                isAsking = isSignedOut
+            }
+            .sheet(isPresented: $isAsking) {
+                SignInView(model: SignInModel(for: app, again: account.credential))
+                    .interactiveDismissDisabled()
+                    .showsNotices()
+                    #if os(macOS)
+                    .frame(width: 440, height: 480)
+                    #endif
+            }
+    }
+}

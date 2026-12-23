@@ -1,0 +1,140 @@
+import Observation
+import RainyAPI
+import RainyModel
+
+/// A long list of the server, loaded page by page as the listener scrolls.
+@MainActor @Observable
+public final class PagedList<Item: Identifiable & Decodable & Sendable, Query: Hashable & Sendable>
+where Item.ID: Sendable {
+    public typealias Request = @MainActor (Query, _ offset: Int, _ limit: Int) async throws(APIError) -> Page<Item>
+
+    public private(set) var items: [Item] = []
+    /// How many the server has; nil before the first answer.
+    public private(set) var total: Int?
+    /// Why the last try failed; nil again once one succeeds.
+    public private(set) var error: APIError?
+    public private(set) var isLoading = false
+
+    public var hasMore: Bool { total.map { loadedCount < $0 } ?? false }
+
+    private struct Key: Hashable {
+        var query: Query
+        var version: AnyHashable
+    }
+
+    private let pageSize: Int
+    /// What the server sends at most.
+    private static var limit: Int { 1000 }
+    /// `items` can hold fewer: a song that moved to the next page in the meantime comes twice.
+    private var loadedCount = 0
+
+    @ObservationIgnored private var request: Request?
+    @ObservationIgnored private var key: Key?
+    @ObservationIgnored private var wanted: Key?
+    /// The listener reached the end, and the next page is not there yet.
+    @ObservationIgnored private var isMoreWanted = false
+    @ObservationIgnored private var attempts = 0
+
+    public init(pageSize: Int = 100) { self.pageSize = pageSize }
+
+    /// Loads the start of the list, unless what is there belongs to this query and version. After a change of the
+    /// library, the list comes back as long as it was.
+    public func update(to version: some Hashable, query: Query, _ request: @escaping Request) async {
+        self.request = request
+        let key = Key(query: query, version: version)
+        wanted = key
+        guard key != self.key else { return }
+        await load(key)
+    }
+
+    /// Asks again for the list as it is.
+    public func reload() async {
+        if let wanted { await load(wanted) }
+    }
+
+    /// Loads the next page when the item is among the last ones.
+    public func appeared(_ item: Item) async {
+        guard error == nil, items.suffix(pageSize / 3).contains(where: { $0.id == item.id }) else { return }
+        await loadMore()
+    }
+
+    public func loadMore() async {
+        guard hasMore, let key, let request else { return }
+        isMoreWanted = true
+        // This page is on its way already, or the list loads again and the page comes after that.
+        guard !isLoading else { return }
+        await run { () async throws(APIError) in
+            let page = try await request(key.query, self.loadedCount, self.pageSize)
+            return {
+                self.isMoreWanted = false
+                self.append(page.items)
+                // A list that became shorter would be asked for forever.
+                self.total = page.items.isEmpty ? self.loadedCount : page.total
+            }
+        }
+    }
+
+    /// The part of the list to queue when the listener plays one of its items: up to `count` items with some before
+    /// it, also ones that are not on the screen yet.
+    public func stretch(around index: Int, count: Int = 1000) async -> (items: [Item], index: Int) {
+        // By the time the server answers, the list can be another one.
+        let chosen = items[index].id
+        let start = index < count / 2 ? 0 : index - count / 2
+        let loaded = (Array(items.dropFirst(start).prefix(count)), index - start)
+        guard hasMore, items.count < start + count, let key, let request,
+              let page = try? await request(key.query, start, count),
+              let found = page.items.firstIndex(where: { $0.id == chosen })
+        else { return loaded }
+        return (page.items, found)
+    }
+
+    private func load(_ key: Key) async {
+        guard let request else { return }
+        // Another query is another list, which starts at its top.
+        let isSameList = key.query == self.key?.query
+        let count = isSameList ? max(pageSize, loadedCount) : pageSize
+        if !isSameList { isMoreWanted = false }
+        await run { () async throws(APIError) in
+            var pages: [Item] = []
+            var total = 0
+            repeat {
+                let page = try await request(key.query, pages.count, min(Self.limit, count - pages.count))
+                pages += page.items
+                total = page.items.isEmpty ? pages.count : page.total
+            } while pages.count < min(count, total)
+            return {
+                (self.items, self.loadedCount) = ([], 0)
+                self.append(pages)
+                (self.total, self.key) = (total, key)
+            }
+        }
+        if isMoreWanted { await loadMore() }
+    }
+
+    /// The last call wins. What it found is only applied when no other one began in the meantime, and not when the
+    /// listener went back to the list that is there.
+    private func run(_ work: () async throws(APIError) -> (() -> Void)) async {
+        attempts += 1
+        let attempt = attempts
+        isLoading = true
+        do {
+            let apply = try await work()
+            guard attempt == attempts else { return }
+            if !Task.isCancelled {
+                apply()
+                error = nil
+            }
+        } catch {
+            guard attempt == attempts else { return }
+            isMoreWanted = false
+            if error != .canceled { self.error = error }
+        }
+        isLoading = false
+    }
+
+    private func append(_ page: [Item]) {
+        loadedCount += page.count
+        var known = Set(items.map(\.id))
+        items += page.filter { known.insert($0.id).inserted }
+    }
+}

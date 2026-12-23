@@ -1,0 +1,28 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy connects to your music server when it is on your home network."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当音乐服务器在你的家庭网络中时，Rainy 需要连接它。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽サーバーがご自宅のネットワークにある場合に、Rainy が接続します。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

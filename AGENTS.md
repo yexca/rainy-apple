@@ -1,13 +1,15 @@
 # Agent Guide
 
-A native Rainy client for iPhone, iPad, and Mac. `Packages/RainyKit` holds
-the models, API client, player, and audio engine as a Swift package.
+A native Rainy client for iPhone, iPad, and Mac. `App/` holds the views and
+the texts. `Packages/RainyKit` holds the models, API client, player, audio
+engine, and the state behind the screens as a Swift package.
 
 ## Where To Read Next
 
 | Change | Page |
 | --- | --- |
 | Modules, dependencies, concurrency | [Architecture](docs/architecture.md) |
+| Screens, navigation, texts, shortcuts, build settings | [The app](docs/app.md) |
 | Queue, loading, failures, scrobbles, timers | [Playback rules](docs/playback.md) |
 | AVFoundation, lock screen, audio session | [Audio engine](docs/audio-engine.md) |
 | Requests, sign-in, events | [Rainy server](docs/server.md) |
@@ -24,8 +26,11 @@ the models, API client, player, and audio engine as a Swift package.
   there and nowhere else.
 - Models stay tolerant: a missing field gets a default and an unknown code is
   kept. Requests and shapes follow the server's contract.
-- Text for people is not in the package. It returns codes and values; screens
-  word them. English is the base language.
+- Views only show and ask. What a screen knows and decides is in
+  `RainyScreens`, which does not import SwiftUI.
+- Text for people is not in the package. It returns codes and values; the app
+  words them. English is the base language, and every text has its Simplified
+  Chinese and Japanese translation.
 
 ## Code
 
@@ -40,12 +45,13 @@ the models, API client, player, and audio engine as a Swift package.
 
 ## Validation
 
-Run from `Packages/RainyKit`:
+The commands are in [Testing](docs/testing.md).
 
-| Change | Command |
+| Change | Check |
 | --- | --- |
-| Anything | `swift test` |
-| `RainyAudio`, or anything platform-specific | also the tests on an iOS simulator, see [Testing](docs/testing.md) |
+| `Packages/RainyKit` | `swift test` in that folder |
+| `RainyAudio`, or anything platform-specific | also the tests on an iOS simulator |
+| `App`, `Config`, or what the app uses of the package | builds of the app for iOS and for the Mac, without a warning |
 
 - Tests use Swift Testing. They protect a rule, a contract, or a regression;
   time is passed in, not waited for, wherever the code allows it.

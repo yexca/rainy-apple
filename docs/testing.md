@@ -1,8 +1,11 @@
 # Testing
 
-All commands run from `Packages/RainyKit`.
+What the app decides is in the package and tested there. The app target has
+views and texts only, and no tests.
 
-## On the Mac
+## The Package on the Mac
+
+From `Packages/RainyKit`:
 
 ```bash
 swift test
@@ -12,6 +15,9 @@ These tests need no server and no network:
 
 - `Tests/LoopbackServer` is a small HTTP server on the loopback interface. It
   answers as the test tells it to, also slowly, partly, or not at all.
+- `Tests/KitSupport` has what the tests of `RainyKit` and `RainyScreens` share:
+  a small Rainy server with one account, an engine that makes no sound, and
+  credentials in memory.
 - `RainyModelTests/Fixtures` holds answers recorded from Rainy v0.4.4 with a
   synthetic library.
 - Audio is generated while the tests run and is played muted. Nothing is
@@ -19,7 +25,9 @@ These tests need no server and no network:
 - The Keychain is replaced by a stand-in: a test process has no access to the
   real one without a prompt.
 
-## On an iOS Simulator
+## The Package on an iOS Simulator
+
+From `Packages/RainyKit`:
 
 ```bash
 xcodebuild test -scheme RainyKit \
@@ -28,6 +36,27 @@ xcodebuild test -scheme RainyKit \
 
 The platforms differ where it matters for `RainyAudio`: iOS has an audio
 session and does not decode Ogg Vorbis.
+
+## The App
+
+From the root of the repository, for iOS and for the Mac:
+
+```bash
+xcodebuild build -project Rainy.xcodeproj -scheme Rainy \
+  -destination 'generic/platform=iOS Simulator'
+```
+
+```bash
+xcodebuild build -project Rainy.xcodeproj -scheme Rainy \
+  -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
+```
+
+Views differ between the two in many places, so a change has to build for both.
+A Mac app that is not signed cannot use the Keychain. To run it, build it in
+Xcode with a [team](app.md#project-settings).
+
+Look at a changed screen on an iPhone, an iPad, and a Mac, in the light and the
+dark appearance, with a large text size, and in a narrow window.
 
 ## Against a Real Server
 
@@ -54,4 +83,5 @@ bookmarks. The library needs at least two songs.
 ## By Hand
 
 No test covers the lock screen, calls, unplugged headphones, AirPlay, and
-playback in the background. They need a device.
+playback in the background, which need a device. Nor does one cover the Keychain
+of the signed Mac app, VoiceOver, and the shortcuts of the menu bar.

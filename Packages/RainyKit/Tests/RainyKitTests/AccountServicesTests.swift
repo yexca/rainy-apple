@@ -5,6 +5,7 @@ import RainyModel
 import RainyPlayer
 import Synchronization
 import Testing
+@testable import KitSupport
 @testable import RainyKit
 
 struct AccountServicesTests {

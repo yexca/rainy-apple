@@ -4,6 +4,7 @@ import RainyAudio
 import RainyModel
 import RainyPlayer
 import Testing
+@testable import KitSupport
 @testable import RainyKit
 
 private let account = ["RAINY_TEST_URL", "RAINY_TEST_USERNAME", "RAINY_TEST_PASSWORD"]

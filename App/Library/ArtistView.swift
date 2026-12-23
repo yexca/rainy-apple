@@ -1,0 +1,35 @@
+import RainyAPI
+import RainyModel
+import RainyScreens
+import SwiftUI
+
+struct ArtistView: View {
+    let id: Artist.ID
+    @Environment(Account.self) private var account
+    @State private var loader = Loader<ArtistDetail>()
+
+    var body: some View {
+        LoadedView(loader: loader) { detail in
+            ArtistContent(detail: detail)
+        } placeholder: {
+            GridPlaceholder()
+        }
+        .navigationTitle(loader.value?.artist.name ?? "")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .refreshable { await loader.reload() }
+        .task(id: account.version) {
+            await loader.update(to: account.version) { () throws(APIError) in try await account.send(.artist(id)) }
+        }
+        .toolbar {
+            if let artist = loader.value?.artist {
+                ToolbarItem(placement: .primaryAction) { StarButton(item: artist) }
+                ToolbarItem(placement: .primaryAction) {
+                    // A merged name answers with the artist it belongs to.
+                    Menu("More", systemImage: "ellipsis") { CollectionActions(collection: .artist(artist.id)) }
+                }
+            }
+        }
+    }
+}

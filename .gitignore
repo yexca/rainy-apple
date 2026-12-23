@@ -13,5 +13,6 @@ xcuserdata/
 .env.*
 *.p12
 *.mobileprovision
+Config/Local.xcconfig
 
 .DS_Store

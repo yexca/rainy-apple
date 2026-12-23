@@ -28,7 +28,8 @@ public final class AccountSession {
 
     @ObservationIgnored private let credentials: any CredentialStore
     @ObservationIgnored private let covers: URLCache?
-    @ObservationIgnored private let directory: URL
+    /// What this device keeps for the account. Signing out removes it.
+    @ObservationIgnored public let directory: URL
     /// How long the last changes may take to reach the server.
     @ObservationIgnored private let patience: Duration
 
