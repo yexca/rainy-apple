@@ -51,6 +51,7 @@ a real server.
 - [Audio engine](docs/audio-engine.md)
 - [Rainy server](docs/server.md)
 - [Testing](docs/testing.md)
+- [Commits and merges](docs/commits.md)
 
 ## License
 

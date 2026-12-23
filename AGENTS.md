@@ -6,13 +6,20 @@ engine, and the state behind the screens as a Swift package.
 
 ## Where To Read Next
 
-| Change | Page |
-| --- | --- |
-| Modules, dependencies, concurrency | [Architecture](docs/architecture.md) |
-| Screens, navigation, texts, shortcuts, build settings | [The app](docs/app.md) |
-| Queue, loading, failures, scrobbles, timers | [Playback rules](docs/playback.md) |
-| AVFoundation, lock screen, audio session | [Audio engine](docs/audio-engine.md) |
-| Requests, sign-in, events | [Rainy server](docs/server.md) |
+If `AGENTS.local.md` exists, read it first. It has notes about this machine and
+is not in the repository.
+
+Before changing files under a path, open the page for the change, and only that
+one. Modules are in `Packages/RainyKit/Sources`.
+
+| Path | Change | Page |
+| --- | --- | --- |
+| `App/`, `Config/`, `RainyScreens` | Screens, navigation, texts, shortcuts, build settings | [The app](docs/app.md) |
+| `RainyPlayer` | Queue, loading, failures, scrobbles, timers | [Playback rules](docs/playback.md) |
+| `RainyAudio` | AVFoundation, lock screen, audio session | [Audio engine](docs/audio-engine.md) |
+| `RainyAPI`, `RainyModel` | Requests, sign-in, events | [Rainy server](docs/server.md) |
+| `RainyKit`, `Package.swift`, `Info.plist` | Modules, concurrency, sessions | [Architecture](docs/architecture.md) |
+| `Packages/RainyKit/Tests` | Tests and what they share | [Testing](docs/testing.md) |
 
 ## Invariants
 
@@ -22,8 +29,8 @@ engine, and the state behind the screens as a Swift package.
   never appear in logs, errors, or test output.
 - The app contacts the user's server and, for radio, the station the user
   plays. Nothing else: no analytics, no crash reports, no other service.
-- `RainyPlayer` imports no AVFoundation and no networking. Behavior is decided
-  there and nowhere else.
+- `RainyPlayer` imports no AVFoundation and no networking. How playback behaves
+  is decided there and nowhere else.
 - Models stay tolerant: a missing field gets a default and an unknown code is
   kept. Requests and shapes follow the server's contract.
 - Views only show and ask. What a screen knows and decides is in
@@ -56,13 +63,22 @@ The commands are in [Testing](docs/testing.md).
 - Tests use Swift Testing. They protect a rule, a contract, or a regression;
   time is passed in, not waited for, wherever the code allows it.
 - Tests use synthetic data and loopback only. They never touch the user's
-  Keychain, a real server, or a station.
-- Do not claim a result that was not run.
+  Keychain or a station. Only the `Live` suites talk to a real server: run them
+  when the user names a server and an account
+  [made for tests](docs/testing.md#against-a-real-server), and never otherwise.
+- The checks need a Mac with Xcode. Without one, name each check that was not
+  run in the handoff. Do not claim a result that was not run.
 
 ## Commits and Handoff
 
-- Commit, push, or publish only when the user asks. Use
-  `<type>(scope): <description>`, as in `feat(player): add sleep timer`.
+- Commit, merge, push, or publish only when the user asks.
+- A commit subject is `<type>(<scope>): <description>`, as in
+  `feat(player): add sleep timer` ([format](docs/commits.md#commit-format)).
+- Commits are signed. If the signer is locked or missing, stop and ask; never
+  turn signing off.
+- Squash a branch into `main`, unless every commit is a step worth keeping on
+  its own. Say which and why before merging
+  ([merging](docs/commits.md#merging-into-main)).
 - Never commit credentials, tokens, personal media, or build output.
 - When behavior changes, update its page in `docs/` in the same change. Pages
   describe the current state in present tense: no history, no plans.
