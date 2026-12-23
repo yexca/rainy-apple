@@ -1,35 +1,40 @@
-import RainyAPI
 import RainyModel
 import RainyScreens
 import SwiftUI
 
+/// The page of an album, or of a show.
 struct AlbumView: View {
-    let id: Album.ID
     @Environment(Account.self) private var account
-    @State private var loader = Loader<AlbumDetail>()
+    @State private var model: AlbumModel
+
+    init(id: Album.ID) { _model = State(initialValue: AlbumModel(id)) }
+
+    private var album: Album? { model.loader.value?.detail.album }
 
     var body: some View {
-        LoadedView(loader: loader) { detail in
-            AlbumSongs(detail: detail)
+        LoadedView(loader: model.loader) { content in
+            if let show = content.show {
+                ShowEpisodes(model: model, album: content.detail.album, show: show)
+            } else {
+                AlbumSongs(detail: content.detail)
+            }
         } placeholder: {
             RowsPlaceholder()
         }
-        .navigationTitle(loader.value?.album.name ?? "")
+        .navigationTitle(album?.name ?? "")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .refreshable { await loader.reload() }
-        .task(id: account.version) {
-            await loader.update(to: account.version) { () throws(APIError) in try await account.send(.album(id)) }
-        }
+        .refreshable { await model.reload(from: account) }
+        .task(id: account.version) { await model.load(from: account) }
         .toolbar {
-            if let album = loader.value?.album {
+            if let album {
                 ToolbarItem(placement: .primaryAction) { StarButton(item: album) }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("More", systemImage: "ellipsis") {
-                        CollectionActions(collection: .album(id))
+                        CollectionActions(collection: .album(album.id))
                         Divider()
-                        ArtistLinks(artists: album.artists, fallback: album.artistId, page: .album(id))
+                        ArtistLinks(artists: album.artists, fallback: album.artistId, page: .album(album.id))
                     }
                 }
             }

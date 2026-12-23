@@ -6,10 +6,12 @@ import RainyAPI
 
 extension Account {
     /// An account on a small server that keeps what it stores in `directory`.
-    static func signedIn(to rainy: FakeRainy, token: String? = "synthetic", directory: URL) async throws -> Account {
+    static func signedIn(
+        to rainy: FakeRainy, token: String? = "synthetic", directory: URL, engine: StubEngine? = nil
+    ) async throws -> Account {
         let account = Account(AccountSession(
             APIClient(try rainy.credential(token: token)), in: MemoryCredentials(), directory: directory,
-            engine: StubEngine(), controls: StubControls()
+            engine: engine ?? StubEngine(), controls: StubControls()
         ))
         await account.session.restoring.value
         return account

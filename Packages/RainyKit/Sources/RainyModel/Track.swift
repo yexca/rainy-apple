@@ -19,6 +19,8 @@ public struct Track: Identifiable, Hashable, Codable, Sendable {
     public var discNumber = 0
     public var discSubtitle = ""
     public var year = 0
+    /// The file's date tag as it is, often more exact than `year`; "" without one.
+    public var date = ""
     public var genres: [String] = []
     public var composer = ""
 

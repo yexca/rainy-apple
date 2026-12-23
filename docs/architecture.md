@@ -54,9 +54,10 @@ updates many times a second.
 the player with its engine and the lock screen, the stream of server events,
 and a watch on the network. When the connection may be back, it tells the
 player; when the library may have changed, `libraryVersion` goes up and
-screens load again. Screens send their requests through it: the server's
-events only tell within half a minute that the session is over, a refused
-request tells at once.
+screens load again. When the server took a position in an episode or a play,
+`progress` changes, but not in the background, where nobody sees it. Screens
+send their requests through it: the server's events only tell within half a
+minute that the session is over, a refused request tells at once.
 
 There is one lock screen and one audio session, so the app has one
 `AccountSession` at a time and ends it before it makes the next:

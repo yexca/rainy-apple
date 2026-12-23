@@ -5,6 +5,9 @@ music server, for iPhone, iPad, and Mac.
 
 - Albums, artists, songs, and favorites, sorted and filtered by the server
 - Playlists to create, rearrange, share, and delete
+- A mix for every day and every week, and songs picked for the listener
+- Programs that go on where the listener stopped, and radio stations
+- The songs inside a file with a cue sheet, each to play on its own
 - Search in the library and in the names of playlists
 - A queue that continues where another device left off, shuffle, repeat, and a
   sleep timer

@@ -52,4 +52,26 @@ struct StarsTests {
         stars.learn(from: Page(items: [song], total: 1), asked: stars.now)
         #expect(!stars.isStarred(song))
     }
+
+    @Test func aListOfShowsTellsItsStars() async throws {
+        let show = try #require(try JSONDecoder().decode(
+            [ProgramShow].self, from: Data(#"[{"id": "a1", "starredAt": 1700000000000}]"#.utf8)
+        ).first)
+        try await stars.set(show.album, false) { _ throws(APIError) in }
+        #expect(!stars.isStarred(show.album))
+        stars.learn(from: [show], asked: stars.now)
+        #expect(stars.isStarred(show.album))
+    }
+
+    @Test func suggestedSongsTellTheirStars() async throws {
+        let answers: [any CarriesStars] = [
+            DailyMix(tracks: [starredSong]), WeeklyMix(tracks: [starredSong]), SongPicks(rediscover: [starredSong])
+        ]
+        for answer in answers {
+            try await stars.set(starredSong, false) { _ throws(APIError) in }
+            #expect(!stars.isStarred(starredSong))
+            stars.learn(from: answer, asked: stars.now)
+            #expect(stars.isStarred(starredSong))
+        }
+    }
 }

@@ -14,11 +14,8 @@ struct QueueRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                CoverView(
-                    cover: entry.coverArt, width: 40, cornerRadius: 6,
-                    symbol: entry.isLive ? "dot.radiowaves.left.and.right" : "music.note"
-                )
-                .frame(width: min(coverWidth, 64))
+                EntryCover(entry: entry, width: 40)
+                    .frame(width: min(coverWidth, 64))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                     if !entry.artist.isEmpty {

@@ -7,18 +7,17 @@ struct AlbumSongs: View {
     let detail: AlbumDetail
     @Environment(Account.self) private var account
 
-    private var discs: [Disc] { Disc.discs(of: detail.tracks) }
-
     var body: some View {
         List {
             header
                 .listRowSeparator(.hidden)
-            if discs.count > 1 {
-                ForEach(discs) { disc in
-                    Section { songs(of: disc) } header: { DiscTitle(disc: disc) }
+            DiscSections(tracks: detail.tracks) { track in
+                SongRow(
+                    track: track, lead: .number(track.trackNumber), page: .album(detail.album.id),
+                    artist: detail.album.artist
+                ) {
+                    account.play(detail.tracks, from: detail.tracks.firstIndex { $0.id == track.id })
                 }
-            } else if let disc = discs.first {
-                songs(of: disc)
             }
         }
         .pageList()
@@ -41,16 +40,5 @@ struct AlbumSongs: View {
             PlayButtons { account.play(detail.tracks, shuffled: $0) }
         }
         .padding(.vertical, 8)
-    }
-
-    private func songs(of disc: Disc) -> some View {
-        ForEach(disc.tracks) { track in
-            SongRow(
-                track: track, lead: .number(track.trackNumber), page: .album(detail.album.id),
-                artist: detail.album.artist
-            ) {
-                account.play(detail.tracks, from: detail.tracks.firstIndex { $0.id == track.id })
-            }
-        }
     }
 }

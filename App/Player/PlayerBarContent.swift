@@ -23,7 +23,7 @@ struct PlayerBarContent: View {
             }
             if let entry = player.current {
                 Button { presentation.isExpanded = true } label: {
-                    CoverView(cover: entry.coverArt, width: 40, cornerRadius: 6).frame(width: 40)
+                    EntryCover(entry: entry, width: 40).frame(width: 40)
                 }
                 .buttonStyle(.plain)
                 .help("Open Now Playing")

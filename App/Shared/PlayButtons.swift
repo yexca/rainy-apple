@@ -9,15 +9,7 @@ struct PlayButtons: View {
         let isLarge = textSize.isAccessibilitySize
         let layout = isLarge ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            Button { play(false) } label: {
-                // In a list, the symbol would have the color of the button behind it.
-                Label("Play", systemImage: "play.fill")
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: isLarge ? .infinity : 160)
-            }
-            .buttonStyle(.borderedProminent)
-            // The accent color of the dark appearance is too light behind white text.
-            .tint(Color(.prominentFill))
+            PlayButton(title: "Play") { play(false) }
             Button { play(true) } label: {
                 Label("Shuffle", systemImage: "shuffle")
                     .frame(maxWidth: isLarge ? .infinity : 160)

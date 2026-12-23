@@ -8,6 +8,8 @@ struct AccountServices: PlayerServices {
     let client: APIClient
     /// Before each further try to deliver a play.
     var pauses: [Duration] = [.seconds(2), .seconds(8), .seconds(20)]
+    /// Hears of everything the server took that changes how far the listener is.
+    var onProgress: @Sendable (ListeningProgress.Change) -> Void = { _ in }
 
     /// The name in the server's lists of listeners and of apps that played something.
     #if os(macOS)
@@ -49,7 +51,7 @@ struct AccountServices: PlayerServices {
             // Only the answer may have been lost, and a play that is sent twice counts twice.
             let history = Endpoint.listeningHistory(from: startedAt, to: startedAt + 1)
             guard let plays = try? await client.send(history, within: Self.limit).items else { continue }
-            if plays.contains(where: { $0.trackId == track }) { return }
+            if plays.contains(where: { $0.trackId == track }) { return onProgress(.play) }
             if await deliverPlay(of: track, startedAt: startedAt) { return }
         }
     }
@@ -58,6 +60,7 @@ struct AccountServices: PlayerServices {
     private func deliverPlay(of track: Track.ID, startedAt: Date) async -> Bool {
         do {
             try await client.send(.scrobble(track, startedAt: startedAt, player: Self.name), within: Self.limit)
+            onProgress(.play)
             return true
         } catch {
             switch error {
@@ -81,6 +84,7 @@ struct AccountServices: PlayerServices {
         } else {
             try await send(.removeBookmark(track))
         }
+        onProgress(.position)
     }
 
     // MARK: The queue

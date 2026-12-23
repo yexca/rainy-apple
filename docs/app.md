@@ -9,14 +9,16 @@ the package, where it is tested without a screen.
 | Place | Holds |
 | --- | --- |
 | `App/Shell` | The window, its places and pages, the menu bar, starting and ending |
-| `App/SignIn`, `Home`, `Library`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
+| `App/SignIn`, `Home`, `Library`, `Radio`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
+| `App/Segments` | The songs inside one file |
 | `App/Player` | The player at the bottom, Now Playing, queue, and lyrics |
 | `App/Shared` | What several parts use: covers, rows, headers, placeholders, error texts |
 | `App/Localizable.xcstrings`, `App/InfoPlist.xcstrings` | All texts |
 | `Config` | Every build setting; the project file has none of its own |
 | `RainyScreens/App` | `AppModel` (is somebody signed in), `Account` (what screens see of the account), signing in |
 | `RainyScreens/Content` | Loading, long lists, search, stars |
-| `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, lyrics |
+| `RainyScreens/Home`, `RainyScreens/Radio` | Mixes and picked songs; shows and stations |
+| `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, songs inside a file, lyrics |
 | `RainyScreens/Playlists` | Changing a playlist |
 
 ## Signing In
@@ -51,11 +53,14 @@ opened on top of it, for each place.
   confuse the selection of `TabView`.
 - With the tabs, the views of the page are new. So `Navigator`, one for each
   window, keeps what the listener did there: the songs being arranged, a change
-  on its way, and the filters. It ends when the page closes, and the next time
-  the page starts anew.
+  on its way, the filters, and the column of the radio page. It ends when the
+  page closes, and the next time the page starts anew. What the home page shows
+  stays as long as the window.
 - The form with the details of a playlist is a sheet of the window. As a sheet of
   the page, it would close with the views. The window cannot show a second sheet,
   so the form itself asks for the password when the session ends.
+- The list of songs inside a file is a sheet of the window for the same reason,
+  and asks for the password, too. Now Playing covers the window and has its own.
 - On an iPad, a page in a window that became wider would take touches only where
   the smaller window was. `fillsTouchArea()` works around this error of UIKit.
 - A playlist that is gone, wherever it was deleted, has no place any more, and
@@ -93,6 +98,58 @@ opened on top of it, for each place.
   one to the other when the answer is there.
 - What a list is narrowed down to stands above it in words, and the symbol of
   the filter menu changes its shape.
+
+### Home
+
+- The daily and the weekly mix stand above everything else. A mix without songs,
+  or one that cannot be loaded, is left out, and the rest of the page does not
+  wait for it.
+- A mix belongs to the listener's day, or to the week from Monday, in the time
+  zone of the device. `KeepsMixesCurrent` asks for the next ones at midnight, and
+  looks at the clock again when the app comes back from the background.
+- When the next mix cannot be loaded, or the server's clock is behind and it
+  answers with the old one, the app asks again after 5 minutes. A mix from a day
+  or week that is over is not shown while the next one fails to load.
+- The server picks other songs each time it is asked. So the app asks when the
+  window opens, when the listener comes back to the page after 30 minutes or
+  more, and when the listener wants others. A star, another width, and the
+  server's events change nothing.
+- Of the picks, only the kinds with songs are offered. Tapping a song plays all
+  songs of its kind from there.
+- "Try New" says why a song was picked. A reason this version does not know is
+  left out.
+
+### Programs
+
+- The page lists the shows in the server's order, the latest activity first. The
+  server leaves their episodes out of the albums and songs.
+- A show is the page of its album, wherever it is opened from. Its episodes stand
+  in the order of their dates, in groups when they are from several years, and
+  the ones without a date come last. If no date tells a month, the album's order
+  stays.
+- The main button goes on at the first episode that is not played, and never
+  shuffles. It waits until the positions are loaded, or could not be.
+- Positions are asked for 100 episodes at a time. They load again when the server
+  took a new one, and the album does when it took a play
+  (`AccountSession.progress`), so the page follows the player.
+
+### Stations
+
+- The app plays the stations of the server. They are added, changed, and deleted
+  in the web app.
+- A station has a picture drawn from its name. The app does not ask the station,
+  or anybody else, for one.
+- A homepage opens in the browser, and only when its address is `http` or
+  `https`.
+- A station with the same id but another address is another stream, so tapping it
+  plays it instead of pausing.
+
+### Songs Inside a File
+
+- A song whose file holds several has a button with their number, and an entry in
+  its menus. With the accessibility sizes, only the menus have it.
+- Tapping one plays all songs of the file from there. One without a title is
+  called by its number.
 
 ### Search
 

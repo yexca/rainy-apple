@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// The top of a page with songs: the cover next to the text, or above it where the window is narrow.
-struct CollectionHeader<Details: View, Buttons: View>: View {
-    let cover: String
-    let symbol: String
+struct CollectionHeader<Cover: View, Details: View, Buttons: View>: View {
     let title: String
+    /// Gets about how wide it is drawn, in points.
+    @ViewBuilder let cover: (_ width: CGFloat) -> Cover
     @ViewBuilder let details: Details
     @ViewBuilder let buttons: Buttons
 
@@ -16,7 +16,7 @@ struct CollectionHeader<Details: View, Buttons: View>: View {
     var body: some View {
         if isNarrow {
             VStack(spacing: 16) {
-                CoverView(cover: cover, width: 260, cornerRadius: 14, symbol: symbol)
+                cover(260)
                     .frame(maxWidth: 260)
                     .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
                 text
@@ -26,7 +26,7 @@ struct CollectionHeader<Details: View, Buttons: View>: View {
             .frame(maxWidth: .infinity)
         } else {
             HStack(alignment: .bottom, spacing: 24) {
-                CoverView(cover: cover, width: 220, cornerRadius: 14, symbol: symbol)
+                cover(220)
                     .frame(width: 220)
                     .shadow(color: .black.opacity(0.18), radius: 16, y: 8)
                 VStack(alignment: .leading, spacing: 16) {
@@ -47,5 +47,17 @@ struct CollectionHeader<Details: View, Buttons: View>: View {
         }
         // A row of a list would rather cut the text than grow.
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension CollectionHeader where Cover == CoverView {
+    init(
+        cover: String, symbol: String, title: String,
+        @ViewBuilder details: () -> Details, @ViewBuilder buttons: () -> Buttons
+    ) {
+        self.init(
+            title: title, cover: { CoverView(cover: cover, width: $0, cornerRadius: 14, symbol: symbol) },
+            details: details, buttons: buttons
+        )
     }
 }

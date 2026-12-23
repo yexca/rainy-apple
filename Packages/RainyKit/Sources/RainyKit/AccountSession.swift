@@ -19,6 +19,9 @@ public final class AccountSession {
     public private(set) var libraryVersion = 0
     /// Everybody who listens now. It stands still while the app is in the background.
     public private(set) var listeners: [NowPlayingEntry] = []
+    /// Changes when the server took a position in an episode or a play. It stands still while the app is in the
+    /// background, and `libraryVersion` goes up when it comes back.
+    public private(set) var progress = ListeningProgress()
 
     /// The server ended the session. To go on, the app closes this object, signs in with the same credential id, and
     /// makes a new one, which finds the queue where it was.
@@ -36,6 +39,7 @@ public final class AccountSession {
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
     @ObservationIgnored private var followingEvents: Task<Void, Never>?
+    @ObservationIgnored private var followingProgress: Task<Void, Never>?
     @ObservationIgnored private var mayHaveMissedEvents = false
     @ObservationIgnored private var isClosed = false
 
@@ -79,10 +83,11 @@ public final class AccountSession {
         self.covers = covers
         self.directory = directory
         self.patience = patience
+        let (progress, listener) = AsyncStream<ListeningProgress.Change>.makeStream()
         let player = PlayerStore(
             engine: engine,
             controls: controls,
-            services: AccountServices(client: client),
+            services: AccountServices(client: client) { listener.yield($0) },
             archive: QueueFileArchive(directory: directory),
             settings: settings
         )
@@ -91,6 +96,9 @@ public final class AccountSession {
         watchingNetwork = Task { [weak player] in
             for await path in NWPathMonitor() where path.status == .satisfied { player?.checkConnection() }
         }
+        followingProgress = Task { [weak self] in
+            for await change in progress { self?.note(change) }
+        }
     }
 
     isolated deinit { stopWatching() }
@@ -98,6 +106,7 @@ public final class AccountSession {
     private func stopWatching() {
         isClosed = true
         watchingNetwork?.cancel()
+        followingProgress?.cancel()
         followingEvents?.cancel()
         followingEvents = nil
     }
@@ -167,6 +176,11 @@ public final class AccountSession {
             player.checkConnection()
         case .signedOut: serverEndedSession()
         }
+    }
+
+    /// Nobody sees a page in the background, where an episode plays for hours.
+    func note(_ change: ListeningProgress.Change) {
+        if followingEvents != nil { progress.note(change) }
     }
 
     private func serverEndedSession() {

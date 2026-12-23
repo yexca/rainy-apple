@@ -17,7 +17,7 @@ struct MiniPlayer: View {
         HStack(spacing: 4) {
             Button { presentation.isExpanded = true } label: {
                 HStack(spacing: 10) {
-                    CoverView(cover: player.current?.coverArt ?? "", width: 30, cornerRadius: 6)
+                    EntryCover(entry: player.current, width: 30)
                         .frame(width: 30)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(player.current?.title ?? String(localized: "Not Playing"))

@@ -8,6 +8,7 @@ extension LibrarySection {
         case .artists: "Artists"
         case .songs: "Songs"
         case .favorites: "Favorites"
+        case .radio: "Radio"
         }
     }
 
@@ -17,6 +18,7 @@ extension LibrarySection {
         case .artists: "music.microphone"
         case .songs: "music.note"
         case .favorites: "star"
+        case .radio: "dot.radiowaves.left.and.right"
         }
     }
 }

@@ -73,7 +73,7 @@ struct NowPlayingContent: View {
     }
 
     private var cover: some View {
-        CoverView(cover: entry.coverArt, width: 420, cornerRadius: 16)
+        EntryCover(entry: entry, width: 420, cornerRadius: 16)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
             .frame(maxWidth: 480, maxHeight: .infinity)
             .padding(.vertical, 8)

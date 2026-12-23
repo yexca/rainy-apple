@@ -75,6 +75,22 @@ struct NavigatorTests {
         #expect(navigator[path: .playlist("p1")].isEmpty)
     }
 
+    /// The home page picks other songs for a visit, so nothing else may count as one.
+    @Test func onlyComingFromAnotherPlaceIsAVisit() {
+        let home = navigator.home
+        navigator.open(.mix(.daily))
+        navigator[path: .home] = []
+        navigator.place = .home
+        navigator.adapt(toNarrow: true)
+        navigator.adapt(toNarrow: false)
+        #expect(navigator.homeVisits == 1)
+        navigator.place = .search
+        #expect(navigator.homeVisits == 1)
+        navigator.place = .home
+        #expect(navigator.homeVisits == 2)
+        #expect(navigator.home === home)
+    }
+
     // MARK: What a page keeps while it is open
 
     /// Everything the listener did there is in these objects.
@@ -93,6 +109,20 @@ struct NavigatorTests {
         #expect(navigator.playlist("p1", in: .playlists) === playlist)
         navigator.adapt(toNarrow: false)
         #expect(navigator.playlist("p1", in: .playlists) === playlist)
+    }
+
+    @Test func theRadioPageStaysAtItsStationsUntilItIsClosed() {
+        navigator.place = .section(.radio)
+        #expect(navigator.radio(in: .section(.radio)).column == .programs)
+        navigator.radio(in: .section(.radio)).column = .stations
+        navigator.adapt(toNarrow: true)
+        #expect(navigator.radio(in: .library).column == .stations)
+        navigator.adapt(toNarrow: false)
+        #expect(navigator.radio(in: .section(.radio)).column == .stations)
+        navigator.adapt(toNarrow: true)
+        navigator[path: .library] = []
+        navigator.open(.section(.radio))
+        #expect(navigator.radio(in: .library).column == .programs)
     }
 
     @Test func aPageKeepsWhatTheListenerDidWhileAnotherPlaceIsShown() {

@@ -93,6 +93,13 @@ public final class Account {
         }
     }
 
+    /// Plays what is no song of its own, in its order: the songs inside a file, or a station.
+    func play(_ entries: [QueueEntry], from index: Int? = nil) {
+        choices += 1
+        guard !entries.isEmpty else { return say(.nothingToPlay) }
+        player.play(entries, startingAt: index, shuffled: false)
+    }
+
     public func play(_ collection: SongCollection, shuffled: Bool) async {
         let isLatest = choose()
         await withTracks(of: collection) { if isLatest() { play($0, shuffled: shuffled) } }
@@ -121,6 +128,12 @@ public final class Account {
     public func addToQueue(_ tracks: [Track]) {
         guard let tracks = playable(tracks) else { return }
         player.addToQueue(tracks)
+        say(.addedToQueue)
+    }
+
+    func addToQueue(_ entries: [QueueEntry]) {
+        guard !entries.isEmpty else { return say(.nothingToPlay) }
+        player.addToQueue(entries)
         say(.addedToQueue)
     }
 

@@ -3,10 +3,11 @@ import SwiftUI
 
 struct PlaceView: View {
     let place: Place
+    @Environment(Navigator.self) private var navigator
 
     var body: some View {
         switch place {
-        case .home: HomeView()
+        case .home: HomeView(model: navigator.home)
         case .library: LibraryView()
         case .section(let section): DestinationView(destination: .section(section), place: place)
         case .playlists: PlaylistsView()

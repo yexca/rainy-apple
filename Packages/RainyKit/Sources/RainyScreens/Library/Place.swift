@@ -11,7 +11,7 @@ public enum Place: Hashable, Sendable {
     case search
 }
 
-public enum LibrarySection: Hashable, CaseIterable, Sendable { case albums, artists, songs, favorites }
+public enum LibrarySection: Hashable, CaseIterable, Sendable { case albums, artists, songs, favorites, radio }
 
 /// A page that opens on top of another one.
 public enum Destination: Hashable, Sendable {
@@ -19,4 +19,5 @@ public enum Destination: Hashable, Sendable {
     case album(Album.ID)
     case artist(Artist.ID)
     case playlist(Playlist.ID)
+    case mix(Mix.Kind)
 }

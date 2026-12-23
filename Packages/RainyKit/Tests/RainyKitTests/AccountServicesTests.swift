@@ -116,6 +116,22 @@ struct AccountServicesTests {
         #expect(rainy.now.bookmarks == [:])
     }
 
+    @Test func onlyWhatTheServerTookIsProgress() async throws {
+        let changes = Mutex<[ListeningProgress.Change]>([])
+        let services = AccountServices(client: services.client, pauses: [.zero]) { change in
+            changes.withLock { $0.append(change) }
+        }
+        try await services.setBookmark(10, for: "t1")
+        await services.submitPlay(of: "t1", startedAt: start)
+        try await services.setBookmark(nil, for: "t1")
+        #expect(changes.withLock { $0 } == [.position, .play, .position])
+
+        fail(with: 403) { true }
+        await #expect(throws: ServiceError.self) { try await services.setBookmark(10, for: "t1") }
+        await services.submitPlay(of: "t1", startedAt: start)
+        #expect(changes.withLock { $0.count } == 3)
+    }
+
     @Test func aTrackThatIsGoneHasNoSegments() async throws {
         #expect(try await services.segments(of: "gone") == [])
         fail(with: 500) { true }

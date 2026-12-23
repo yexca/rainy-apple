@@ -4,7 +4,12 @@ import RainyModel
 /// Where the listener is in one window. Every place keeps the pages opened on top of it.
 @MainActor @Observable
 public final class Navigator {
-    public var place = Place.home
+    public var place = Place.home {
+        didSet { if place == .home, oldValue != .home { homeVisits += 1 } }
+    }
+    public let home = HomeModel()
+    /// Goes up when the listener comes to the home page from another place.
+    public private(set) var homeVisits = 1
     /// The search page should put the cursor into its field, and then sets this back.
     public var wantsToType = false
     /// The details of a playlist while the listener changes them. The form belongs to the window: a sheet of the page
@@ -43,6 +48,10 @@ public final class Navigator {
 
     public func filter(of section: LibrarySection, in place: Place) -> ListFilterModel {
         state(of: .section(section), in: place) { ListFilterModel() }
+    }
+
+    public func radio(in place: Place) -> RadioModel {
+        state(of: .section(.radio), in: place) { RadioModel() }
     }
 
     private func state<State: AnyObject>(of page: Destination, in place: Place, _ new: () -> State) -> State {

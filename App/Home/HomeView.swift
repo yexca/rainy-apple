@@ -1,33 +1,41 @@
-import RainyAPI
 import RainyModel
 import RainyScreens
 import SwiftUI
 
 struct HomeView: View {
+    /// Comes from the navigator: these views are new each time the width of the window changes.
+    let model: HomeModel
     @Environment(Account.self) private var account
-    @State private var loader = Loader<Home>()
+    @Environment(Navigator.self) private var navigator
     #if os(iOS)
     @State private var showsSettings = false
     #endif
 
+    private struct Visit: Hashable {
+        var number: Int
+        var account: Account.Version
+    }
+
+    private var visit: Visit { Visit(number: navigator.homeVisits, account: account.version) }
+
     var body: some View {
-        LoadedView(loader: loader) { home in
+        LoadedView(loader: model.shelves) { home in
             if home.stats?.tracks == 0 {
                 ContentUnavailableView(
                     "Your Library Is Empty", systemImage: "music.note.house",
                     description: Text("Add music in Rainy’s web app, and it shows up here.")
                 )
             } else {
-                HomeShelves(home: home, reshuffle: reshuffle)
+                HomeShelves(model: model, home: home)
             }
         } placeholder: {
             GridPlaceholder()
         }
         .navigationTitle("Home")
-        .refreshable { await loader.reload() }
-        .task(id: account.version) {
-            await loader.update(to: account.version) { () throws(APIError) in try await account.send(.home()) }
-        }
+        .refreshable { await model.reload(at: .now, from: account) }
+        .task(id: account.version) { await model.loadShelves(from: account) }
+        .task(id: visit) { await model.loadPicks(for: visit.number, at: .now, from: account) }
+        .keepsMixesCurrent(in: model)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Shuffle All", systemImage: "shuffle") {
@@ -43,11 +51,5 @@ struct HomeView: View {
         #if os(iOS)
         .sheet(isPresented: $showsSettings) { SettingsSheet() }
         #endif
-    }
-
-    private func reshuffle() {
-        Task {
-            await loader.reload { () throws(APIError) in try await account.send(.home(reshuffle: true)) }
-        }
     }
 }

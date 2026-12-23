@@ -1,7 +1,7 @@
 import RainyModel
 import SwiftUI
 
-/// The start of a song's row: its cover or number, or that it plays.
+/// The start of a song's row: its cover, number, or date, or that it plays.
 struct SongLead: View {
     let track: Track
     let lead: SongRow.Lead
@@ -10,6 +10,7 @@ struct SongLead: View {
 
     @ScaledMetric(relativeTo: .subheadline) private var coverWidth = 44
     @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 28
+    @ScaledMetric(relativeTo: .subheadline) private var dateWidth = 56
 
     var body: some View {
         switch lead {
@@ -37,6 +38,25 @@ struct SongLead: View {
                 }
             }
             .frame(width: min(numberWidth, 56))
+        case .date(let date):
+            Group {
+                if isCurrent {
+                    PlayingSymbol(isPlaying: isPlaying)
+                        .foregroundStyle(.tint)
+                } else if let text = date?.dayText {
+                    Text(text)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(verbatim: "–")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            // The line under a row starts where its first text does.
+            .frame(width: min(dateWidth, 96), alignment: .leading)
         }
     }
 }

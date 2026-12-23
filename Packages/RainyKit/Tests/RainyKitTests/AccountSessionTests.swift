@@ -89,6 +89,30 @@ struct AccountSessionTests {
         try await until { rainy.count("GET /api/events") == 2 }
     }
 
+    @Test func aPositionTheServerTookIsNoticed() async throws {
+        var episode = Track(id: "e1")
+        (episode.duration, episode.program) = (600, true)
+        let session = try session()
+        await session.restoring.value
+        session.enterForeground()
+        session.player.play([episode])
+        try await until { engine.isLoaded }
+        engine.report(.playing(at: 0))
+        session.player.seek(to: 300)
+        try await until { session.progress.positions == 1 }
+        #expect(rainy.now.bookmarks == ["e1": 300_000])
+        #expect(session.progress.plays == 0)
+
+        // Nobody looks, and what was loaded is out of date anyway when they come back.
+        await session.enterBackground()
+        session.player.seek(to: 400)
+        try await until { rainy.now.bookmarks == ["e1": 400_000] }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(session.progress.positions == 1)
+        session.enterForeground()
+        #expect(session.libraryVersion == 1)
+    }
+
     // MARK: The session is over
 
     @Test func aSessionThatEndsElsewhereStopsPlayback() async throws {

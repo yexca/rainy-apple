@@ -1,0 +1,39 @@
+import RainyModel
+import RainyScreens
+import SwiftUI
+
+/// The songs of a mix.
+struct MixView: View {
+    let kind: Mix.Kind
+    let model: HomeModel
+
+    private var tracks: [Track] { model.mix(kind).value?.tracks ?? [] }
+
+    var body: some View {
+        LoadedView(loader: model.mix(kind)) { mix in
+            if mix.tracks.isEmpty {
+                ContentUnavailableView(
+                    "Nothing to Pick Yet", systemImage: "sparkles",
+                    description: Text("A mix appears once the library has songs.")
+                )
+            } else {
+                MixSongs(mix: mix)
+            }
+        } placeholder: {
+            RowsPlaceholder()
+        }
+        .navigationTitle(Text(kind.title))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .refreshable { await model.mix(kind).reload() }
+        .keepsMixesCurrent(in: model)
+        .toolbar {
+            if !tracks.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Menu("More", systemImage: "ellipsis") { CollectionActions(collection: .songs(tracks)) }
+                }
+            }
+        }
+    }
+}

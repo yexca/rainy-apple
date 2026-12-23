@@ -1,4 +1,5 @@
 import RainyModel
+import RainyPlayer
 import RainyScreens
 import SwiftUI
 
@@ -8,6 +9,8 @@ struct SongRow: View {
         case cover
         /// Its place on the album.
         case number(Int)
+        /// The day an episode came out, where its show is in that order.
+        case date(PartialDate?)
     }
 
     let track: Track
@@ -15,6 +18,8 @@ struct SongRow: View {
     var page: Destination?
     /// Said above the list already, so rows with nothing to add leave it out.
     var artist = ""
+    /// How far the listener is in an episode, where that is known.
+    var progress: EpisodeProgress?
     /// Takes the song out of the playlist on the page.
     var remove: (() -> Void)?
     let play: () -> Void
@@ -42,8 +47,11 @@ struct SongRow: View {
             Button(action: play) {
                 HStack(spacing: 12) {
                     SongLead(track: track, lead: lead, isCurrent: isCurrent, isPlaying: account.player.isPlaying)
-                    SongTitle(track: track, isCurrent: isCurrent, showsArtist: track.artist != artist)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        SongTitle(track: track, isCurrent: isCurrent, showsArtist: track.artist != artist)
+                        if let progress { EpisodeMark(progress: progress) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     if showsAlbum {
                         Text(track.album)
                             .foregroundStyle(.secondary)
@@ -71,6 +79,7 @@ struct SongRow: View {
             .disabled(track.missing)
             .opacity(track.missing ? 0.4 : 1)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
+            if track.segmentCount > 0, !track.missing, !textSize.isAccessibilitySize { SegmentsButton(track: track) }
             Menu("More", systemImage: "ellipsis") {
                 SongActions(track: track, page: page, remove: remove)
             }

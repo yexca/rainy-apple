@@ -9,6 +9,8 @@ public enum SongCollection: Hashable, Sendable {
     case starred
     /// Random songs of the whole library.
     case library
+    /// Songs that are there already.
+    case songs([Track])
 }
 
 extension SongCollection {
@@ -18,7 +20,9 @@ extension SongCollection {
     @MainActor
     func tracks(from account: Account) async throws(APIError) -> [Track] {
         switch self {
-        case .album(let id): return try await account.send(.album(id)).tracks
+        case .album(let id):
+            let detail = try await account.send(.album(id))
+            return detail.album.program ? Show(detail.tracks).episodes : detail.tracks
         case .playlist(let id): return try await account.send(.playlist(id)).tracks
         case .artist(let id):
             let query = TrackQuery(sort: .album, artistId: id)
@@ -27,6 +31,7 @@ extension SongCollection {
             let query = TrackQuery(sort: .starred, order: .descending, starred: true)
             return try await account.send(.tracks(query, limit: Self.limit)).items
         case .library: return try await account.send(.randomTracks(size: 300))
+        case .songs(let tracks): return tracks
         }
     }
 }

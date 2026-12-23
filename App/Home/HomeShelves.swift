@@ -1,27 +1,21 @@
 import RainyModel
+import RainyScreens
 import SwiftUI
 
 struct HomeShelves: View {
+    let model: HomeModel
     let home: Home
-    let reshuffle: () -> Void
-
-    #if os(macOS)
-    private static let buttonSize = 28.0
-    #else
-    private static let buttonSize = 44.0
-    #endif
+    @Environment(Account.self) private var account
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                ForYouShelf(model: model)
+                PicksShelf(model: model)
                 if !home.random.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         SectionTitle(title: "Discover") {
-                            Button("Show Other Albums", systemImage: "arrow.clockwise", action: reshuffle)
-                                .buttonStyle(.icon(size: Self.buttonSize, isQuiet: true))
-                                // The symbol ends where the page does, and the title stays as high as the others.
-                                .padding(.vertical, (22 - Self.buttonSize) / 2)
-                                .padding(.trailing, (16 - Self.buttonSize) / 2)
+                            RefreshButton(title: "Show Other Albums") { await model.reshuffle(from: account) }
                         }
                         .pageMargins(.horizontal)
                         AlbumShelf(albums: home.random)

@@ -32,6 +32,12 @@ final class FakeRainy: Sendable {
         var trackIds: [Track.ID] = []
     }
 
+    /// An album or a show. A play the server takes counts for its tracks.
+    struct SharedAlbum: Equatable {
+        var album: Album
+        var tracks: [Track]
+    }
+
     struct State {
         /// False once somebody signed out.
         var knowsSession = true
@@ -40,6 +46,7 @@ final class FakeRainy: Sendable {
         var plays: [Play] = []
         var playlists: [SharedList] = []
         var artists: [Artist] = []
+        var albums: [SharedAlbum] = []
         /// Has the first say. Returns whether it answered.
         var intercept: Handler?
         fileprivate var listeners: [UUID: AsyncStream<String>.Continuation] = [:]
@@ -137,6 +144,12 @@ final class FakeRainy: Sendable {
         case ("GET", "artists"):
             let artists = state.now.withLock { $0.artists }
             try await reply.send(json: page(sorted(artists, for: request), for: request))
+        case ("GET", "albums"):
+            let (albums, plays) = state.now.withLock { ($0.albums, $0.plays) }
+            guard path.count == 2, let album = albums.first(where: { $0.album.id.rawValue == path[1] }) else {
+                return try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
+            }
+            try await reply.send(json: detail(of: album, after: plays))
         case (_, "playlists"): try await answerPlaylists(request, path.dropFirst(), reply, state)
         case ("GET", "stream"): try await reply.send(file: silence(seconds: 2), type: "audio/wav", for: request)
         case ("GET", "events"): try await streamEvents(to: reply, state)
@@ -210,6 +223,17 @@ final class FakeRainy: Sendable {
         var answer = playlist as? [String: Any] ?? [:]
         answer["tracks"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(known))
         answer["readonly"] = list.readonly
+        return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
+    }
+
+    private static func detail(of album: SharedAlbum, after plays: [Play]) throws -> String {
+        let tracks = album.tracks.map { track in
+            var track = track
+            track.playCount += plays.count { $0.trackId == track.id }
+            return track
+        }
+        var answer = try JSONSerialization.jsonObject(with: JSONEncoder().encode(album.album)) as? [String: Any] ?? [:]
+        answer["tracks"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(tracks))
         return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
     }
 

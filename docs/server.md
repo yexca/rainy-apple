@@ -64,6 +64,11 @@ the shapes.
 - Lists of ids in a query (`ids`, `trackIds`) take 1,000, but proxies limit the
   length of a URL: about 100 at a time are safe. An empty `ids` finds nothing; a
   missing one finds everything.
+- `/api/recommend/daily` and `/api/recommend/weekly` answer for the day or the
+  week of the time zone in `tz`, and say which. A week starts on Monday. The
+  same day or week gets the same songs as long as most of them are still there.
+- `/api/recommend/picks` picks other songs each time, except for `onRepeat`.
+  `reasons` has a code for each song in `tryNew` and none for the others.
 - A write in demo mode answers `403 demo_read_only`. The app sends no plays,
   queue, or bookmarks there.
 

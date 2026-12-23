@@ -13,12 +13,16 @@ struct SongActions: View {
     @Environment(Account.self) private var account
     @Environment(\.openPage) private var openPage
     @Environment(PlaylistRequest.self) private var request
+    @Environment(SegmentsRequest.self) private var segments
 
     var body: some View {
         if !track.missing {
             Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { account.playNext([track]) }
             Button("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward") {
                 account.addToQueue([track])
+            }
+            if track.segmentCount > 0 {
+                Button("Songs…", systemImage: "list.number") { segments.track = track }
             }
         }
         if !account.isReadOnly {

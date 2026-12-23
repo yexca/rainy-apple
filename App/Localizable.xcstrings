@@ -4,6 +4,38 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ and more" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 等"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ほか"
+          }
+        }
+      }
+    },
+    "%@ left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り %@"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16,6 +48,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・%2$@"
           }
         }
       }
@@ -66,6 +114,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld アルバム"
+          }
+        }
+      }
+    },
+    "%lld episodes" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld episode"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld episodes"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 期"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld エピソード"
+          }
+        }
+      }
+    },
+    "%lld in progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 期未听完"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件を再生途中"
           }
         }
       }
@@ -148,6 +246,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "15 分延長"
+          }
+        }
+      }
+    },
+    "A mix appears once the library has songs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中有歌曲后，这里会显示推荐。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリに曲が追加されると、ミックスが表示されます。"
           }
         }
       }
@@ -388,6 +502,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべての曲を削除しました"
+          }
+        }
+      }
+    },
+    "All played" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已全部收听"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて再生済み"
+          }
+        }
+      }
+    },
+    "An administrator can add Internet radio stations in Rainy’s web app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员可以在 Rainy 网页端添加网络电台。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者は Rainy のウェブアプリでインターネットラジオ局を追加できます。"
           }
         }
       }
@@ -772,6 +918,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "気分やシーンに合わせて曲を集めるプレイリストを作成しましょう。"
+          }
+        }
+      }
+    },
+    "Daily Mix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日推荐"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デイリーミックス"
           }
         }
       }
@@ -1320,6 +1482,22 @@
         }
       }
     },
+    "In Rainy’s web app, a library manager can mark folders of recorded shows as programs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库管理员可以在 Rainy 网页端把存放节目录音的文件夹标记为节目。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリ管理者は、Rainy のウェブアプリで録音された番組のフォルダーを番組としてマークできます。"
+          }
+        }
+      }
+    },
     "Incorrect username or password." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1526,6 +1704,22 @@
         }
       }
     },
+    "Live radio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络电台"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブ配信"
+          }
+        }
+      }
+    },
     "Loading" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1570,6 +1764,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歌詞"
+          }
+        }
+      }
+    },
+    "Made for You" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为你推荐"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたにおすすめ"
           }
         }
       }
@@ -1734,6 +1944,38 @@
         }
       }
     },
+    "New artist" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没听过的艺人"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初めてのアーティスト"
+          }
+        }
+      }
+    },
+    "New genre: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没听过的流派：%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初めてのジャンル：%@"
+          }
+        }
+      }
+    },
     "Next" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1778,6 +2020,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アーティストがまだありません"
+          }
+        }
+      }
+    },
+    "No Date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无日期"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付なし"
           }
         }
       }
@@ -1926,6 +2184,38 @@
         }
       }
     },
+    "No Programs Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有节目"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "番組がまだありません"
+          }
+        }
+      }
+    },
+    "No Radio Stations Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有电台"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ラジオ局がまだありません"
+          }
+        }
+      }
+    },
     "No Songs Yet" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1938,6 +2228,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "曲がまだありません"
+          }
+        }
+      }
+    },
+    "No Songs in This File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件里没有标记歌曲"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルには曲がマークされていません"
           }
         }
       }
@@ -2002,6 +2308,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次に再生する曲はありません"
+          }
+        }
+      }
+    },
+    "Nothing to Pick Yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时没有可推荐的歌曲"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ選曲できる曲がありません"
           }
         }
       }
@@ -2086,6 +2408,22 @@
         }
       }
     },
+    "On Repeat" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近常听"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リピート中"
+          }
+        }
+      }
+    },
     "One" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2098,6 +2436,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1曲"
+          }
+        }
+      }
+    },
+    "Open Homepage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开主页"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホームページを開く"
           }
         }
       }
@@ -2262,6 +2616,22 @@
         }
       }
     },
+    "Picked for You" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精选歌曲"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたへのピックアップ"
+          }
+        }
+      }
+    },
     "Play" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2278,6 +2648,38 @@
         }
       }
     },
+    "Play All" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部播放"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて再生"
+          }
+        }
+      }
+    },
+    "Play Daily Mix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放每日推荐"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デイリーミックスを再生"
+          }
+        }
+      }
+    },
     "Play Next" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2290,6 +2692,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次に再生"
+          }
+        }
+      }
+    },
+    "Play Weekly Mix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放每周推荐"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィークリーミックスを再生"
           }
         }
       }
@@ -2370,6 +2788,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再生を停止しました。"
+          }
+        }
+      }
+    },
+    "Played" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收听"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生済み"
           }
         }
       }
@@ -2550,6 +2984,38 @@
         }
       }
     },
+    "Quick Picks" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猜你喜欢"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クイックピック"
+          }
+        }
+      }
+    },
+    "Radio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电台"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ラジオ"
+          }
+        }
+      }
+    },
     "Rainy can read your account after the device was unlocked once." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2578,6 +3044,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ランダム"
+          }
+        }
+      }
+    },
+    "Rarely played artist" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很少听的艺人"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あまり聴かないアーティスト"
+          }
+        }
+      }
+    },
+    "Rarely played genre: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "很少听的流派：%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あまり聴かないジャンル：%@"
           }
         }
       }
@@ -2642,6 +3140,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近の再生"
+          }
+        }
+      }
+    },
+    "Rediscover" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重温旧爱"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度聴く"
           }
         }
       }
@@ -2966,6 +3480,22 @@
         }
       }
     },
+    "Show Other Songs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换一批"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の曲を表示"
+          }
+        }
+      }
+    },
     "Show Translation" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2978,6 +3508,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻訳を表示"
+          }
+        }
+      }
+    },
+    "Show the %lld songs in this file" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show the song in this file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show the %lld songs in this file"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看这个文件中的 %lld 首歌"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイル内の %lld 曲を表示"
           }
         }
       }
@@ -3190,6 +3754,22 @@
         }
       }
     },
+    "Song %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 首"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲 %lld"
+          }
+        }
+      }
+    },
     "Songs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3206,6 +3786,38 @@
         }
       }
     },
+    "Songs in This File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件中的歌曲"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイル内の曲"
+          }
+        }
+      }
+    },
+    "Songs…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲列表…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲一覧…"
+          }
+        }
+      }
+    },
     "Sort By" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3218,6 +3830,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "並び替え"
+          }
+        }
+      }
+    },
+    "Started" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开始播放"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生途中"
+          }
+        }
+      }
+    },
+    "Starts at %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 %@ 开始"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@から開始"
+          }
+        }
+      }
+    },
+    "Stations" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电台"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ラジオ局"
           }
         }
       }
@@ -3718,6 +4378,22 @@
         }
       }
     },
+    "Try New" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝鲜"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい出会い"
+          }
+        }
+      }
+    },
     "Try a different name." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3938,6 +4614,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音量ノーマライズ"
+          }
+        }
+      }
+    },
+    "Weekly Mix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周推荐"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィークリーミックス"
           }
         }
       }

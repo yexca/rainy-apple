@@ -88,25 +88,29 @@ protocol CarriesStars {
     var stars: [(Stars.Key, Bool)] { get }
 }
 
-private extension Sequence where Element: Starrable {
-    @MainActor var stars: [(Stars.Key, Bool)] { map { (Stars.Key($0), $0.isStarred) } }
+extension CarriesStars where Self: Starrable {
+    var stars: [(Stars.Key, Bool)] { [(Stars.Key(self), isStarred)] }
 }
 
-extension Array: CarriesStars where Element: Starrable {
-    var stars: [(Stars.Key, Bool)] { map { (Stars.Key($0), $0.isStarred) } }
+extension Track: CarriesStars {}
+extension Album: CarriesStars {}
+extension Artist: CarriesStars {}
+
+extension Array: CarriesStars where Element: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { flatMap(\.stars) }
 }
 
-extension Page: CarriesStars where Item: Starrable {
+extension Page: CarriesStars where Item: CarriesStars {
     var stars: [(Stars.Key, Bool)] { items.stars }
 }
 
 extension AlbumDetail: CarriesStars {
-    var stars: [(Stars.Key, Bool)] { [album].stars + tracks.stars }
+    var stars: [(Stars.Key, Bool)] { album.stars + tracks.stars }
 }
 
 extension ArtistDetail: CarriesStars {
     var stars: [(Stars.Key, Bool)] {
-        [artist].stars + (albums + appearsOn + groupAlbums + programs).stars + topTracks.stars
+        artist.stars + (albums + appearsOn + groupAlbums + programs).stars + topTracks.stars
             + (members + memberOf).filter(\.hasPage).map(\.artist).stars
     }
 }
@@ -121,4 +125,20 @@ extension SearchResult: CarriesStars {
 
 extension Home: CarriesStars {
     var stars: [(Stars.Key, Bool)] { (recentlyAdded + recentlyPlayed + random).stars }
+}
+
+extension ProgramShow: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { album.stars }
+}
+
+extension DailyMix: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { tracks.stars }
+}
+
+extension WeeklyMix: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { tracks.stars }
+}
+
+extension SongPicks: CarriesStars {
+    var stars: [(Stars.Key, Bool)] { (quick + tryNew + onRepeat + rediscover).stars }
 }
