@@ -7,14 +7,17 @@ struct AlbumsView: View {
     @Environment(Account.self) private var account
     @AppStorage("albumSort") private var sort = AlbumSort.recent
     @AppStorage("albumOrder") private var order = RainyAPI.SortOrder.descending
+    @State private var filter: ListFilterModel
     @State private var list = PagedList<Album, AlbumQuery>()
     /// Another number is another random order.
     @State private var seed = UInt32.random(in: 1 ... .max)
 
-    private var query: AlbumQuery { sort.query(order, seed: seed) }
+    init(filter: ListFilterModel) { _filter = State(initialValue: filter) }
+
+    private var query: AlbumQuery { sort.query(order, seed: seed, filter: filter.filter) }
 
     private struct Version: Hashable {
-        var account: Account.Version
+        var account: Account.ListVersion
         var query: AlbumQuery
     }
 
@@ -31,15 +34,21 @@ struct AlbumsView: View {
                 .pageMargins()
                 PagedFooter(list: list)
             }
+            // Another list starts at its top.
+            .id(list.query)
         } placeholder: {
             GridPlaceholder()
         } empty: {
-            ContentUnavailableView("No Albums Yet", systemImage: "square.stack")
+            if list.query?.filter.isEmpty == false {
+                NothingMatches(title: "No Matching Albums", symbol: "square.stack", filter: filter)
+            } else {
+                ContentUnavailableView("No Albums Yet", systemImage: "square.stack")
+            }
         }
         .navigationTitle("Albums")
         .refreshable { await refresh() }
-        .task(id: Version(account: account.version, query: query)) {
-            await list.update(to: account.version, query: query) { query, offset, limit throws(APIError) in
+        .task(id: Version(account: account.version(for: query), query: query)) {
+            await list.update(to: account.version(for: query), query: query) { query, offset, limit throws(APIError) in
                 try await account.send(.albums(query, offset: offset, limit: limit))
             }
         }
@@ -48,6 +57,7 @@ struct AlbumsView: View {
                 SortMenu(sort: $sort, order: $order, isDirected: sort != .random, title: \.title)
             }
         }
+        .filtered(by: filter, genresOf: .albums, prompt: "Filter Albums")
     }
 
     private func refresh() async {

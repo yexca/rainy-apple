@@ -3,7 +3,9 @@
 A native client for [Rainy](https://github.com/yexca/rainy), the self-hosted
 music server, for iPhone, iPad, and Mac.
 
-- Albums, artists, songs, favorites, and playlists, with search
+- Albums, artists, songs, and favorites, sorted and filtered by the server
+- Playlists to create, rearrange, share, and delete
+- Search in the library and in the names of playlists
 - A queue that continues where another device left off, shuffle, repeat, and a
   sleep timer
 - Lyrics that follow the song, also in two languages

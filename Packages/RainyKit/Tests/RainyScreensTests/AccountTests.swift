@@ -13,15 +13,11 @@ import Testing
 final class AccountTests {
     private let rainy: FakeRainy
     private let account: Account
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "RainyScreens-\(UUID().uuidString)")
+    private let directory = URL.forOneTest
 
     init() async throws {
         rainy = try await FakeRainy()
-        account = Account(AccountSession(
-            APIClient(try rainy.credential()), in: MemoryCredentials(), directory: directory, engine: StubEngine(),
-            controls: StubControls()
-        ))
-        await account.session.restoring.value
+        account = try await .signedIn(to: rainy, directory: directory)
     }
 
     deinit { try? FileManager.default.removeItem(at: directory) }
@@ -93,6 +89,18 @@ final class AccountTests {
         #expect(account.player.currentIndex == 1)
     }
 
+    /// The page may show more filters by now than the list that is still on the screen.
+    @Test func aFilteredListPlaysAsItIsFiltered() async {
+        let rare = ListFilter(text: "rare", isStarred: true)
+        let list = PagedList<Track, TrackQuery>(pageSize: 1)
+        await list.update(to: 1, query: SongSort.title.query(.ascending, filter: rare)) { query, offset, limit in
+            let found = query.filter == rare ? Array(FakeRainy.tracks[1...2]) : FakeRainy.tracks
+            return Page(items: Array(found.dropFirst(offset).prefix(limit)), total: found.count)
+        }
+        await account.play(list, from: 0)
+        #expect(queued == ["t2", "t3"])
+    }
+
     @Test func aCollectionThatCannotBeLoadedSaysSo() async {
         await account.play(.playlist("gone"), shuffled: false)
         guard case .failed(.server(status: 404, _, _)) = account.notice?.kind else {
@@ -118,6 +126,16 @@ final class AccountTests {
         #expect(account.notice != nil)
     }
 
+    @Test func aStarChangesOnlyListsOfFavorites() async {
+        answer(["POST /api/star": ""])
+        let all = SongSort.title.query(.ascending)
+        let favorites = SongSort.title.query(.ascending, filter: ListFilter(isStarred: true))
+        let versions = (account.version(for: all), account.version(for: favorites))
+        await account.setStarred(FakeRainy.tracks[0], true)
+        #expect(account.version(for: all) == versions.0)
+        #expect(account.version(for: favorites) != versions.1)
+    }
+
     // MARK: Playlists
 
     @Test func aChangedPlaylistIsLoadedAgain() async {
@@ -132,6 +150,42 @@ final class AccountTests {
         #expect(account.notice?.kind == .addedToPlaylist(name: "New"))
         await account.loadPlaylists()
         #expect(rainy.count("GET /api/playlists") == 2)
+    }
+
+    @Test func aDeletedPlaylistIsGoneAtOnceAndPlaysOn() async throws {
+        rainy.change {
+            $0.playlists = [
+                FakeRainy.SharedList(id: "p1", name: "Rain", trackIds: ["t1", "t2"]),
+                FakeRainy.SharedList(id: "p2", name: "Sun"),
+            ]
+        }
+        await account.loadPlaylists()
+        await account.play(.playlist("p1"), shuffled: false)
+        let version = AnyHashable(account.playlistsVersion)
+        await account.delete(try #require(account.playlists.value?.first))
+        #expect(rainy.now.playlists.map(\.id) == ["p2"])
+        #expect(account.playlists.value?.map(\.id) == ["p2"])
+        #expect(AnyHashable(account.playlistsVersion) != version)
+        #expect(account.notice?.kind == .playlistDeleted(name: "Rain"))
+        #expect(queued == ["t1", "t2"])
+    }
+
+    @Test func aPlaylistThatIsGoneAlreadyIsDeleted() async throws {
+        rainy.change { $0.playlists = [FakeRainy.SharedList(id: "p1", name: "Rain")] }
+        await account.loadPlaylists()
+        rainy.change { $0.playlists = [] }
+        await account.delete(try #require(account.playlists.value?.first))
+        #expect(account.playlists.value?.isEmpty == true)
+    }
+
+    @Test func aPlaylistTheServerKeepsStays() async throws {
+        rainy.change { $0.playlists = [FakeRainy.SharedList(id: "p1", name: "Rain", readonly: true)] }
+        await account.loadPlaylists()
+        await account.delete(try #require(account.playlists.value?.first))
+        #expect(account.playlists.value?.count == 1)
+        guard case .failed(.server(status: 403, _, _)) = account.notice?.kind else {
+            return #expect(Bool(false), "\(String(describing: account.notice))")
+        }
     }
 
     // MARK: Lyrics

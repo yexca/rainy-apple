@@ -17,17 +17,21 @@ public enum AlbumSort: String, ListSort {
     }
 
     /// - Parameter seed: Which random order it is. The others do not need one.
-    public func query(_ order: SortOrder, seed: UInt32) -> AlbumQuery {
-        switch self {
-        case .recent: AlbumQuery(sort: .recent, order: order)
-        case .name: AlbumQuery(sort: .name, order: order)
-        case .artist: AlbumQuery(sort: .artist, order: order)
-        case .year: AlbumQuery(sort: .year, order: order)
-        case .played: AlbumQuery(sort: .played, order: order)
-        case .frequent: AlbumQuery(sort: .frequent, order: order)
-        case .starred: AlbumQuery(sort: .starred, order: order)
-        case .random: AlbumQuery(sort: .random, seed: seed)
+    public func query(_ order: SortOrder, seed: UInt32, filter: ListFilter = ListFilter()) -> AlbumQuery {
+        let sort: AlbumQuery.Sort = switch self {
+        case .recent: .recent
+        case .name: .name
+        case .artist: .artist
+        case .year: .year
+        case .played: .played
+        case .frequent: .frequent
+        case .starred: .starred
+        case .random: .random
         }
+        return AlbumQuery(
+            text: filter.text, sort: sort, order: self == .random ? nil : order, seed: self == .random ? seed : nil,
+            genre: filter.genre, starred: filter.isStarred
+        )
     }
 }
 
@@ -41,7 +45,7 @@ public enum SongSort: String, ListSort {
         }
     }
 
-    public func query(_ order: SortOrder) -> TrackQuery {
+    public func query(_ order: SortOrder, filter: ListFilter = ListFilter()) -> TrackQuery {
         let sort: TrackQuery.Sort = switch self {
         case .title: .title
         case .artist: .artist
@@ -53,6 +57,26 @@ public enum SongSort: String, ListSort {
         case .played: .played
         case .starred: .starred
         }
-        return TrackQuery(sort: sort, order: order)
+        return TrackQuery(
+            text: filter.text, sort: sort, order: order, genre: filter.genre, starred: filter.isStarred
+        )
+    }
+}
+
+public enum ArtistSort: String, ListSort {
+    case name, albumCount, songCount, recent, frequent, played
+
+    public var firstOrder: SortOrder { self == .name ? .ascending : .descending }
+
+    public func query(_ order: SortOrder, filter: ListFilter = ListFilter()) -> ArtistQuery {
+        let sort: ArtistQuery.Sort = switch self {
+        case .name: .name
+        case .albumCount: .albumCount
+        case .songCount: .songCount
+        case .recent: .recent
+        case .frequent: .frequent
+        case .played: .played
+        }
+        return ArtistQuery(text: filter.text, sort: sort, order: order, starred: filter.isStarred)
     }
 }

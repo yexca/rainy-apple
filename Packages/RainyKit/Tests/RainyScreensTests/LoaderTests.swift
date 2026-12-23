@@ -64,4 +64,24 @@ struct LoaderTests {
         #expect(loader.value == "new")
         #expect(!loader.isLoading)
     }
+
+    /// It was asked for before the change, so it can be from before the change.
+    @Test func anAnswerOnItsWayDoesNotUndoAChange() async throws {
+        await loader.update(to: 1) { "old" }
+        let (gate, open) = AsyncStream<Never>.makeStream()
+        let slow = Task {
+            await loader.reload {
+                for await _ in gate {}
+                return "old"
+            }
+        }
+        try await until { loader.isLoading }
+        loader.replace(with: "changed")
+        #expect(!loader.isLoading)
+        open.finish()
+        await slow.value
+        #expect(loader.value == "changed")
+        await loader.update(to: 2) { "changed, from the server" }
+        #expect(loader.value == "changed, from the server")
+    }
 }

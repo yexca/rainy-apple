@@ -7,6 +7,8 @@ struct SongActions: View {
     let track: Track
     /// The page the menu is on. It does not lead to itself.
     var page: Destination?
+    /// Takes the song out of the playlist on the page, where the listener may do that.
+    var remove: (() -> Void)?
 
     @Environment(Account.self) private var account
     @Environment(\.openPage) private var openPage
@@ -28,5 +30,9 @@ struct SongActions: View {
             Button("Go to Album", systemImage: "square.stack") { openPage(.album(album)) }
         }
         ArtistLinks(artists: track.artists, fallback: track.artistId, page: page)
+        if let remove {
+            Divider()
+            Button("Remove from Playlist", systemImage: "text.badge.minus", role: .destructive, action: remove)
+        }
     }
 }

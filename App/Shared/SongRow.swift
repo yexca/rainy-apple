@@ -15,6 +15,8 @@ struct SongRow: View {
     var page: Destination?
     /// Said above the list already, so rows with nothing to add leave it out.
     var artist = ""
+    /// Takes the song out of the playlist on the page.
+    var remove: (() -> Void)?
     let play: () -> Void
 
     @Environment(Account.self) private var account
@@ -70,7 +72,7 @@ struct SongRow: View {
             .opacity(track.missing ? 0.4 : 1)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
             Menu("More", systemImage: "ellipsis") {
-                SongActions(track: track, page: page)
+                SongActions(track: track, page: page, remove: remove)
             }
             .menuStyle(.button)
             .buttonStyle(.icon(size: Self.menuSize, isQuiet: true))
@@ -78,7 +80,7 @@ struct SongRow: View {
         }
         // The height is inside the button, because the space a list adds around it does not react.
         .listRowInsets(.vertical, 6)
-        .contextMenu { SongActions(track: track, page: page) }
+        .contextMenu { SongActions(track: track, page: page, remove: remove) }
         .swipeActions(edge: .leading) {
             if !track.missing {
                 Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {

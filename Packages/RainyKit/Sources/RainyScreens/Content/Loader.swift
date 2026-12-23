@@ -24,7 +24,13 @@ public final class Loader<Value: Sendable> {
     /// Loads, unless what is there belongs to this version. A version that failed is tried again.
     public func update(to version: some Hashable, _ request: @escaping Request) async {
         let version = AnyHashable(version)
+        let isBack = version == self.version && version != wanted?.version
         wanted = (version, request)
+        if isBack {
+            // How the other version ends does not matter any more.
+            attempts += 1
+            (error, isLoading) = (nil, false)
+        }
         guard version != self.version else { return }
         await load(version, request)
     }
@@ -32,6 +38,13 @@ public final class Loader<Value: Sendable> {
     /// Asks again for what was asked last, or this once for something else in its place.
     public func reload(_ other: Request? = nil) async {
         if let wanted { await load(wanted.version, other ?? wanted.request) }
+    }
+
+    /// Shows what the server just took, before it is loaded again. An answer that is still on its way may be older and
+    /// no longer counts, so whoever calls this also changes the version.
+    func replace(with value: Value) {
+        attempts += 1
+        (self.value, error, isLoading) = (value, nil, false)
     }
 
     private func load(_ version: AnyHashable, _ request: Request) async {

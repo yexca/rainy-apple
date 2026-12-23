@@ -15,6 +15,9 @@ where Item.ID: Sendable {
     public private(set) var error: APIError?
     public private(set) var isLoading = false
 
+    /// What `items` belong to; nil before the first answer. While another query is on its way, it is still the old one.
+    public var query: Query? { key?.query }
+
     public var hasMore: Bool { total.map { loadedCount < $0 } ?? false }
 
     private struct Key: Hashable {
@@ -29,7 +32,7 @@ where Item.ID: Sendable {
     private var loadedCount = 0
 
     @ObservationIgnored private var request: Request?
-    @ObservationIgnored private var key: Key?
+    private var key: Key?
     @ObservationIgnored private var wanted: Key?
     /// The listener reached the end, and the next page is not there yet.
     @ObservationIgnored private var isMoreWanted = false
@@ -42,7 +45,9 @@ where Item.ID: Sendable {
     public func update(to version: some Hashable, query: Query, _ request: @escaping Request) async {
         self.request = request
         let key = Key(query: query, version: version)
+        let isBack = key == self.key && key != wanted
         wanted = key
+        if isBack { return await stay() }
         guard key != self.key else { return }
         await load(key)
     }
@@ -88,12 +93,18 @@ where Item.ID: Sendable {
         return (page.items, found)
     }
 
+    /// The listener went back to the list that is there. How the other one ends does not matter any more.
+    private func stay() async {
+        attempts += 1
+        (error, isLoading) = (nil, false)
+        if isMoreWanted { await loadMore() }
+    }
+
     private func load(_ key: Key) async {
         guard let request else { return }
         // Another query is another list, which starts at its top.
         let isSameList = key.query == self.key?.query
         let count = isSameList ? max(pageSize, loadedCount) : pageSize
-        if !isSameList { isMoreWanted = false }
         await run { () async throws(APIError) in
             var pages: [Item] = []
             var total = 0
@@ -106,6 +117,7 @@ where Item.ID: Sendable {
                 (self.items, self.loadedCount) = ([], 0)
                 self.append(pages)
                 (self.total, self.key) = (total, key)
+                if !isSameList { self.isMoreWanted = false }
             }
         }
         if isMoreWanted { await loadMore() }

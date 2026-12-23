@@ -12,7 +12,10 @@ struct PageStack: View {
             PlaceView(place: place)
                 .playerSurroundings()
                 // Not around the stack: on a Mac, a page opened on top would be without them.
-                .navigationDestination(for: Destination.self) { DestinationView(destination: $0).playerSurroundings() }
+                .navigationDestination(for: Destination.self) { destination in
+                    DestinationView(destination: destination, place: place).playerSurroundings()
+                }
         }
+        .fillsTouchArea()
     }
 }

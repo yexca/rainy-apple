@@ -7,6 +7,9 @@ public struct Notice: Identifiable, Equatable, Sendable {
         case playingNext
         case addedToQueue
         case addedToPlaylist(name: String)
+        case playlistDeleted(name: String)
+        /// The playlist is not what the listener saw any more, so their change was not sent.
+        case playlistChangedElsewhere
         /// The collection has no song that can be played.
         case nothingToPlay
         case failed(APIError)

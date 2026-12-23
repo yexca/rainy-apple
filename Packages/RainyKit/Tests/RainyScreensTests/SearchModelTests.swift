@@ -39,4 +39,47 @@ struct SearchModelTests {
         #expect(search.result == nil)
         #expect(search.error == nil)
     }
+
+    // MARK: Playlists
+
+    private let playlists = [("p1", "Café Morning"), ("p2", "Rainy Evenings"), ("p3", "雨の日")].map { id, name in
+        Playlist(id: EntityID(id), name: name)
+    }
+
+    @Test(arguments: [("cafe", ["p1"]), ("NING", ["p1", "p2"]), ("雨", ["p3"]), ("sun", [])])
+    func playlistsAreFoundByName(text: String, ids: [String]) async {
+        let search = SearchModel(pause: .zero)
+        #expect(search.playlists(in: playlists).isEmpty)
+        search.text = " \(text) "
+        await search.search { _ throws(APIError) in SearchResult() }
+        #expect(search.playlists(in: playlists).map(\.id.rawValue) == ids)
+    }
+
+    @Test func aPlaylistAloneIsAlsoAResult() async {
+        let search = SearchModel(pause: .zero)
+        search.text = "cafe"
+        await search.search { _ throws(APIError) in SearchResult() }
+        #expect(search.hasFound(in: playlists))
+        #expect(!search.hasFound(in: []))
+        search.text = "nothing"
+        await search.search { _ throws(APIError) in SearchResult() }
+        #expect(!search.hasFound(in: playlists))
+        search.text = "rain"
+        await search.search { _ throws(APIError) in found }
+        #expect(search.hasFound(in: []))
+    }
+
+    @Test func playlistsChangeTogetherWithTheRest() async {
+        let search = SearchModel(pause: .zero)
+        search.text = "cafe"
+        await search.search { _ throws(APIError) in found }
+        search.text = "rainy"
+        #expect(search.playlists(in: playlists).map(\.id.rawValue) == ["p1"])
+        await search.search { _ throws(APIError) in found }
+        #expect(search.playlists(in: playlists).map(\.id.rawValue) == ["p2"])
+        search.text = ""
+        await search.search { _ throws(APIError) in found }
+        #expect(search.playlists(in: playlists).isEmpty)
+        #expect(!search.hasFound(in: playlists))
+    }
 }

@@ -59,11 +59,31 @@ the shapes.
 - Lists take `offset` and `limit` (50 by default, at most 1,000) and answer
   `{"items", "total"}`. `sort=random` needs a `seed` from 1 to 4,294,967,295
   so that its pages fit together.
+- `genre` is the name of a genre. `/api/genres` lists all of them with their
+  number of songs and albums, either of which can be 0.
 - Lists of ids in a query (`ids`, `trackIds`) take 1,000, but proxies limit the
   length of a URL: about 100 at a time are safe. An empty `ids` finds nothing; a
   missing one finds everything.
 - A write in demo mode answers `403 demo_read_only`. The app sends no plays,
   queue, or bookmarks there.
+
+## Playlists
+
+- The owner and administrators may change a playlist. `readonly` in
+  `GET /api/playlists/{id}` tells whether the account may; the list of playlists
+  does not have it. It is `false` in demo mode, where every write is refused.
+- `PUT /api/playlists/{id}` changes only the fields it gets. The server trims the
+  name and the comment and counts Unicode code points: 1 to 200 for the name, up
+  to 2,000 for the comment.
+- A song whose file is missing is not in the answer but stays in the playlist.
+  The songs in the answer are the visible ones.
+- `PUT /api/playlists/{id}/tracks` replaces the visible songs with the ones it
+  gets, in their order. The server keeps the missing ones near the song they
+  followed.
+- `DELETE /api/playlists/{id}/tracks` takes positions in the visible songs, from
+  0, because the same song can be there twice.
+- The server does not check whether the playlist changed since the client loaded
+  it, and announces no change.
 
 ## Media
 

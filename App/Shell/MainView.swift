@@ -48,6 +48,7 @@ struct MainView: View {
         .tabViewStyle(.sidebarAdaptable)
         .playerChrome(presentation)
         .choosesPlaylists()
+        .sheet(item: $navigator.form) { PlaylistDetailsForm(form: $0) }
         .signsInAgain()
         .dismissesNotices()
         .environment(navigator)

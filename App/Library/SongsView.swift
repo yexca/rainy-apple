@@ -7,12 +7,15 @@ struct SongsView: View {
     @Environment(Account.self) private var account
     @AppStorage("songSort") private var sort = SongSort.title
     @AppStorage("songOrder") private var order = RainyAPI.SortOrder.ascending
+    @State private var filter: ListFilterModel
     @State private var list = PagedList<Track, TrackQuery>()
 
-    private var query: TrackQuery { sort.query(order) }
+    init(filter: ListFilterModel) { _filter = State(initialValue: filter) }
+
+    private var query: TrackQuery { sort.query(order, filter: filter.filter) }
 
     private struct Version: Hashable {
-        var account: Account.Version
+        var account: Account.ListVersion
         var query: TrackQuery
     }
 
@@ -27,15 +30,21 @@ struct SongsView: View {
                     .listRowSeparator(.hidden)
             }
             .pageList()
+            // Another list starts at its top.
+            .id(list.query)
         } placeholder: {
             RowsPlaceholder()
         } empty: {
-            ContentUnavailableView("No Songs Yet", systemImage: "music.note")
+            if list.query?.filter.isEmpty == false {
+                NothingMatches(title: "No Matching Songs", symbol: "music.note", filter: filter)
+            } else {
+                ContentUnavailableView("No Songs Yet", systemImage: "music.note")
+            }
         }
         .navigationTitle("Songs")
         .refreshable { await list.reload() }
-        .task(id: Version(account: account.version, query: query)) {
-            await list.update(to: account.version, query: query) { query, offset, limit throws(APIError) in
+        .task(id: Version(account: account.version(for: query), query: query)) {
+            await list.update(to: account.version(for: query), query: query) { query, offset, limit throws(APIError) in
                 try await account.send(.tracks(query, offset: offset, limit: limit))
             }
         }
@@ -44,6 +53,7 @@ struct SongsView: View {
                 SortMenu(sort: $sort, order: $order, isDirected: true, title: \.title)
             }
         }
+        .filtered(by: filter, genresOf: .songs, prompt: "Filter Songs")
     }
 
     private func play(_ track: Track) {

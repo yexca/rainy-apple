@@ -165,6 +165,9 @@ public final class Account {
         PlaylistsVersion(library: version, changes: playlistChanges)
     }
 
+    /// What was loaded of the playlists before is out of date.
+    func playlistsChanged() { playlistChanges += 1 }
+
     public func loadPlaylists() async {
         await playlists.update(to: playlistsVersion) { () async throws(APIError) in
             try await self.send(.playlists)
@@ -176,7 +179,7 @@ public final class Account {
             let tracks = try await songs.tracks(from: self)
             guard !tracks.isEmpty else { return say(.nothingToPlay) }
             _ = try await send(.addTracks(tracks.map(\.id), to: playlist.id))
-            playlistChanges += 1
+            playlistsChanged()
             say(.addedToPlaylist(name: playlist.name))
         } catch {
             say(.failed(error))
@@ -189,12 +192,27 @@ public final class Account {
         do {
             let tracks = try await songs?.tracks(from: self) ?? []
             let playlist = try await send(.createPlaylist(name: name, tracks: tracks.map(\.id)))
-            playlistChanges += 1
+            playlistsChanged()
             if songs != nil { say(.addedToPlaylist(name: playlist.name)) }
             return true
         } catch {
             say(.failed(error))
             return false
         }
+    }
+
+    /// Deletes a playlist for everybody. Its songs stay, also in the queue.
+    public func delete(_ playlist: Playlist) async {
+        do {
+            try await send(.deletePlaylist(playlist.id))
+        } catch .server(_, .notFound, _) {
+            // Somebody else deleted it, or the answer to an earlier try was lost.
+        } catch {
+            return say(.failed(error))
+        }
+        // Its pages close with this and do not ask for it once more.
+        if let all = playlists.value { playlists.replace(with: all.filter { $0.id != playlist.id }) }
+        playlistsChanged()
+        say(.playlistDeleted(name: playlist.name))
     }
 }

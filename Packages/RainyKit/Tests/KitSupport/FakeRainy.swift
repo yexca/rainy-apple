@@ -1,8 +1,8 @@
 import Foundation
 import LoopbackServer
 import RainyAPI
-import RainyModel
 import Synchronization
+@testable import RainyModel
 
 /// A Rainy server with one account and songs of silence.
 final class FakeRainy: Sendable {
@@ -22,12 +22,24 @@ final class FakeRainy: Sendable {
         var positionMs: Int64 = 0
     }
 
+    /// A playlist of the server. Its owner is the account, unless it is `readonly`.
+    struct SharedList: Equatable {
+        var id: Playlist.ID
+        var name: String
+        var comment = ""
+        var isPublic = false
+        var readonly = false
+        var trackIds: [Track.ID] = []
+    }
+
     struct State {
         /// False once somebody signed out.
         var knowsSession = true
         var queue = Queue()
         var bookmarks: [Track.ID: Int64] = [:]
         var plays: [Play] = []
+        var playlists: [SharedList] = []
+        var artists: [Artist] = []
         /// Has the first say. Returns whether it answered.
         var intercept: Handler?
         fileprivate var listeners: [UUID: AsyncStream<String>.Continuation] = [:]
@@ -122,10 +134,83 @@ final class FakeRainy: Sendable {
         case ("DELETE", "bookmarks"):
             state.now.withLock { $0.bookmarks[Track.ID(path[1])] = nil }
             try await reply.send(204)
+        case ("GET", "artists"):
+            let artists = state.now.withLock { $0.artists }
+            try await reply.send(json: page(sorted(artists, for: request), for: request))
+        case (_, "playlists"): try await answerPlaylists(request, path.dropFirst(), reply, state)
         case ("GET", "stream"): try await reply.send(file: silence(seconds: 2), type: "audio/wav", for: request)
         case ("GET", "events"): try await streamEvents(to: reply, state)
         default: try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
         }
+    }
+
+    /// As Rainy, it changes what it is told to and does not ask whether the list is still the one the client saw.
+    private static func answerPlaylists(
+        _ request: LoopbackServer.Request, _ path: ArraySlice<String>, _ reply: LoopbackServer.Reply, _ state: Store
+    ) async throws {
+        struct Change: Decodable {
+            var name: String?
+            var comment: String?
+            var `public`: Bool?
+            var trackIds: [Track.ID]?
+            var positions: [Int]?
+        }
+        guard let id = path.first else {
+            return try await reply.send(json: json(state.now.withLock { $0.playlists }.map(\.playlist)))
+        }
+        guard var list = state.now.withLock({ $0.playlists.first { $0.id.rawValue == id } }) else {
+            return try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
+        }
+        if request.method == "GET" { return try await reply.send(json: detail(of: list)) }
+        guard !list.readonly else {
+            return try await reply.send(403, json: #"{"error":{"code":"forbidden","message":""}}"#)
+        }
+        if request.method == "DELETE", path.count == 1 {
+            state.now.withLock { $0.playlists.removeAll { $0.id == list.id } }
+            return try await reply.send(204)
+        }
+        let change = try JSONDecoder().decode(Change.self, from: request.body)
+        switch request.method {
+        case "PUT":
+            list.name = change.name ?? list.name
+            list.comment = change.comment ?? list.comment
+            list.isPublic = change.public ?? list.isPublic
+            list.trackIds = change.trackIds ?? list.trackIds
+        case "POST": list.trackIds += change.trackIds ?? []
+        default: for position in Set(change.positions ?? []).sorted(by: >) { list.trackIds.remove(at: position) }
+        }
+        let changed = list
+        state.now.withLock { state in
+            if let index = state.playlists.firstIndex(where: { $0.id == changed.id }) {
+                state.playlists[index] = changed
+            }
+        }
+        try await reply.send(json: json(changed.playlist))
+    }
+
+    /// By the number of albums or by name, whatever else is asked for.
+    private static func sorted(_ artists: [Artist], for request: LoopbackServer.Request) -> [Artist] {
+        let text = (request.query["q"] ?? "").lowercased()
+        let found = artists.filter { text.isEmpty || $0.name.lowercased().contains(text) }
+        let sorted = found.sorted {
+            request.query["sort"] == "albumCount" ? $0.albumCount < $1.albumCount : $0.name < $1.name
+        }
+        return request.query["order"] == "desc" ? sorted.reversed() : sorted
+    }
+
+    private static func page(_ items: [some Encodable], for request: LoopbackServer.Request) throws -> String {
+        let offset = Int(request.query["offset"] ?? "") ?? 0
+        let limit = Int(request.query["limit"] ?? "") ?? 50
+        return #"{"items":\#(try json(Array(items.dropFirst(offset).prefix(limit)))),"total":\#(items.count)}"#
+    }
+
+    private static func detail(of list: SharedList) throws -> String {
+        let playlist = try JSONSerialization.jsonObject(with: JSONEncoder().encode(list.playlist))
+        let known = list.trackIds.compactMap { id in tracks.first { $0.id == id } }
+        var answer = playlist as? [String: Any] ?? [:]
+        answer["tracks"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(known))
+        answer["readonly"] = list.readonly
+        return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
     }
 
     private static func queue(_ queue: Queue) throws -> String {
@@ -166,6 +251,15 @@ final class FakeRainy: Sendable {
 
     private static func json(_ value: some Encodable) throws -> String {
         String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+    }
+}
+
+private extension FakeRainy.SharedList {
+    var playlist: Playlist {
+        Playlist(
+            id: id, name: name, comment: comment, ownerId: readonly ? "u2" : "u1", public: isPublic,
+            songCount: trackIds.count
+        )
     }
 }
 

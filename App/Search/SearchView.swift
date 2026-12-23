@@ -9,6 +9,8 @@ struct SearchView: View {
     @State private var search = SearchModel()
     @FocusState private var isTyping: Bool
 
+    private var playlists: [Playlist] { account.playlists.value ?? [] }
+
     private struct Request: Hashable {
         var term: String
         var version: Account.Version
@@ -19,11 +21,11 @@ struct SearchView: View {
             if search.term.isEmpty {
                 RecentSearchesView { search.text = $0 }
             } else if let result = search.result {
-                if result.isEmpty {
-                    ContentUnavailableView.search(text: search.term)
-                } else {
-                    SearchResults(result: result, keep: keep)
+                if search.hasFound(in: playlists) {
+                    SearchResults(result: result, playlists: search.playlists(in: playlists), keep: keep)
                         .connectionBanner(search.error, retry: ask)
+                } else {
+                    ContentUnavailableView.search(text: search.term)
                 }
             } else if let error = search.error {
                 FailureView(error: error, retry: ask)
@@ -32,7 +34,7 @@ struct SearchView: View {
             }
         }
         .navigationTitle("Search")
-        .searchable(text: $search.text, prompt: "Artists, Songs, Albums")
+        .searchable(text: $search.text, prompt: "Music and Playlists")
         .searchFocused($isTyping)
         .autocorrectionDisabled()
         .onSubmit(of: .search) { account.searches.add(search.term) }
@@ -49,7 +51,7 @@ struct SearchView: View {
 
     /// Not a search that found nothing, which is there when the results before it go away.
     private func keep() {
-        if search.result?.isEmpty == false { account.searches.add(search.term) }
+        if search.hasFound(in: playlists) { account.searches.add(search.term) }
     }
 
     private func ask() async {

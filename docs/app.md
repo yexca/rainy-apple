@@ -16,7 +16,8 @@ the package, where it is tested without a screen.
 | `Config` | Every build setting; the project file has none of its own |
 | `RainyScreens/App` | `AppModel` (is somebody signed in), `Account` (what screens see of the account), signing in |
 | `RainyScreens/Content` | Loading, long lists, search, stars |
-| `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders, lyrics |
+| `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, lyrics |
+| `RainyScreens/Playlists` | Changing a playlist |
 
 ## Signing In
 
@@ -48,6 +49,17 @@ opened on top of it, for each place.
   width changes, the listener stays on the same page.
 - The two sets are never there at once, not even hidden: two tabs of one place
   confuse the selection of `TabView`.
+- With the tabs, the views of the page are new. So `Navigator`, one for each
+  window, keeps what the listener did there: the songs being arranged, a change
+  on its way, and the filters. It ends when the page closes, and the next time
+  the page starts anew.
+- The form with the details of a playlist is a sheet of the window. As a sheet of
+  the page, it would close with the views. The window cannot show a second sheet,
+  so the form itself asks for the password when the session ends.
+- On an iPad, a page in a window that became wider would take touches only where
+  the smaller window was. `fillsTouchArea()` works around this error of UIKit.
+- A playlist that is gone, wherever it was deleted, has no place any more, and
+  its page closes in every window.
 - The layout follows the size of the window, not the device.
 
 ## Content
@@ -63,8 +75,49 @@ opened on top of it, for each place.
   counts: what an earlier one asked for changes nothing when it arrives.
 - What cannot be done is not offered: a demo server refuses changes, so there
   the app has no stars and no playlist menus.
+
+### Filters
+
+- The server filters and sorts, because a list is loaded page by page.
+  `ListFilter` holds the text, the genre, and whether only favorites count, and
+  each sort order turns it into a query.
+- The text counts when the listener has not typed for 250 ms, everything else at
+  once. The list from before stays until the next one is there, so an empty list
+  is worded for the query it belongs to (`PagedList.query`).
+- A filter ends when its page closes. The order of a list is remembered.
+- The genres come from the server, only those with an album or a song for the
+  list. When they cannot be loaded, the list works without them.
+- A list of favorites loads again after every star.
+- Artists by name come at once, in groups with a letter index. In another order,
+  or with a filter, they are a plain list with pages. `ArtistsModel` changes from
+  one to the other when the answer is there.
+- What a list is narrowed down to stands above it in words, and the symbol of
+  the filter menu changes its shape.
+
+### Search
+
+- The server finds artists, albums, and songs. Playlists are found by name among
+  the ones that are loaded, in any case and with or without accents.
+- A search that found only a playlist did find something.
 - Recent searches stay on the device, in the account's directory, and end with
   the account. A search that found nothing is not kept.
+
+### Playlists
+
+- A playlist can be changed where the account is not read-only and the server
+  does not call the playlist `readonly`. Only its page knows that, so only the
+  page offers it.
+- `PlaylistRow` identifies a row by its song and by how often the song came
+  before. The same song can be in a playlist twice.
+- "Edit Songs" sends nothing before Done, and then the whole new order. Without
+  a change, nothing is sent at all.
+- A song removed from its menu disappears at once. Removals go to the server one
+  after another, each with the position the song has by then.
+- Before the songs change, `PlaylistModel` loads the playlist again. If it is
+  not the one the listener saw, nothing is sent: the page shows the latest
+  version and says so.
+- The form sends only the fields that changed. It stays open when saving fails.
+- Deleting asks first. The queue plays on.
 
 ## The Player
 

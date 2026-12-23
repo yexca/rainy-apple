@@ -114,6 +114,43 @@ struct PagedListTests {
         #expect(songs.queries == ["a", "b", "a"])
     }
 
+    @Test func theQueryIsTheOneOfWhatIsThere() async {
+        let songs = Songs(30)
+        #expect(list.query == nil)
+        await list.update(to: 1, query: "a", songs.page)
+        songs.meanwhile = { [list] in #expect(list.query == "a") }
+        await list.update(to: 1, query: "b", songs.page)
+        #expect(list.query == "b")
+    }
+
+    @Test func goingBackLeavesTheErrorOfTheOtherQueryBehind() async {
+        let songs = Songs(30)
+        await list.update(to: 1, query: "a", songs.page)
+        songs.error = .invalidAnswer
+        await list.update(to: 1, query: "b", songs.page)
+        #expect(list.error == .invalidAnswer)
+        #expect(list.query == "a")
+        await list.update(to: 1, query: "a", songs.page)
+        #expect(list.error == nil)
+    }
+
+    @Test func goingBackStillLoadsTheEndThatWasReached() async {
+        let songs = Songs(30)
+        await list.update(to: 1, query: "a", songs.page)
+        songs.meanwhile = { [list] in
+            // The next page is on its way when the listener types, and takes that back.
+            songs.meanwhile = {
+                withUnsafeCurrentTask { $0?.cancel() }
+                await Task { await list.update(to: 1, query: "a", songs.page) }.value
+            }
+            await Task { await list.update(to: 1, query: "b", songs.page) }.value
+        }
+        await list.loadMore()
+        #expect(list.query == "a")
+        #expect(list.items.count == 20)
+        #expect(!list.isLoading)
+    }
+
     @Test func playingASongQueuesWhatIsAroundIt() async {
         let songs = Songs(100)
         await list.update(to: 1, query: "a", songs.page)

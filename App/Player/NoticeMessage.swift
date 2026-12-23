@@ -86,6 +86,12 @@ struct NoticeMessage: Identifiable {
         case .addedToQueue:
             (symbol, title, detail) = ("text.line.last.and.arrowtriangle.forward", "Added to the queue", nil)
         case .addedToPlaylist(let name): (symbol, title, detail) = ("checkmark", "Added to “\(name)”", nil)
+        case .playlistDeleted(let name): (symbol, title, detail) = ("trash", "Deleted “\(name)”", nil)
+        case .playlistChangedElsewhere:
+            (symbol, title, detail) = (
+                "arrow.triangle.2.circlepath", "This playlist was changed elsewhere",
+                "Your change wasn’t saved. This is the latest version."
+            )
         case .nothingToPlay: (symbol, title, detail) = ("music.note", "Nothing to play here yet", nil)
         case .failed(let error): (symbol, title, detail) = ("exclamationmark.triangle", error.title, error.message)
         case .notSignedOut:

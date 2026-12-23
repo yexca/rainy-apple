@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SearchResults: View {
     let result: SearchResult
+    let playlists: [Playlist]
     /// The listener found something: the search is worth keeping.
     let keep: () -> Void
     @Environment(Account.self) private var account
@@ -22,6 +23,13 @@ struct SearchResults: View {
                     AlbumShelf(albums: result.albums, isInList: true)
                         .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                         .listRowSeparator(.hidden)
+                }
+            }
+            if !playlists.isEmpty {
+                Section("Playlists") {
+                    ForEach(playlists) { playlist in
+                        NavigationLink(value: Destination.playlist(playlist.id)) { PlaylistLabel(playlist: playlist) }
+                    }
                 }
             }
             if !result.tracks.isEmpty {

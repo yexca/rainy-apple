@@ -31,3 +31,16 @@ extension SongSort {
         }
     }
 }
+
+extension ArtistSort {
+    var title: LocalizedStringResource {
+        switch self {
+        case .name: "Name"
+        case .albumCount: "Number of Albums"
+        case .songCount: "Number of Songs"
+        case .recent: "Recently Added"
+        case .frequent: "Most Played"
+        case .played: "Recently Played"
+        }
+    }
+}
