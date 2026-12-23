@@ -19,7 +19,7 @@ one. Modules are in `Packages/RainyKit/Sources`.
 | `RainyAudio` | AVFoundation, lock screen, audio session | [Audio engine](docs/audio-engine.md) |
 | `RainyAPI`, `RainyModel` | Requests, sign-in, events | [Rainy server](docs/server.md) |
 | `RainyKit`, `Package.swift`, `Info.plist` | Modules, concurrency, sessions | [Architecture](docs/architecture.md) |
-| `Packages/RainyKit/Tests` | Tests and what they share | [Testing](docs/testing.md) |
+| `Packages/RainyKit/Tests`, `Tools/` | Tests, what they share, and checks | [Testing](docs/testing.md) |
 
 ## Invariants
 
@@ -56,6 +56,8 @@ The commands are in [Testing](docs/testing.md).
 
 | Change | Check |
 | --- | --- |
+| Any | `python3 Tools/check.py` |
+| `Tools` | `python3 -m unittest discover Tools` |
 | `Packages/RainyKit` | `swift test` in that folder |
 | `RainyAudio`, or anything platform-specific | also the tests on an iOS simulator |
 | `App`, `Config`, or what the app uses of the package | builds of the app for iOS and for the Mac, without a warning |
@@ -66,8 +68,11 @@ The commands are in [Testing](docs/testing.md).
   Keychain or a station. Only the `Live` suites talk to a real server: run them
   when the user names a server and an account
   [made for tests](docs/testing.md#against-a-real-server), and never otherwise.
-- The checks need a Mac with Xcode. Without one, name each check that was not
-  run in the handoff. Do not claim a result that was not run.
+- `Tools` runs anywhere; everything else needs a Mac with Xcode. Without one,
+  name each check that was not run in the handoff. Do not claim a result that
+  was not run.
+- Fix what a check finds at its source. Loosening a check, or adding to one of
+  its lists, is a decision of the maintainer.
 
 ## Commits and Handoff
 

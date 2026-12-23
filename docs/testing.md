@@ -3,6 +3,37 @@
 What the app decides is in the package and tested there. The app target has
 views and texts only, and no tests.
 
+## The Repository
+
+From the root of the repository, on any system with Python 3.9 or later:
+
+```bash
+python3 Tools/check.py
+```
+
+It reads every file that is committed or could be, so a new file counts before
+it is staged. Names after the command run only these checks:
+
+| Check | Finds |
+| --- | --- |
+| `boundaries` | An import that a module may not have, Combine, requests outside `RainyAPI`, text for people in the package, `@unchecked Sendable` and `nonisolated(unsafe)` without a reason, third-party packages, build settings outside `Config`, plain HTTP to everywhere |
+| `texts` | A text in the code that is not in the string catalog, one in the catalog that the code does not use, a missing translation, and placeholders that differ |
+| `links` | A link between pages to a file or a heading that is not there |
+| `sensitive` | Tokens, passwords, a developer's team, home folders, mail addresses, and servers other than the reserved example names |
+
+- Each module's imports are listed in `Tools/checks/boundaries.py`, and the
+  hosts that may be named in `Tools/checks/sensitive.py`, with the reason.
+- `texts` takes a string for a text when it starts with a capital letter or has
+  several words. A single word in lower case is not noticed.
+- `sensitive` knows common shapes of secrets, not every secret. It does not read
+  pictures or earlier commits.
+
+The checks have tests of their own:
+
+```bash
+python3 -m unittest discover Tools
+```
+
 ## The Package on the Mac
 
 From `Packages/RainyKit`:

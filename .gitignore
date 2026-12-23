@@ -3,6 +3,7 @@
 .swiftpm/
 DerivedData/
 *.xcresult
+__pycache__/
 
 # Per-user Xcode state
 xcuserdata/
