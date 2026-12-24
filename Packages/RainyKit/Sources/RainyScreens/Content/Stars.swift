@@ -5,57 +5,46 @@ import RainyModel
 /// What the listener starred here.
 ///
 /// The server does not announce a star, and the same song is on several screens. So this keeps the latest known state
-/// of everything that was changed here, and every screen asks it before it trusts its own copy.
+/// of everything that was changed here, and every screen asks it before it trusts its own copy. What the server was not
+/// told yet goes before all of that.
 @MainActor @Observable
 public final class Stars {
     struct Key: Hashable {
         let type: String
         let id: String
 
-        init<Item: Starrable>(_ item: Item) {
-            type = Item.annotationType
-            id = item.starID
+        init(type: String, id: String) {
+            self.type = type
+            self.id = id
         }
+
+        init<Item: Starrable>(_ item: Item) { self.init(type: Item.annotationType, id: item.starID) }
     }
 
     /// Goes up whenever the server took a change: a list of starred items is out of date.
     public private(set) var version = 0
 
+    /// What the listener wants and the server does not know; nil when they agree.
+    @ObservationIgnored var unsent: (Key) -> Bool? = { _ in nil }
+    /// What the server has.
     private var known: [Key: Bool] = [:]
-    @ObservationIgnored private var sending: Set<Key> = []
     /// Counts changes that are done, so that an answer that is older than one of them is recognized.
     @ObservationIgnored private var changes = 0
     @ObservationIgnored private var changed: [Key: Int] = [:]
 
     public init() {}
 
-    public func isStarred(_ item: some Starrable) -> Bool { known[Key(item)] ?? item.isStarred }
-
-    /// Changes a star at once and tells the server. Changes to one item follow each other, so the last one stays.
-    /// - Parameter send: Tells the server; throws when it did not take the change, which is then undone.
-    func set<Item: Starrable>(
-        _ item: Item, _ starred: Bool, send: (Bool) async throws(APIError) -> Void
-    ) async throws(APIError) {
+    public func isStarred(_ item: some Starrable) -> Bool {
         let key = Key(item)
-        var confirmed = isStarred(item)
-        known[key] = starred
-        // Whoever is sending already sees the new wish when it is done.
-        guard sending.insert(key).inserted else { return }
-        defer {
-            sending.remove(key)
-            changes += 1
-            changed[key] = changes
-        }
-        while let wanted = known[key], wanted != confirmed {
-            do {
-                try await send(wanted)
-                confirmed = wanted
-                version += 1
-            } catch {
-                known[key] = confirmed
-                throw error
-            }
-        }
+        return unsent(key) ?? known[key] ?? item.isStarred
+    }
+
+    /// The server took a change.
+    func note(_ isStarred: Bool, for key: Key) {
+        known[key] = isStarred
+        changes += 1
+        changed[key] = changes
+        version += 1
     }
 
     /// Remember this before a request and hand it to `learn(from:asked:)` with the answer.
@@ -65,8 +54,7 @@ public final class Stars {
     func learn(from answer: some Any, asked: Int) {
         guard !known.isEmpty, let answer = answer as? any CarriesStars else { return }
         for (key, isStarred) in answer.stars {
-            guard let old = known[key], old != isStarred, !sending.contains(key), changed[key, default: 0] <= asked
-            else { continue }
+            guard let old = known[key], old != isStarred, changed[key, default: 0] <= asked else { continue }
             known[key] = isStarred
         }
     }

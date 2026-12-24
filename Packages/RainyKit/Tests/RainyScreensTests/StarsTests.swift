@@ -15,55 +15,48 @@ struct StarsTests {
         return song
     }
 
-    @Test func aStarShowsEverywhereBeforeTheServerAnswers() async throws {
-        try await stars.set(song, true) { isOn throws(APIError) in
-            #expect(isOn)
-            #expect(stars.isStarred(song))
-        }
+    /// The server took a change.
+    private func note(_ isStarred: Bool, for item: some Starrable) { stars.note(isStarred, for: Stars.Key(item)) }
+
+    @Test func whatTheServerTookShowsEverywhere() {
+        note(true, for: song)
         #expect(stars.isStarred(song))
         #expect(stars.version == 1)
         #expect(!stars.isStarred(Album(id: "t1")))
     }
 
-    @Test func aRefusedChangeIsUndone() async {
-        await #expect(throws: APIError.invalidAnswer) {
-            try await stars.set(starredSong, false) { _ throws(APIError) in throw .invalidAnswer }
-        }
-        #expect(stars.isStarred(starredSong))
-        #expect(stars.version == 0)
-    }
-
-    @Test func theLastOfSeveralTapsStays() async throws {
-        var sent: [Bool] = []
-        try await stars.set(song, true) { isOn throws(APIError) in
-            sent.append(isOn)
-            // The listener taps again while the server has not answered.
-            if isOn { try await stars.set(song, false) { _ throws(APIError) in Issue.record("Sent twice") } }
-        }
-        #expect(sent == [true, false])
+    @Test func whatTheServerDoesNotKnowYetGoesFirst() {
+        var unsent: [Stars.Key: Bool] = [Stars.Key(song): true]
+        stars.unsent = { unsent[$0] }
+        #expect(stars.isStarred(song))
+        #expect(stars.version == 0, "The server's lists are as they were")
+        note(false, for: song)
+        stars.learn(from: [song], asked: stars.now)
+        #expect(stars.isStarred(song))
+        unsent = [:]
         #expect(!stars.isStarred(song))
     }
 
-    @Test func aNewerAnswerOfTheServerIsRight() async throws {
+    @Test func aNewerAnswerOfTheServerIsRight() {
         let before = stars.now
-        try await stars.set(song, true) { _ throws(APIError) in }
+        note(true, for: song)
         stars.learn(from: [song], asked: before)
         #expect(stars.isStarred(song))
         stars.learn(from: Page(items: [song], total: 1), asked: stars.now)
         #expect(!stars.isStarred(song))
     }
 
-    @Test func aListOfShowsTellsItsStars() async throws {
+    @Test func aListOfShowsTellsItsStars() throws {
         let show = try #require(try JSONDecoder().decode(
             [ProgramShow].self, from: Data(#"[{"id": "a1", "starredAt": 1700000000000}]"#.utf8)
         ).first)
-        try await stars.set(show.album, false) { _ throws(APIError) in }
+        note(false, for: show.album)
         #expect(!stars.isStarred(show.album))
         stars.learn(from: [show], asked: stars.now)
         #expect(stars.isStarred(show.album))
     }
 
-    @Test func songsInOtherAnswersTellTheirStars() async throws {
+    @Test func songsInOtherAnswersTellTheirStars() throws {
         var play = Play(id: 1)
         play.track = starredSong
         var report = try JSONDecoder().decode(ListeningReport.self, from: Data("{}".utf8))
@@ -74,7 +67,7 @@ struct StarsTests {
             Page(items: [play], total: 1), report
         ]
         for answer in answers {
-            try await stars.set(starredSong, false) { _ throws(APIError) in }
+            note(false, for: starredSong)
             #expect(!stars.isStarred(starredSong))
             stars.learn(from: answer, asked: stars.now)
             #expect(stars.isStarred(starredSong))

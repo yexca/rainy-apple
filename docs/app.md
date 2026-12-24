@@ -92,6 +92,9 @@ opened on top of it, for each place.
 - All requests go through `Account.send(_:)`. It also tells `Stars` what is
   starred in the answer. The server does not announce a star, so a screen asks
   `Stars` before it trusts its own copy.
+- Stars, plays, and positions in episodes are no requests of a screen. They
+  [wait for the server](offline.md#changes-for-the-server) on the device, and
+  what a screen shows already has them.
 - Playing one song of a list queues the list around it, up to 1000 songs.
 - Songs may have to be loaded before they play. The listener's latest choice
   counts: what an earlier one asked for changes nothing when it arrives.

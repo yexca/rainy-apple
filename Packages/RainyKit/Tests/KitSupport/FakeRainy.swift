@@ -43,6 +43,12 @@ final class FakeRainy: Sendable {
         var knowsSession = true
         var queue = Queue()
         var bookmarks: [Track.ID: Int64] = [:]
+        /// When a bookmark was set, in milliseconds. The server's clock is right.
+        var bookmarkDates: [Track.ID: Int64] = [:]
+        /// What is starred, as in `album/a1`.
+        var stars: Set<String> = []
+        /// Ids of what is not in the library any more.
+        var gone: Set<String> = []
         var plays: [Play] = []
         var playlists: [SharedList] = []
         var artists: [Artist] = []
@@ -123,7 +129,10 @@ final class FakeRainy: Sendable {
             state.now.withLock { $0.queue = queue }
             try await reply.send(204)
         case ("POST", "scrobble"):
-            try record(request.body, in: state)
+            guard try record(request.body, in: state) else { return try await notFound(reply) }
+            try await reply.send(204)
+        case ("POST", "star"):
+            guard try star(request.body, in: state) else { return try await notFound(reply) }
             try await reply.send(204)
         case ("GET", "listening"):
             let range = (Int64(request.query["from"] ?? "") ?? 0)..<(Int64(request.query["to"] ?? "") ?? .max)
@@ -131,12 +140,16 @@ final class FakeRainy: Sendable {
             try await reply.send(json: #"{"items":\#(json(plays)),"total":\#(plays.count)}"#)
         case ("GET", "bookmarks"):
             let ids = (request.query["trackIds"] ?? "").split(separator: ",").map { Track.ID(String($0)) }
-            let bookmarks = state.now.withLock { $0.bookmarks }
-            let found = ids.compactMap { id in bookmarks[id].map { bookmark(of: id, at: $0) } }
+            let (bookmarks, dates) = state.now.withLock { ($0.bookmarks, $0.bookmarkDates) }
+            let found = ids.compactMap { id in bookmarks[id].map { bookmark(of: id, at: $0, updatedAt: dates[id]) } }
             try await reply.send(json: "[\(found.joined(separator: ","))]")
+        case (_, "bookmarks") where state.now.withLock({ $0.gone.contains(path[1]) }): try await notFound(reply)
         case ("PUT", "bookmarks"):
             let position = try JSONDecoder().decode([String: Int64].self, from: request.body)["positionMs"] ?? 0
-            state.now.withLock { $0.bookmarks[Track.ID(path[1])] = position }
+            state.now.withLock {
+                $0.bookmarks[Track.ID(path[1])] = position
+                $0.bookmarkDates[Track.ID(path[1])] = Date.now.millisecondsSince1970
+            }
             try await reply.send(json: bookmark(of: Track.ID(path[1]), at: position))
         case ("DELETE", "bookmarks"):
             state.now.withLock { $0.bookmarks[Track.ID(path[1])] = nil }
@@ -147,14 +160,18 @@ final class FakeRainy: Sendable {
         case ("GET", "albums"):
             let (albums, plays) = state.now.withLock { ($0.albums, $0.plays) }
             guard path.count == 2, let album = albums.first(where: { $0.album.id.rawValue == path[1] }) else {
-                return try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
+                return try await notFound(reply)
             }
             try await reply.send(json: detail(of: album, after: plays))
         case (_, "playlists"): try await answerPlaylists(request, path.dropFirst(), reply, state)
         case ("GET", "stream"): try await reply.send(file: silence(seconds: 2), type: "audio/wav", for: request)
         case ("GET", "events"): try await streamEvents(to: reply, state)
-        default: try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
+        default: try await notFound(reply)
         }
+    }
+
+    private static func notFound(_ reply: LoopbackServer.Reply) async throws {
+        try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
     }
 
     /// As Rainy, it changes what it is told to and does not ask whether the list is still the one the client saw.
@@ -172,7 +189,7 @@ final class FakeRainy: Sendable {
             return try await reply.send(json: json(state.now.withLock { $0.playlists }.map(\.playlist)))
         }
         guard var list = state.now.withLock({ $0.playlists.first { $0.id.rawValue == id } }) else {
-            return try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
+            return try await notFound(reply)
         }
         if request.method == "GET" { return try await reply.send(json: detail(of: list)) }
         guard !list.readonly else {
@@ -245,11 +262,28 @@ final class FakeRainy: Sendable {
         return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
     }
 
-    private static func bookmark(of track: Track.ID, at position: Int64) -> String {
-        #"{"trackId":"\#(track.rawValue)","positionMs":\#(position)}"#
+    private static func bookmark(of track: Track.ID, at position: Int64, updatedAt date: Int64? = nil) -> String {
+        #"{"trackId":"\#(track.rawValue)","positionMs":\#(position),"updatedAt":\#(date ?? 0)}"#
     }
 
-    private static func record(_ body: Data, in state: Store) throws {
+    /// Returns false when one of the items is gone. The server changes none of them then.
+    private static func star(_ body: Data, in state: Store) throws -> Bool {
+        struct Star: Decodable {
+            var type: String
+            var ids: [String]
+            var starred: Bool
+        }
+        let star = try JSONDecoder().decode(Star.self, from: body)
+        return state.now.withLock { state in
+            guard state.gone.isDisjoint(with: star.ids) else { return false }
+            let items = Set(star.ids.map { "\(star.type)/\($0)" })
+            if star.starred { state.stars.formUnion(items) } else { state.stars.subtract(items) }
+            return true
+        }
+    }
+
+    /// Returns false when the track is gone.
+    private static func record(_ body: Data, in state: Store) throws -> Bool {
         struct Scrobble: Decodable {
             var trackId: Track.ID
             var submission: Bool
@@ -257,9 +291,11 @@ final class FakeRainy: Sendable {
             var player: String
         }
         let scrobble = try JSONDecoder().decode(Scrobble.self, from: body)
-        guard scrobble.submission else { return }
+        guard !state.now.withLock({ $0.gone.contains(scrobble.trackId.rawValue) }) else { return false }
+        guard scrobble.submission else { return true }
         let play = Play(trackId: scrobble.trackId, playedAt: scrobble.time ?? 0, client: scrobble.player)
         state.now.withLock { $0.plays.append(play) }
+        return true
     }
 
     private static func streamEvents(to reply: LoopbackServer.Reply, _ state: Store) async throws {

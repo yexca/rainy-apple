@@ -54,19 +54,21 @@ updates many times a second.
 
 `AccountSession` holds what belongs to a signed-in account: the API client,
 the player with its engine and the lock screen, the stream of server events,
-and a watch on the network. When the connection may be back, it tells the
-player; when the library may have changed, `libraryVersion` goes up and
-screens load again. When the server took a position in an episode or a play,
-`progress` changes, but not in the background, where nobody sees it. Screens
-send their requests through it: the server's events only tell within half a
-minute that the session is over, a refused request tells at once.
+the changes that wait for the server, and a watch on the network. When the
+connection may be back, it tells the player and sends what waits; when the
+library may have changed, `libraryVersion` goes up and screens load again. When
+the server took a position in an episode or a play, `progress` changes, but not
+in the background, where nobody sees it. Screens send their requests through
+it: the server's events only tell within half a minute that the session is over,
+a refused request tells at once.
 
 There is one lock screen and one audio session, so the app has one
 `AccountSession` at a time and ends it before it makes the next:
 
 - `signOut()` saves, ends the session on the server, and removes the
-  credential and everything the device keeps for the account. It works without
-  a connection; the server's session then stays until it expires.
+  credential and everything the device keeps for the account, also what the
+  server could not be told in 10 seconds. It works without a connection; the
+  server's session then stays until it expires.
 - `close()` saves and keeps everything. It comes before a change to another
   account, and before signing in again when `isSignedOut` says that the server
   ended the session. A sign-in with the same credential id finds the queue
@@ -77,9 +79,9 @@ What the device keeps for an account lies under its credential id: the queue,
 recent searches, and the [database](offline.md) in Application Support, covers
 in Caches, and the credential in the Keychain.
 
-A play that the server does not confirm is looked up in the listening history
-and sent again after 2, 8, and 20 seconds. After that it is lost, as it is when
-the app ends before.
+Plays, stars, and positions in episodes wait on the device until the server
+takes them, also when the app ends in between
+([changes for the server](offline.md#changes-for-the-server)).
 
 ### What the App Brings
 

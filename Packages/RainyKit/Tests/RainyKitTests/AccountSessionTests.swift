@@ -23,16 +23,17 @@ struct AccountSessionTests {
 
     /// A session as the app makes it after signing in, except for the sound and the lock screen.
     private func session(
+        token: String? = "synthetic",
         engine: (any AudioEngine)? = nil,
+        now: @escaping () -> Date = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) throws -> AccountSession {
-        let credential = try rainy.credential(id: id)
+        let credential = try rainy.credential(id: id, token: token)
         try credentials.save(credential)
         return AccountSession(
             APIClient(credential), in: credentials, directory: TestDirectory.url,
             archive: TestDirectory.archive(in: TestDirectory.url), openStore: TestDirectory.openStore,
-            engine: engine ?? self.engine, controls: controls,
-            sleep: sleep
+            engine: engine ?? self.engine, controls: controls, now: now, sleep: sleep
         )
     }
 
@@ -118,6 +119,115 @@ struct AccountSessionTests {
         #expect(session.libraryVersion == 1)
     }
 
+    // MARK: What the server was not told yet
+
+    /// Somebody hears an episode on a train, and the app ends before there is a connection.
+    @Test func whatWasHeardOfflineIsSentAfterTheNextStart() async throws {
+        var episode = Track(id: "e1")
+        (episode.duration, episode.program) = (600, true)
+        let first = try session()
+        await first.restoring.value
+        first.enterForeground()
+        first.player.play([episode])
+        try await until { engine.isLoaded }
+        engine.report(.playing(at: 0))
+        rainy.server.isOffline = true
+        first.player.seek(to: 300)
+        await first.outbox.add(.play("t1"))
+        try await until { first.unsentCount == 2 }
+        await first.enterBackground()
+        #expect(first.progress == ListeningProgress())
+        await first.close()
+
+        rainy.server.isOffline = false
+        let second = try session(engine: StubEngine())
+        second.enterForeground()
+        try await until { rainy.now.plays.count == 1 && second.unsentCount == 0 }
+        #expect(rainy.now.bookmarks == ["e1": 300_000])
+        #expect(rainy.now.plays.map(\.trackId) == ["t1"])
+        #expect(second.progress.positions == 1)
+        #expect(second.progress.plays == 1)
+        await second.close()
+    }
+
+    @Test func aScreensRequestTellsThatTheServerIsBack() async throws {
+        let time = ManualTime()
+        let session = try session(now: { time.now }, sleep: time.sleep)
+        rainy.server.isOffline = true
+        await session.outbox.add(.play("t1"))
+        try await until { time.pauses.contains(.seconds(2)) }
+        rainy.server.isOffline = false
+        _ = try await session.send(.me)
+        try await until { session.unsentCount == 0 }
+        #expect(rainy.now.plays.count == 1)
+        await session.close()
+    }
+
+    @Test func aRefusedChangeEndsTheSessionToo() async throws {
+        let session = try session()
+        await session.restoring.value
+        session.player.play([FakeRainy.tracks[0]])
+        rainy.change { $0.knowsSession = false }
+        await session.outbox.setStar("t1" as Track.ID, true)
+        try await until { session.isSignedOut }
+        #expect(session.player.phase == .paused)
+        #expect(session.unsentCount == 1)
+        await session.close()
+
+        // Signing in again makes a new session with the same directory.
+        rainy.change { $0.knowsSession = true }
+        let next = try self.session(engine: StubEngine())
+        next.enterForeground()
+        try await until { rainy.now.stars == ["track/t1"] }
+        await next.close()
+    }
+
+    /// The system ends an app that does not return in time.
+    @Test func theBackgroundDoesNotWaitForAServerThatHangs() async throws {
+        let (never, _) = AsyncStream<Never>.makeStream()
+        let time = ManualTime()
+        let session = try session(now: { time.now }, sleep: time.sleep)
+        await session.restoring.value
+        rainy.change {
+            $0.intercept = { request, _ in
+                if request.path == "/api/scrobble" { for await _ in never {} }
+                return false
+            }
+        }
+        await session.outbox.add(.play("t1"))
+        let leaving = Task { await session.enterBackground() }
+        try await until { time.pauses == [.seconds(10)] && rainy.count("POST /api/scrobble") == 1 }
+        time.pass(10)
+        await leaving.value
+        #expect(session.unsentCount == 1)
+        let closing = Task { await session.close() }
+        try await until { time.pauses.count { $0 == .seconds(10) } == 2 }
+        time.pass(10)
+        await closing.value
+    }
+
+    @Test func theBackgroundDoesNotWaitForAServerThatIsAway() async throws {
+        let time = ManualTime()
+        let session = try session(now: { time.now }, sleep: time.sleep)
+        await session.restoring.value
+        rainy.server.isOffline = true
+        await session.outbox.add(.play("t1"))
+        await session.enterBackground()
+        #expect(session.unsentCount == 1)
+        await session.close()
+    }
+
+    @Test func theDemoSendsNothing() async throws {
+        let session = try session(token: nil)
+        await session.restoring.value
+        await session.outbox.setStar("t1" as Track.ID, true)
+        await session.outbox.add(.play("t1"))
+        #expect(session.unsentCount == 0)
+        await session.enterBackground()
+        #expect(rainy.requests.allSatisfy { $0.hasPrefix("GET") })
+        await session.close()
+    }
+
     // MARK: The session is over
 
     @Test func aSessionThatEndsElsewhereStopsPlayback() async throws {
@@ -185,6 +295,20 @@ struct AccountSessionTests {
         try await Task.sleep(for: .milliseconds(200))
         #expect(rainy.count("GET /api/events") == 1, "Nothing goes on")
         #expect(!session.isSignedOut, "The listener knows")
+    }
+
+    @Test func signingOutSendsTheRestFirst() async throws {
+        rainy.server.isOffline = true
+        let session = try session()
+        await session.outbox.add(.play("t1"))
+        await session.outbox.setStar("a1" as Album.ID, true)
+        #expect(session.unsentCount == 2)
+        rainy.server.isOffline = false
+        #expect(try await session.signOut())
+        #expect(session.unsentCount == 0)
+        #expect(rainy.now.plays.map(\.trackId) == ["t1"])
+        #expect(rainy.now.stars == ["album/a1"])
+        #expect(rainy.requests.last == "POST /api/auth/logout")
     }
 
     @Test func signingOutWorksWithoutAConnection() async throws {

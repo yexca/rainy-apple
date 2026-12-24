@@ -41,7 +41,7 @@ struct ShowEpisodes: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
         } buttons: {
-            PlayButton(title: model.isStarted ? "Continue" : "Play") { model.continueShow(with: account) }
+            PlayButton(title: model.isStarted(for: account) ? "Continue" : "Play") { model.continueShow(with: account) }
                 .controlSize(.large)
                 .disabled(!model.canContinue)
         }
@@ -65,7 +65,7 @@ struct ShowEpisodes: View {
     private func row(_ episode: Track) -> some View {
         SongRow(
             track: episode, lead: show.isDated ? .date(show.date(of: episode)) : .number(episode.trackNumber),
-            page: .album(album.id), artist: album.artist, progress: model.progress(of: episode)
+            page: .album(album.id), artist: album.artist, progress: model.progress(of: episode, for: account)
         ) {
             account.play(show.episodes, from: show.episodes.firstIndex { $0.id == episode.id })
         }

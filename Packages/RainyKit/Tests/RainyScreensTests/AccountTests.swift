@@ -108,30 +108,75 @@ struct AccountTests {
 
     // MARK: Stars
 
-    @Test func aStarReachesTheServerAndTheQueue() async {
-        answer(["POST /api/star": ""])
+    @Test func aStarReachesTheServerAndTheQueue() async throws {
         account.play(FakeRainy.tracks)
         await account.setStarred(FakeRainy.tracks[0], true)
-        #expect(rainy.count("POST /api/star") == 1)
         #expect(account.stars.isStarred(FakeRainy.tracks[0]))
-        #expect(account.player.queue.first { $0.track?.id == "t1" }?.track?.isStarred == true)
+        try await until { account.stars.version == 1 }
+        #expect(rainy.now.stars == ["track/t1"])
+        #expect(account.stars.isStarred(FakeRainy.tracks[0]))
+        try await until { account.player.queue.first { $0.track?.id == "t1" }?.track?.isStarred == true }
         #expect(account.notice == nil)
     }
 
-    @Test func aStarTheServerRefusesIsUndone() async {
+    @Test func aStarTheServerRefusesIsUndone() async throws {
+        rainy.server.isOffline = true
+        rainy.change { $0.gone = ["t1"] }
         await account.setStarred(FakeRainy.tracks[0], true)
+        await account.session.outbox.flush()
+        #expect(account.stars.isStarred(FakeRainy.tracks[0]))
+        #expect(account.notice == nil, "Nobody has to hear that there is no connection")
+
+        rainy.server.isOffline = false
+        account.session.enterForeground()
+        try await until { account.notice != nil }
+        guard case .failed(.server(status: 404, _, _)) = account.notice?.kind else {
+            return #expect(Bool(false), "\(String(describing: account.notice))")
+        }
         #expect(!account.stars.isStarred(FakeRainy.tracks[0]))
-        #expect(account.notice != nil)
+        #expect(account.stars.version == 0)
     }
 
-    @Test func aStarChangesOnlyListsOfFavorites() async {
-        answer(["POST /api/star": ""])
+    @Test func aStarFromLastTimeShowsUntilTheServerHasIt() async throws {
+        rainy.server.isOffline = true
+        await account.setStarred(FakeRainy.tracks[0], true)
+        await account.session.close()
+
+        let next = try await Account.signedIn(to: rainy, in: account.session.directory)
+        await next.session.outbox.load()
+        #expect(next.stars.isStarred(FakeRainy.tracks[0]))
+        #expect(next.session.unsentCount == 1)
+        rainy.server.isOffline = false
+        next.session.enterForeground()
+        try await until { next.session.unsentCount == 0 }
+        #expect(rainy.now.stars == ["track/t1"])
+        #expect(next.stars.isStarred(FakeRainy.tracks[0]))
+        await next.session.close()
+    }
+
+    @Test func aStarChangesOnlyListsOfFavorites() async throws {
         let all = SongSort.title.query(.ascending)
         let favorites = SongSort.title.query(.ascending, filter: ListFilter(isStarred: true))
         let versions = (account.version(for: all), account.version(for: favorites))
         await account.setStarred(FakeRainy.tracks[0], true)
+        try await until { account.version(for: favorites) != versions.1 }
         #expect(account.version(for: all) == versions.0)
-        #expect(account.version(for: favorites) != versions.1)
+    }
+
+    /// Signing in again makes a new session, and what it hears belongs to the same account.
+    @Test func theNextSessionOfAnAccountTellsItsStarsToo() async throws {
+        rainy.server.isOffline = true
+        await account.setStarred(FakeRainy.tracks[0], true)
+        await account.session.close()
+        rainy.server.isOffline = false
+        let next = try await Account.signedIn(to: rainy, in: account.session.directory).session
+        account.change(to: next)
+        await next.outbox.flush()
+        #expect(account.stars.isStarred(FakeRainy.tracks[0]))
+        #expect(rainy.now.stars == ["track/t1"])
+        await account.setStarred(FakeRainy.tracks[1], true)
+        try await until { rainy.now.stars.count == 2 }
+        await next.close()
     }
 
     // MARK: Playlists

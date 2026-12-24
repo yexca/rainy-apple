@@ -15,6 +15,8 @@ import RainyStore
 public final class AccountSession {
     public let client: APIClient
     public let player: PlayerStore
+    /// What the listener did and the server was not told yet.
+    public let outbox: Outbox
 
     /// Goes up whenever anything in the library may have changed: what was loaded before is out of date.
     public private(set) var libraryVersion = 0
@@ -23,6 +25,12 @@ public final class AccountSession {
     /// Changes when the server took a position in an episode or a play. It stands still while the app is in the
     /// background, and `libraryVersion` goes up when it comes back.
     public private(set) var progress = ListeningProgress()
+
+    /// Plays, stars, and positions that the server does not have yet. Signing out loses those it cannot send.
+    public var unsentCount: Int { outbox.changes.count }
+
+    /// Hears what the server said to a star that was set or removed here.
+    @ObservationIgnored public var onStarAnswer: (StarAnswer) -> Void = { _ in }
 
     /// The server ended the session. To go on, the app closes this object, signs in with the same credential id, and
     /// makes a new one, which finds the queue where it was.
@@ -44,7 +52,6 @@ public final class AccountSession {
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
     @ObservationIgnored private var followingEvents: Task<Void, Never>?
-    @ObservationIgnored private var followingProgress: Task<Void, Never>?
     @ObservationIgnored private var mayHaveMissedEvents = false
     @ObservationIgnored private var isClosed = false
 
@@ -91,6 +98,7 @@ public final class AccountSession {
         covers: URLCache? = nil,
         engine: any AudioEngine,
         controls: any MediaControls,
+        now: @escaping () -> Date = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.client = client
@@ -98,28 +106,31 @@ public final class AccountSession {
         self.covers = covers
         self.directory = directory
         self.sleep = sleep
-        let (progress, listener) = AsyncStream<ListeningProgress.Change>.makeStream()
+        let store = Task { await openStore(directory) }
+        self.store = store
+        let outbox = Outbox(client, store: store, now: now, sleep: sleep)
+        self.outbox = outbox
         let player = PlayerStore(
             engine: engine,
             controls: controls,
-            services: AccountServices(client: client) { listener.yield($0) },
+            services: AccountServices(client: client, outbox: outbox),
             archive: archive ?? QueueFileArchive(directory: directory),
             settings: settings
         )
         self.player = player
-        let store = Task { await openStore(directory) }
-        self.store = store
         restoring = Task {
             // The queue is chosen from what is on the device, so that has to be known first.
             _ = await store.value
             await player.restore()
         }
-        watchingNetwork = Task { [weak player] in
-            for await path in NWPathMonitor() where path.status == .satisfied { player?.checkConnection() }
+        watchingNetwork = Task { [weak player, weak outbox] in
+            for await path in NWPathMonitor() where path.status == .satisfied {
+                player?.checkConnection()
+                outbox?.wake()
+            }
         }
-        followingProgress = Task { [weak self] in
-            for await change in progress { self?.note(change) }
-        }
+        outbox.onAnswer = { [weak self] in self?.hear($1, to: $0) }
+        outbox.onSignedOut = { [weak self] in self?.serverEndedSession() }
     }
 
     isolated deinit { stopWatching() }
@@ -127,7 +138,6 @@ public final class AccountSession {
     private func stopWatching() {
         isClosed = true
         watchingNetwork?.cancel()
-        followingProgress?.cancel()
         followingEvents?.cancel()
         followingEvents = nil
     }
@@ -137,7 +147,9 @@ public final class AccountSession {
     /// Sends a request for a screen. When the server answers that the session is over, `isSignedOut` tells everybody.
     public func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
         do {
-            return try await client.send(endpoint)
+            let answer = try await client.send(endpoint)
+            outbox.wake()
+            return answer
         } catch {
             if error.isSignedOut { serverEndedSession() }
             throw error
@@ -147,6 +159,7 @@ public final class AccountSession {
     /// The app is in front, after its start or again.
     public func enterForeground() {
         player.checkConnection()
+        outbox.wake()
         guard followingEvents == nil, !hasEnded, !isClosed else { return }
         if mayHaveMissedEvents { libraryVersion += 1 }
         mayHaveMissedEvents = false
@@ -155,20 +168,27 @@ public final class AccountSession {
         }
     }
 
-    /// The app leaves the front. Returns when everything is saved. Without a connection that can take longer than the
-    /// system lets the app run; the rest is sent when it runs again.
+    /// The app leaves the front. Returns when everything is saved, or after 10 seconds: the system does not let the app
+    /// run much longer. What the server does not have by then is sent when the app runs again.
     public func enterBackground() async {
         // The system would cut the connection. Music in the background does not need it.
         followingEvents?.cancel()
         followingEvents = nil
         mayHaveMissedEvents = true
-        await player.enterBackground()
+        await wait { [player, outbox] in
+            await player.enterBackground()
+            await outbox.flush()
+        }
     }
 
     /// Stops, and saves everything. The account stays signed in. After this, another session can open its directory.
     public func close() async {
         stopWatching()
-        await wait(for: player.close)
+        await wait { [player, outbox] in
+            await player.close()
+            await outbox.flush()
+        }
+        await outbox.stop()
         await store.value.close()
     }
 
@@ -180,7 +200,11 @@ public final class AccountSession {
     public func signOut() async throws(CredentialStoreError) -> Bool {
         try credentials.remove(client.credential.id)
         stopWatching()
-        await wait(for: player.signOut)
+        await wait { [player, outbox] in
+            await player.signOut()
+            await outbox.flush()
+        }
+        await outbox.stop()
         let isOver = await endServerSession()
         covers?.removeAllCachedResponses()
         await store.value.remove()
@@ -196,7 +220,21 @@ public final class AccountSession {
         case .reconnected:
             libraryVersion += 1
             player.checkConnection()
+            outbox.wake()
         case .signedOut: serverEndedSession()
+        }
+    }
+
+    private func hear(_ answer: Outbox.Answer, to change: Change.Content) {
+        switch (change, answer) {
+        case (.play, .taken): note(.play)
+        case (.position, .taken): note(.position)
+        case (.star(let type, let id, let isOn), .taken):
+            if type == Track.annotationType { updateQueue(Track.ID(id), isStarred: isOn) }
+            onStarAnswer(StarAnswer(type: type, id: id, isOn: isOn, refusal: nil))
+        case (.star(let type, let id, let isOn), .refused(let error)):
+            onStarAnswer(StarAnswer(type: type, id: id, isOn: isOn, refusal: error))
+        case (_, .refused), (_, .outdated): break
         }
     }
 
@@ -205,9 +243,20 @@ public final class AccountSession {
         if followingEvents != nil { progress.note(change) }
     }
 
+    /// The queue is kept on the device with its songs' details.
+    private func updateQueue(_ id: Track.ID, isStarred: Bool) {
+        Task { [player, restoring] in
+            await restoring.value
+            guard var track = player.queue.lazy.compactMap(\.track).first(where: { $0.id == id }) else { return }
+            track.starredAt = isStarred ? track.starredAt ?? .now : nil
+            player.update([track])
+        }
+    }
+
     private func serverEndedSession() {
         guard !isClosed else { return }
         hasEnded = true
+        outbox.waitForSignIn()
         player.pause()
     }
 
@@ -223,7 +272,7 @@ public final class AccountSession {
     }
 
     /// Nobody wants to look at a spinner because the server is away. What takes longer goes on by itself.
-    private func wait(for work: @escaping @MainActor () async -> Void) async {
+    private func wait(_ work: @escaping @MainActor () async -> Void) async {
         let (done, finish) = AsyncStream<Never>.makeStream()
         Task {
             await work()

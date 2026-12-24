@@ -151,6 +151,9 @@ is down.
   time with sound counts: a seek, a pause, and a stall do not. Each repetition
   is a new play.
 - Radio and segments report neither.
+- Plays and bookmarks are written to the device first and sent from there. How
+  they reach the server, also after a time without one, is in
+  [Offline](offline.md#changes-for-the-server).
 - **Program episodes** resume at their bookmark when it is more than 5 seconds
   in and more than 30 seconds before the end. The bookmark is read before the
   episode loads, for up to 4 seconds; one that could not be read is asked for
@@ -160,8 +163,8 @@ is down.
   saved every 15 seconds of playback, and on a pause, a seek, a change of
   entry, and when the app goes to the background. In the first 5 and the last
   30 seconds it is removed instead. A position within a second of the last one
-  is not sent again. Changes to one bookmark reach the server in their order,
-  and before it is read again.
+  is not sent again. One that the server does not have yet goes before the
+  server's own when the bookmark is read.
 - An episode with a bookmark counts as started, one without it as played once
   it has a play. A show goes on at its first episode that is not played, or at
   the first one when all are.

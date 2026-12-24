@@ -48,7 +48,8 @@ covers/<uuid>                           covers of what was downloaded
 - `AccountStore.file(of:)` tells at once where a downloaded original is, from
   memory.
 
-The tables have their rules and tests, and the app does not fill them.
+The app fills `change`. The other tables have their rules and tests, and nothing
+fills them.
 
 ### Versions
 
@@ -71,3 +72,62 @@ downloads, and files on the disk are not touched.
 One process at a time has the database, and in it one `AccountSession`: it is
 locked from opening to `close()`. The next session of the same account opens it
 after that. When two had it, both would send the same changes.
+
+## Changes for the Server
+
+Plays, stars, and positions in program episodes are written to the database
+first and sent from there, so they survive a lost connection and the end of the
+app. `Outbox` in `RainyKit` has these rules; it belongs to an `AccountSession`.
+The demo server takes no changes, so none are kept for it.
+
+- Plays are never merged. Of one item, only the last star counts, and of one
+  episode the last position. That there is no position any more is a position
+  too.
+- One change is sent at a time, in the order they happened. That it is being
+  sent is written down before the request.
+- A change goes out as soon as it is made. The others go when the app starts or
+  comes to the front, when the network or the stream of events is back, and
+  after any request that worked. Without such a sign it is tried again after 2,
+  8, 30, and 120 seconds, and then every 300.
+- When the app goes to the background, everything is tried once. That takes at
+  most 10 seconds, together with saving the queue.
+
+What is checked before a change is sent:
+
+| Change | Check |
+| --- | --- |
+| A play | When it was sent before and nobody knows how that ended, the listening history of the second it started in is asked. If it is there, it is done |
+| A star | None |
+| A position | When it is older than a minute, the server's own is asked for. If that was set later, another device went on, and this one is given up |
+
+What an answer means:
+
+| Answer | What happens |
+| --- | --- |
+| Taken | The change is removed. `AccountSession.progress` and `Stars.version` change, and the screens that depend on them load again |
+| No answer, one that is not Rainy's, `429`, or `5xx` | Nothing more is sent until the next try |
+| `401` | The session is over. The changes wait for the next one of the account |
+| Any other refusal | The change is given up. A star is undone, and a notice says why |
+
+A play that cannot be marked as being sent, because the disk is full, waits:
+nobody could tell later that it arrived.
+
+### What Screens Show
+
+What the server told, with the changes that it does not have on top, also after
+a restart. `Stars` asks the outbox for every star, the page of a show for the
+position and the plays of its episodes, and the player for the place where an
+episode goes on.
+
+An answer that was asked for before a change arrived does not have it. The
+outbox counts what the server took in `answers`; who remembers that number with
+a request knows which changes still go on top of its answer.
+
+Lists and numbers that the server makes do not have changes that wait: the
+favorites, the listening report, and how many episodes of a show are in
+progress.
+
+### Signing Out
+
+`AccountSession.unsentCount` is how many changes wait. Signing out sends them for
+at most 10 seconds and deletes the rest with everything else.

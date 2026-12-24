@@ -14,6 +14,13 @@ public final class AlbumModel {
         public let show: Show?
         /// The plays the server had taken when it answered.
         fileprivate let plays: Int
+        fileprivate let asked: Int
+    }
+
+    fileprivate struct Positions: Sendable {
+        /// Where the listener stopped, in seconds.
+        let bookmarks: [Track.ID: TimeInterval]
+        let asked: Int
     }
 
     /// Changes when the positions that were loaded before may be out of date.
@@ -31,16 +38,16 @@ public final class AlbumModel {
 
     public let id: Album.ID
     public let loader = Loader<Content>()
-    /// Where the listener stopped, in seconds.
-    private let positions = Loader<[Track.ID: TimeInterval]>()
+    private let positions = Loader<Positions>()
 
     public init(_ id: Album.ID) { self.id = id }
 
     public func load(from account: Account) async {
         await loader.update(to: account.version) { [id] () async throws(APIError) in
-            let plays = account.session.progress.plays
+            let (plays, asked) = (account.session.progress.plays, account.session.outbox.answers)
             let detail = try await account.send(.album(id))
-            return Content(detail: detail, show: detail.album.program ? Show(detail.tracks) : nil, plays: plays)
+            let show = detail.album.program ? Show(detail.tracks) : nil
+            return Content(detail: detail, show: show, plays: plays, asked: asked)
         }
     }
 
@@ -70,9 +77,24 @@ public final class AlbumModel {
         await positions.update(to: version) { () async throws(APIError) in try await account.positions(in: episodes) }
     }
 
-    /// nil until the server told.
-    public func progress(of episode: Track) -> EpisodeProgress? {
-        positions.value.map { EpisodeProgress(of: episode, bookmark: $0[episode.id]) }
+    /// nil until the server told, unless the listener heard something of it here since.
+    public func progress(of episode: Track, for account: Account) -> EpisodeProgress? {
+        let latest = latest(of: episode, for: account)
+        guard positions.value != nil || latest.isFromHere else { return nil }
+        return EpisodeProgress(of: latest.episode, bookmark: latest.bookmark)
+    }
+
+    /// What the server told, with what happened here since on top. It may not even know of that yet.
+    private func latest(
+        of episode: Track, for account: Account
+    ) -> (episode: Track, bookmark: TimeInterval?, isFromHere: Bool) {
+        let outbox = account.session.outbox
+        var episode = episode
+        if outbox.hasPlay(of: episode.id, since: loader.value?.asked ?? 0) { episode.playCount += 1 }
+        if let position = outbox.position(in: episode.id, since: positions.value?.asked ?? 0) {
+            return (episode, position, true)
+        }
+        return (episode, positions.value?.bookmarks[episode.id], false)
     }
 
     /// Where the show goes on is not known before the first answer. Without one, the player still finds the place
@@ -82,19 +104,24 @@ public final class AlbumModel {
     }
 
     /// Whether the listener has heard anything of the show.
-    public var isStarted: Bool { show?.episodes.contains { (progress(of: $0) ?? .new) != .new } == true }
+    public func isStarted(for account: Account) -> Bool {
+        show?.episodes.contains { (progress(of: $0, for: account) ?? .new) != .new } == true
+    }
 
     /// Plays the show in its order, from the first episode that is not finished.
     public func continueShow(with account: Account) {
         let episodes = show?.episodes.filter { !$0.missing } ?? []
-        let next = EpisodeProgress.indexToContinue(episodes, bookmarks: positions.value ?? [:])
+        let latest = episodes.map { self.latest(of: $0, for: account) }
+        let bookmarks = Dictionary(latest.map { ($0.episode.id, $0.bookmark) }) { first, _ in first }
+        let next = EpisodeProgress.indexToContinue(latest.map(\.episode), bookmarks: bookmarks.compactMapValues { $0 })
         account.play(episodes, from: next, shuffled: false)
     }
 }
 
 private extension Account {
     /// The ids are part of the URL, whose length proxies limit.
-    func positions(in episodes: [Track.ID]) async throws(APIError) -> [Track.ID: TimeInterval] {
+    func positions(in episodes: [Track.ID]) async throws(APIError) -> AlbumModel.Positions {
+        let asked = session.outbox.answers
         var positions: [Track.ID: TimeInterval] = [:]
         for start in stride(from: 0, to: episodes.count, by: 100) {
             let batch = Array(episodes[start..<min(start + 100, episodes.count)])
@@ -102,6 +129,6 @@ private extension Account {
                 positions[bookmark.trackId] = TimeInterval(bookmark.positionMs) / 1000
             }
         }
-        return positions
+        return AlbumModel.Positions(bookmarks: positions, asked: asked)
     }
 }

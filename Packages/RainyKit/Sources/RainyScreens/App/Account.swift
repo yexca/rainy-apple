@@ -37,6 +37,8 @@ public final class Account {
     init(_ session: AccountSession) {
         self.session = session
         searches = RecentSearches(in: session.directory)
+        stars.unsent = { [weak self] in self?.session.outbox.star(type: $0.type, id: $0.id) }
+        listen()
     }
 
     public var player: PlayerStore { session.player }
@@ -48,6 +50,18 @@ public final class Account {
     func change(to session: AccountSession) {
         self.session = session
         sessionCount += 1
+        listen()
+    }
+
+    /// The answers to what the listener starred, also last time.
+    private func listen() {
+        session.onStarAnswer = { [weak self] answer in
+            if let error = answer.refusal {
+                self?.say(.failed(error))
+            } else {
+                self?.stars.note(answer.isOn, for: Stars.Key(type: answer.type, id: answer.id))
+            }
+        }
     }
 
     /// Removes the account and everything this device keeps for it.
@@ -156,19 +170,9 @@ public final class Account {
 
     // MARK: Stars
 
+    /// Shows at once, also without a connection. When the server refuses it later, it is undone and a notice says so.
     public func setStarred<Item: Starrable>(_ item: Item, _ starred: Bool) async where Item.ID == EntityID<Item> {
-        do {
-            try await stars.set(item, starred) { [session] isOn async throws(APIError) in
-                try await session.send(.star([item.id], isOn))
-            }
-            if var track = item as? Track {
-                // The queue is kept on the device with its songs' details.
-                track.starredAt = stars.isStarred(track) ? track.starredAt ?? .now : nil
-                player.update([track])
-            }
-        } catch {
-            say(.failed(error))
-        }
+        await session.outbox.setStar(item.id, starred)
     }
 
     // MARK: Playlists

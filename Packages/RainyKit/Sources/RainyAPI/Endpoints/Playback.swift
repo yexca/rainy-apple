@@ -90,7 +90,12 @@ extension Artist: Annotatable { public static var annotationType: String { "arti
 extension Endpoint where Response == Void {
     /// At most 1,000 at a time.
     public static func star<Item: Annotatable>(_ items: [EntityID<Item>], _ starred: Bool) -> Self {
-        Self("star", method: .post, body: Star(type: Item.annotationType, ids: items, starred: starred))
+        star(type: Item.annotationType, items.map(\.rawValue), starred)
+    }
+
+    /// - Parameter type: An `annotationType`.
+    public static func star(type: String, _ ids: [String], _ starred: Bool) -> Self {
+        Self("star", method: .post, body: Star(type: type, ids: ids, starred: starred))
     }
 
     /// 1–5; 0 removes the rating.
@@ -99,9 +104,9 @@ extension Endpoint where Response == Void {
     }
 }
 
-private struct Star<Item>: Encodable {
+private struct Star: Encodable {
     let type: String
-    let ids: [EntityID<Item>]
+    let ids: [String]
     let starred: Bool
 }
 

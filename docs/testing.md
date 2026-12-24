@@ -48,8 +48,9 @@ These tests need no server and no network:
 - `Tests/LoopbackServer` is a small HTTP server on the loopback interface. It
   answers as the test tells it to, also slowly, partly, or not at all.
 - `Tests/KitSupport` has what the tests of `RainyKit` and `RainyScreens` share:
-  a small Rainy server with one account, an engine that makes no sound, and
-  credentials in memory.
+  a small Rainy server with one account, an engine that makes no sound,
+  credentials in memory, and a clock that only moves when the test says so
+  (`ManualTime`).
 - `RainyModelTests/Fixtures` holds answers recorded from Rainy v0.4.4 with a
   synthetic library.
 - A suite with `.ownDirectory` gives each test a directory (`TestDirectory`) and
