@@ -5167,6 +5167,22 @@
         }
       }
     },
+    "There’s no connection. Skipping to a song that can play." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已断开，将跳到可以播放的歌曲。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続がないため、再生できる曲にスキップします。"
+          }
+        }
+      }
+    },
     "This Playlist Is Empty" : {
       "localizations" : {
         "zh-Hans" : {

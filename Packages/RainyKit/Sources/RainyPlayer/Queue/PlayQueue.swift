@@ -15,8 +15,20 @@ struct PlayQueue {
     var upcoming: ArraySlice<QueueEntry> { entries.dropFirst((currentIndex ?? -1) + 1) }
 
     /// The entry after the current one. The current one follows itself when it is alone and `wraps`.
-    func next(wraps: Bool) -> QueueEntry? {
-        upcoming.first ?? (wraps ? entries.first : nil)
+    func next(wraps: Bool) -> QueueEntry? { indexOfNext(wraps: wraps).map { entries[$0] } }
+
+    /// The first entry after the current one that `fits`. With `wraps` the current one comes last.
+    func indexOfNext(wraps: Bool, where fits: (QueueEntry) -> Bool = { _ in true }) -> Int? {
+        guard let index = currentIndex else { return nil }
+        return entries[(index + 1)...].firstIndex(where: fits)
+            ?? (wraps ? entries[...index].firstIndex(where: fits) : nil)
+    }
+
+    /// The same in the other direction.
+    func indexOfPrevious(wraps: Bool, where fits: (QueueEntry) -> Bool = { _ in true }) -> Int? {
+        guard let index = currentIndex else { return nil }
+        return entries[..<index].lastIndex(where: fits)
+            ?? (wraps ? entries[index...].lastIndex(where: fits) : nil)
     }
 }
 
@@ -25,19 +37,19 @@ struct PlayQueue {
 extension PlayQueue {
     /// Returns false at the end.
     mutating func moveToNext(wraps: Bool) -> Bool {
-        guard let index = currentIndex else { return false }
-        guard index + 1 < entries.count || wraps else { return false }
-        currentIndex = (index + 1) % entries.count
+        guard let index = indexOfNext(wraps: wraps) else { return false }
+        currentIndex = index
         return true
     }
 
     /// Returns false at the start.
     mutating func moveToPrevious(wraps: Bool) -> Bool {
-        guard let index = currentIndex else { return false }
-        guard index > 0 || wraps else { return false }
-        currentIndex = (index > 0 ? index : entries.count) - 1
+        guard let index = indexOfPrevious(wraps: wraps) else { return false }
+        currentIndex = index
         return true
     }
+
+    mutating func moveTo(index: Int) { currentIndex = index }
 
     /// Returns false when the entry is not in the queue.
     mutating func moveTo(_ id: QueueEntry.ID) -> Bool {

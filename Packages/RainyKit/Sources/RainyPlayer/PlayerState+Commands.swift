@@ -36,6 +36,7 @@ extension PlayerState {
 
         case .signal(let ticket, let signal): receive(signal, for: ticket)
         case .system(let event): receive(event)
+        case .networkChanged(let isAvailable): networkChanged(isAvailable: isAvailable)
         case .connectionMayBeBack: askServer()
         case .enteredBackground: saveEverything()
         case .timePassed: break
@@ -86,12 +87,16 @@ extension PlayerState {
         guard !isPlaying, queue.current != nil else { return }
         isPlaying = true
         awaitsSongs = false
+        hasToldOfSkip = false
         notices.failure = nil
         notices.stop = nil
         sync.change(at: now.uptime)
         if case .loaded = stage {
             wait(for: .start)
             emit(.play)
+        } else if let entry = queue.current, !canPlayNow(entry) {
+            // The last answer may be from long ago. The listener wants this entry, so the server is asked first.
+            recover(from: .offline)
         } else {
             loadCurrent()
         }
@@ -137,14 +142,18 @@ extension PlayerState {
 
     private mutating func next() {
         guard queue.current != nil else { return }
-        if queue.moveToNext(wraps: settings.repeatMode == .all) { begin() } else { finishQueue(awaitingSongs: true) }
+        guard let index = indexAfterCurrent else { return finishQueue(awaitingSongs: true) }
+        move(to: index, insteadOf: queue.next(wraps: wraps))
+        begin()
     }
 
     private mutating func previous() {
         guard let current = queue.current else { return }
         // A live stream has no start to go back to.
         if !current.isLive, position > 3 { return seek(to: 0) }
-        if queue.moveToPrevious(wraps: settings.repeatMode == .all) { begin() } else { seek(to: 0) }
+        guard let index = indexBeforeCurrent else { return seek(to: 0) }
+        move(to: index, insteadOf: queue.indexOfPrevious(wraps: wraps).map { queue.entries[$0] })
+        begin()
     }
 
     private mutating func jump(to id: QueueEntry.ID) {
@@ -158,6 +167,7 @@ extension PlayerState {
     private mutating func startPlaying() {
         resumesAfterInterruption = false
         isPlaying = true
+        hasToldOfSkip = false
         notices.failure = nil
         notices.stop = nil
         begin()
@@ -346,6 +356,7 @@ extension PlayerState {
         }
         cancelSearch()
         leaveStage()
+        cancelQuestion()
         unloadEngine()
         emit(.cancel(.loudness))
         emit(.show(nil))

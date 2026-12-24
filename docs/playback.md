@@ -90,14 +90,20 @@ after the song it followed, but none before the current entry.
   Otherwise the original when the engine can play it and it fits the quality
   setting, else a transcode. A capped quality transcodes files that are
   lossless, of unknown bit rate, or above the cap. A file that cannot be played
-  at the original quality is transcoded at 320 kbit/s.
+  at the original quality is transcoded at 320 kbit/s. A download that turned
+  out to be broken counts as none.
+- While the player is [offline](#offline), only downloads and stations load.
+- An episode whose bookmark cannot be read starts where this device last knew
+  it to be, else at its start.
 - **Preload**: 20 seconds before the entry ends, what plays after it is
   buffered, so the engine moves on without a gap. With repeat-one that is the
   same entry again. Nothing is preloaded for or after a radio station, before a
   program episode, whose bookmark is read first, when the setting is off, or
   when playback stops at the end of the entry.
 - A preload is only useful while it is still what plays next. When the queue,
-  a mode, a timer, or a setting changes that, it is dropped and chosen again.
+  a mode, a timer, a setting, or the connection changes that, it is dropped and
+  chosen again. One from the server stays when its download is complete before
+  its turn, because a change that late could be heard.
 - A preload that fails is not repeated. The entry loads when its turn comes.
 - A new quality applies from the next load on, ReplayGain at once.
 - **Radio** plays the station's own stream at the live edge. Pausing unloads
@@ -113,25 +119,69 @@ is down.
 | --- | --- |
 | The session is over (401, or the server says so) | Stops and reports signed out; the position is kept |
 | The file is forbidden or gone | Asks the server. If it answers, skips |
-| An original cannot be decoded, or a download is gone | Loads a transcode where it was, and from then on until the app ends |
+| An original cannot be decoded | Loads a transcode where it was, and from then on until the app ends |
+| A download is gone or cannot be opened | Reports it once and does not use it again. Loads what the server has where it was, as if there had been no download |
+| A download stops for another reason or gives no data | Loads it again, once after a stop and 3 times without data within 10 seconds of one position. Then it counts as broken. The server is not asked |
 | A transcode or a station cannot be decoded, or an entry ends without any sound | Skips |
 | Every transcode slot is taken (503) | Waits 5 seconds and loads again, up to 3 times in a row. Then asks the server and, if it answers, skips |
 | No answer, or the stream broke off | Asks the server. If it answers, loads the entry again where it was, unless that was already done within 10 seconds of this position: then it skips. A station is skipped at once |
 | No data for 3 seconds during a stall, or for 15 seconds after loading, a seek, or playing again | Asks the server. If it answers, loads the entry again where it was, at most 3 times within 10 seconds of one position, then skips |
-| The server does not answer | Keeps the entry and its position and asks again after 1, 2, 4, 8, and then every 15 seconds, each up to half shorter at random. When it answers, loads the entry where it was with a clean record |
+| The server does not answer | Keeps the entry and its position, unless [another one can play](#offline), and asks again after 1, 2, 4, 8, and then every 15 seconds, each up to half shorter at random. When it answers, loads the entry where it was with a clean record |
 
 - Data that arrives restarts the 3 or 15 seconds: a slow connection is waited
   for, only a silent one is given up.
 - A station's own answers say nothing about the session or the server: a 401,
   403, 404, or 503 from it skips the station. As it has no position, its tries
   count within 10 seconds of listening.
-- When the network comes back or the app comes to the front, a waiting player
-  asks at once.
+- An entry whose download was completed while it played from the server goes on
+  from the file when the stream fails.
 - Skipping reports which song failed. The third failure in a row without any
   sound, and one without a next entry, pause playback on that entry instead.
 - Pausing cancels a recovery and forgets its tries. A failure while paused is
-  not acted on. In both cases playing again loads the entry where it was.
+  not acted on. In both cases playing again loads the entry where it was, while
+  offline after the server has answered.
 - Signals of an earlier load are ignored.
+
+### Offline
+
+The player is offline when the system has no network, and when the server does
+not answer a question within 8 seconds. Only an answer of the server ends it.
+The player asks when the network changes and when the app comes to the front,
+also while paused, and while offline whenever an entry begins to play. Playback
+does not wait for these answers, and a question from before a change of the
+network is asked again.
+
+An entry *can play* when its file is downloaded, or when the player is not
+offline. For a song inside a file, that is the file it is in. A station needs a
+network, but not the server: it plays on when the server goes and when it comes
+back.
+
+- *Next*, *previous*, the end of an entry, and the preload choose among the
+  entries that can play, in the order of the queue. The others stay queued. With
+  repeat-one, an entry that cannot play again gives way to the next one that
+  can. *Previous* starts the current entry over when none before it can play.
+- When none of the entries that follow can play, the one whose turn it is waits
+  as in the table above. It gives way as soon as one of them can, such as a
+  download that is added to the queue.
+- An entry the listener chose that cannot play gives way to the next one that
+  can, at once.
+- The current entry gives way with the first question that is not answered when
+  it was not heard yet, and 10 seconds after it broke off when it was. What is
+  buffered plays before that. An entry that is played again after a pause is
+  asked about first, because the last answer may be old.
+- The player tells which entry gave way or was passed over, once until there is
+  sound again. This is no failure and does not count as one.
+- While paused, nothing gives way and nothing is told.
+- Once the server answers, everything is as usual. The player does not go back
+  to what it passed over.
+- Infinite mode asks for no songs while offline.
+- A station that breaks off while the server does not answer is loaded again at
+  once, at most 3 times within 10 seconds of listening, and after that with each
+  question that is not answered. It gives way to a download, never to another
+  station. When the network comes back, it loads without waiting for the server.
+
+The web player has no downloads. It keeps the current entry and waits, also with
+a station.
 
 ## Interruptions
 

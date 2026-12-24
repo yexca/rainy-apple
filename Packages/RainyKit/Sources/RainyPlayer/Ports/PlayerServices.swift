@@ -8,6 +8,9 @@ public protocol PlayerServices: Sendable {
 
     /// The downloaded original of a track.
     func localFile(for track: Track.ID) -> URL?
+    /// A file that `localFile(for:)` gave cannot be played. The player does not use it again, so what takes its place
+    /// needs another name. Called once for each file.
+    func localFileIsBroken(_ file: URL, of track: Track.ID)
 
     func reportNowPlaying(_ track: Track.ID) async
     /// Hands over a finished play. `startedAt` is when it began.

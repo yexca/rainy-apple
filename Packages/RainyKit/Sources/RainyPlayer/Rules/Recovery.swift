@@ -1,6 +1,6 @@
 import Foundation
 
-/// The current entry stopped by itself, and the server is asked whether it is there.
+/// The current entry stopped by itself or cannot start, and the server is asked whether it is there.
 struct Recovery: Equatable {
     enum Cause: Equatable {
         /// No answer, or the stream broke off.
@@ -9,20 +9,22 @@ struct Recovery: Equatable {
         case silent
         /// The answer was that there is nothing to play. A proxy says the same for a server that is down.
         case refused
+        /// It was known before that the server does not answer.
+        case offline
 
         /// How often an entry is loaded again at one position while the server answers.
         var retries: Int {
             switch self {
             case .broken: 1
             case .silent: 3
-            case .refused: 0
+            case .refused, .offline: 0
             }
         }
     }
 
     let cause: Cause
-    /// The number of the question on its way.
-    var question: Int?
+    /// Uptime until which no other entry takes the place of this one.
+    let patience: TimeInterval
     /// How many questions in a row the server did not answer.
     var unanswered = 0
     /// Uptime of the next question.

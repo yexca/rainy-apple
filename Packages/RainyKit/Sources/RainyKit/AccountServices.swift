@@ -34,6 +34,7 @@ struct AccountServices: PlayerServices {
 
     /// The app keeps no downloads.
     func localFile(for track: Track.ID) -> URL? { nil }
+    func localFileIsBroken(_ file: URL, of track: Track.ID) {}
 
     // MARK: What the listener did
 

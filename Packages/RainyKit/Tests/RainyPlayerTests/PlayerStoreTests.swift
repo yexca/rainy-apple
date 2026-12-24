@@ -84,6 +84,36 @@ struct PlayerStoreTests {
         await until { store.phase == .reconnecting }
     }
 
+    @Test func aLostNetworkIsShownUntilTheServerAnswers() async {
+        services.answer {
+            $0.state = .unreachable
+            $0.files = ["b": URL(filePath: "/b.mp3")]
+        }
+        let store = store()
+        #expect(!store.isOffline)
+        store.networkChanged(isAvailable: false)
+        #expect(store.isOffline)
+        await until { services.answered == [.check] }
+        store.play([track("a"), track("b")])
+        #expect(engine.calls == [.setVolume(1), .load(.file(URL(filePath: "/b.mp3")), start: 0)])
+        #expect(store.notices.failure?.outcome == .needsConnection(store.queue[0]))
+
+        services.answer { $0.state = .reachable }
+        store.networkChanged(isAvailable: true)
+        #expect(store.isOffline)
+        await until { !store.isOffline }
+    }
+
+    @Test func aDownloadThatIsBrokenIsReported() {
+        let file = URL(filePath: "/a.mp3")
+        services.answer { $0.files = ["a": file] }
+        let store = store()
+        store.play([track("a")])
+        engine.signal(.failed(.undecodable, at: 0))
+        #expect(services.asked == [.brokenFile(file, "a")])
+        #expect(engine.calls.last == .load(.original("a"), start: 0))
+    }
+
     @Test func songsThatInfiniteModeFindsAreAdded() async {
         services.answer { $0.songs = [track("x"), track("y")] }
         let store = store { $0.isInfinite = true }

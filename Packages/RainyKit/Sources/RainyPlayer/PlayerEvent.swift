@@ -27,7 +27,9 @@ enum PlayerEvent {
     // What the engine, the system and the app report.
     case signal(LoadTicket, EngineSignal)
     case system(SystemAudioEvent)
-    /// The network is back, or the app came to the front.
+    /// The system has a network, another one than before, or none.
+    case networkChanged(isAvailable: Bool)
+    /// The app came to the front, or something else says that the server may answer again.
     case connectionMayBeBack
     case enteredBackground
     case timePassed
@@ -63,6 +65,7 @@ enum PlayerEffect: Equatable {
     case show(NowPlayingInfo?)
 
     case checkServer(question: Int)
+    case reportBrokenFile(URL, of: Track.ID)
     case readBookmark(Track.ID)
     case findSongs(SongSearch.Request)
     case measureLoudness(Track.ID)

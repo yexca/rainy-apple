@@ -40,11 +40,26 @@ struct PlayerState {
     var volume: Float?
     var fade: Fade?
 
+    // MARK: The connection
+
+    /// What the system says. A station needs no more than this.
+    var hasNetwork = true
+    /// The server did not answer the last question, or there was no network since then.
+    var isServerAway = false
+    /// The number of the question on its way.
+    var question: Int?
+    var questions = 0
+    /// Downloads that turned out to be no good.
+    var brokenFiles: Set<URL> = []
+    /// Where episodes were left, for when the server cannot tell.
+    var episodePositions: [Track.ID: TimeInterval] = [:]
+    /// The listener knows that entries are passed over, and there was no sound since.
+    var hasToldOfSkip = false
+
     // MARK: Everything else that outlives an entry
 
     /// Skips since the last sound.
     var failuresInARow = 0
-    var questions = 0
     var resumesAfterInterruption = false
     /// Uptime of a pause nobody asked for. The reason may arrive right after it.
     var unexplainedPauseAt: TimeInterval?
@@ -122,6 +137,8 @@ extension PlayerState {
         var hasSound = false
         /// Set while there should be sound but is none.
         var wait: Wait?
+        /// Set when a station is tried again although the server is away: what it was waiting for until then.
+        var outage: Recovery?
     }
 
     struct Wait: Equatable {
@@ -158,7 +175,9 @@ extension PlayerState {
         guard queue.current != nil else { return .empty }
         guard isPlaying else { return .paused }
         if clock.isRunning { return .playing }
-        if case .recovering(let recovery) = stage, recovery.unanswered > 0 { return .reconnecting }
+        if case .recovering(let recovery) = stage, recovery.unanswered > 0 || recovery.cause == .offline {
+            return .reconnecting
+        }
         return .loading
     }
 }
@@ -238,6 +257,7 @@ extension PlayerState {
         guard !isClosed else { return nil }
         let deadlines = [
             stageDeadline,
+            replacementDeadline,
             report.isSubmitted ? nil : reportedTrack.flatMap {
                 uptime(whenHeard: report.heardBefore + PlayReport.threshold(for: $0))
             },
@@ -262,6 +282,7 @@ extension PlayerState {
     }
 
     private mutating func runStage() {
+        replaceCurrentWhenDue()
         guard let deadline = stageDeadline, deadline.isDue(at: now.uptime) else { return }
         switch stage {
         case .idle: break
@@ -283,7 +304,7 @@ extension PlayerState {
 
     private mutating func findSongs() {
         // Suggestions would change a restored queue, which then replaced the server's.
-        guard settings.isInfinite, settings.repeatMode == .off, !isUntouched,
+        guard settings.isInfinite, settings.repeatMode == .off, !isUntouched, !isServerAway,
               let request = search.next(for: queue) else { return }
         emit(.findSongs(request))
     }
@@ -429,7 +450,10 @@ extension PlayerState {
 
     mutating func saveBookmark() {
         guard var bookmark else { return }
-        if let position = bookmark.save(position, heard: heard) { emit(.saveBookmark(position, for: bookmark.track)) }
+        if let position = bookmark.save(position, heard: heard) {
+            episodePositions[bookmark.track] = position
+            emit(.saveBookmark(position, for: bookmark.track))
+        }
         self.bookmark = bookmark
     }
 }

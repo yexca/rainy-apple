@@ -68,6 +68,8 @@ struct NoticeMessage: Identifiable {
         let entry: QueueEntry, detail: LocalizedStringResource
         switch failure.outcome {
         case .skipped(let skipped): (entry, detail) = (skipped, "Skipping to the next song.")
+        case .needsConnection(let skipped):
+            (entry, detail) = (skipped, "There’s no connection. Skipping to a song that can play.")
         case .paused(let paused): (entry, detail) = (paused, "Playback stopped.")
         case .signedOut: return nil
         }

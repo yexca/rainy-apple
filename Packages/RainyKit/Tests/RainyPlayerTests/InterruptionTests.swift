@@ -65,7 +65,8 @@ struct InterruptionTests {
         player.answer(.unreachable)
         #expect(player.send(.system(.interruptionBegan)).questions == [])
         #expect(player.wait(60).questions == [])
-        #expect(player.send(.system(.interruptionEnded(shouldResume: true))).loads.first?.start == 30)
+        #expect(player.send(.system(.interruptionEnded(shouldResume: true))).questions.count == 1)
+        #expect(player.answer(.reachable).loads.first?.start == 30)
     }
 
     @Test func playbackStaysPausedWhenTheOutputGoesAway() {

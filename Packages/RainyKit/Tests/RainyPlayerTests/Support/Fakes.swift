@@ -85,6 +85,7 @@ final class FakeServices: PlayerServices {
     enum Call: Equatable {
         case check, nowPlaying(Track.ID), play(Track.ID), readBookmark(Track.ID), bookmark(TimeInterval?, Track.ID)
         case readQueue, saveQueue([Track.ID]), segments(Track.ID), songs([Track.ID]), loudness(Track.ID)
+        case brokenFile(URL, Track.ID)
     }
 
     struct Answers {
@@ -93,6 +94,7 @@ final class FakeServices: PlayerServices {
         var queue: ServerQueue?
         var segments: [Track.ID: [TrackSegment]] = [:]
         var songs: [Track]?
+        var files: [Track.ID: URL] = [:]
         /// Whether what is saved arrives.
         var takesWrites = true
         /// What a request waits for before it is answered.
@@ -116,7 +118,10 @@ final class FakeServices: PlayerServices {
         return answers.withLock { $0 }
     }
 
-    func localFile(for track: Track.ID) -> URL? { nil }
+    func localFile(for track: Track.ID) -> URL? { answers.withLock { $0.files[track] } }
+    func localFileIsBroken(_ file: URL, of track: Track.ID) {
+        log.withLock { $0.asked.append(.brokenFile(file, track)) }
+    }
     func checkServer() async -> ServerState { await receive(.check).state }
     func reportNowPlaying(_ track: Track.ID) async { _ = await receive(.nowPlaying(track)) }
     func submitPlay(of track: Track.ID, startedAt: Date) async { _ = await receive(.play(track)) }

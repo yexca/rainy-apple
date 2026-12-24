@@ -89,7 +89,8 @@ struct RecoveryTests {
     func aDownloadThatIsNoGoodIsReplacedByTheServersFile(failure: EngineFailure) {
         let player = Player(localFile: { _ in URL(filePath: "/a.mp3") })
         player.start(songs("a", "b"))
-        #expect(player.signal(.failed(failure, at: 10)).loads.first?.source.isTranscode == true)
+        #expect(player.signal(.failed(failure, at: 10)).loads.map(\.source) == [.original("a")])
+        #expect(player.signal(.failed(.undecodable, at: 10)).loads.first?.source.isTranscode == true)
         #expect(player.current == "a")
     }
 
@@ -249,7 +250,8 @@ struct RecoveryTests {
 
     @Test func aHintThatTheConnectionIsBackAsksAtOnceButNeverTwice() {
         let player = playing()
-        #expect(player.send(.connectionMayBeBack) == [], "Nothing waits")
+        #expect(player.send(.connectionMayBeBack).questions.count == 1)
+        #expect(player.answer(.reachable) == [], "Nothing waits")
         player.signal(.failed(.unreachable, at: 73))
         #expect(player.send(.connectionMayBeBack).questions == [])
         for _ in 1...5 { player.answer(.unreachable) }
@@ -267,10 +269,12 @@ struct RecoveryTests {
         #expect(player.current == "b")
     }
 
+    /// The server's silence says little about the station, so the station is asked as well.
     @Test func aStationIsWaitedForWhileTheServerIsAway() {
         let player = playing([station()] + songs("b"), for: 500)
         player.signal(.failed(.unreachable, at: 500))
-        player.answer(.unreachable)
+        #expect(player.answer(.unreachable).loads.count == 1)
+        player.signal(.failed(.unreachable, at: 0))
         player.wait(1)
         #expect(player.answer(.reachable).loads.count == 1)
         #expect(player.current == "station")
@@ -388,7 +392,9 @@ struct RecoveryTests {
         #expect(player.send(.serverState(.reachable, question: question)) == [])
         #expect((player.current, player.position, player.phase) == state)
         #expect(player.current == [.next: "b", .clear: nil][command, default: "a"])
-        #expect(player.wait(600).questions == (command == .next ? player.effects.questions.suffix(1) : []))
+        // The next entry stays silent. While the server is away it is not even loaded, and its question went out.
+        let isAsking = command == .next && !isReconnecting
+        #expect(player.wait(600).questions == (isAsking ? player.effects.questions.suffix(1) : []))
     }
 
     @Test func playingAgainAfterAPauseLoadsWhereItWas() {
@@ -397,7 +403,8 @@ struct RecoveryTests {
         player.answer(.unreachable)
         player.send(.pause)
         #expect(player.phase == .paused)
-        let load = player.send(.play).loads.first
+        #expect(player.send(.play).questions.count == 1)
+        let load = player.answer(.reachable).loads.first
         #expect(load?.start == 73)
         #expect(load?.source == .original("a"))
     }

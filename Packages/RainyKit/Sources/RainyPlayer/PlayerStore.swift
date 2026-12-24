@@ -20,6 +20,10 @@ public final class PlayerStore {
     /// Where the current entry is. It does not change while playback goes on: ask it for the position when drawing.
     public private(set) var clock = PlaybackClock()
 
+    /// The server does not answer, or there is no network. Songs play only when they are on this device, and it lasts
+    /// until the server answers.
+    public private(set) var isOffline = false
+
     public private(set) var isShuffled = false
     public private(set) var repeatMode: RepeatMode
     public private(set) var isInfinite: Bool
@@ -177,7 +181,10 @@ extension PlayerStore {
         send(.serverQueue(try? await Self.serverQueue(from: services)))
     }
 
-    /// The network is back, or the app came to the front.
+    /// The system has a network now, another one than before, or none. Call it for the first network, too.
+    public func networkChanged(isAvailable: Bool) { send(.networkChanged(isAvailable: isAvailable)) }
+
+    /// The app came to the front, or something else says that the server may answer again.
     public func checkConnection() { send(.connectionMayBeBack) }
 
     /// The app goes to the background. Returns when everything is saved.
@@ -255,6 +262,7 @@ extension PlayerStore {
         isPlaying = state.isPlaying
         phase = state.phase
         clock = state.clock
+        isOffline = state.isServerAway
         isShuffled = state.queue.isShuffled
         repeatMode = state.settings.repeatMode
         isInfinite = state.settings.isInfinite
@@ -304,6 +312,7 @@ extension PlayerStore {
 
         case .checkServer(let question):
             look(up: .server) { [services] in .serverState(await services.checkServer(), question: question) }
+        case .reportBrokenFile(let file, let track): services.localFileIsBroken(file, of: track)
         case .readBookmark(let track): readBookmark(of: track)
         case .findSongs(let request):
             look(up: .songs) { [services] in

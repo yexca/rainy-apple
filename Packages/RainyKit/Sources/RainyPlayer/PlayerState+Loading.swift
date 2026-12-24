@@ -30,8 +30,16 @@ extension PlayerState {
         if queue.current?.isLive != false, stopTimer.sleep == .endOfEntry { stopTimer.sleep = nil }
     }
 
-    /// Loads the current entry where it is, an episode after its bookmark was read.
+    /// Loads the current entry where it is, an episode after its bookmark was read. What has to wait for the connection
+    /// gives way to another entry, at once if it was not heard yet.
     mutating func loadCurrent() {
+        guard let entry = queue.current else { return }
+        leaveStage()
+        guard canPlayNow(entry) else {
+            if report.startedAt != nil || !replaceCurrent() { recover(from: .offline) }
+            return
+        }
+        if isServerAway { askServer() }
         guard let bookmark, bookmark.needsReading else { return loadWithoutBookmark() }
         unloadEngine()
         stage = .readingBookmark(until: now.uptime + 4)
@@ -40,7 +48,12 @@ extension PlayerState {
 
     mutating func loadWithoutBookmark() {
         guard let entry = queue.current else { return }
+        // The connection was lost while the bookmark was read.
+        guard canPlayNow(entry) else { return loadCurrent() }
         leaveStage()
+        if let bookmark, bookmark.needsReading, clock.anchor == 0, let known = episodePositions[bookmark.track] {
+            clock.anchor = known
+        }
         clock.anchor = entry.isLive ? 0 : entry.playable(clock.anchor)
         guard let request = request(for: entry, at: clock.anchor) else { return skip() }
         stage = .loaded(Load(request, wait: Wait(for: .start, from: now.uptime)))
@@ -56,7 +69,11 @@ extension PlayerState {
 
     mutating func bookmarkArrived(_ answer: Result<TimeInterval?, ServiceError>, of track: Track.ID) {
         guard bookmarkIsRead(track) else { return }
-        if case .success(let position) = answer, let start = bookmark?.read(position) { clock.anchor = start }
+        if case .success(let position) = answer {
+            let start = bookmark?.read(position)
+            episodePositions[track] = start
+            if let start { clock.anchor = start }
+        }
         stage = .idle
         loadWithoutBookmark()
     }
@@ -65,7 +82,7 @@ extension PlayerState {
     mutating func leaveStage() {
         switch stage {
         case .readingBookmark: emit(.cancel(.bookmark))
-        case .recovering(let recovery) where recovery.question != nil: emit(.cancel(.server))
+        case .recovering: cancelQuestion()
         default: break
         }
         stage = .idle
@@ -98,13 +115,13 @@ extension PlayerState {
         )
     }
 
-    private func source(for entry: QueueEntry, at position: TimeInterval) -> PlaybackSource? {
+    private func source(for entry: QueueEntry, at position: TimeInterval, fromServer: Bool = false) -> PlaybackSource? {
         if case .station(let station) = entry.content { return URL(string: station.streamUrl).map { .radio($0) } }
         guard let track = entry.track else { return nil }
         let plan = StreamPlan(
             quality: settings.quality,
             format: settings.transcodeFormat,
-            localFile: localFile(track.id),
+            localFile: fromServer ? nil : file(of: track),
             isPlayable: !undecodable.contains(track.id) && canPlay(track)
         )
         return plan.source(for: track, from: entry.fileTime(position))
@@ -122,8 +139,8 @@ extension PlayerState.Load {
 extension PlayerState {
     /// What plays when the current entry ends by itself.
     var following: QueueEntry? {
-        guard let current = queue.current, stopTimer.sleep != .endOfEntry else { return nil }
-        return settings.repeatMode == .one ? current : queue.next(wraps: settings.repeatMode == .all)
+        guard stopTimer.sleep != .endOfEntry else { return nil }
+        return indexAfterEnd.map { queue.entries[$0] }
     }
 
     /// Nothing can be buffered for a live stream, and an episode starts at its bookmark, which is read first.
@@ -135,7 +152,8 @@ extension PlayerState {
 
     /// Where in the current entry the next one is preloaded; nil when it is or cannot be.
     var preloadPosition: TimeInterval? {
-        guard preload == nil, let next = preloadable, next.id != failedPreload, let end = clock.end else { return nil }
+        guard preload == nil, let end = clock.end, let next = preloadable, next.id != failedPreload, canPlayNow(next)
+        else { return nil }
         return end - 20
     }
 
@@ -153,7 +171,8 @@ extension PlayerState {
 
     private func isStillNext(_ ready: Preload) -> Bool {
         guard let next = preloadable, next.id == ready.entry else { return false }
-        return source(for: next, at: 0) == ready.load.source
+        // A download that is complete by now is no reason to start over right before the entry plays.
+        return source(for: next, at: 0, fromServer: !ready.load.source.isFile) == ready.load.source
     }
 }
 
@@ -163,10 +182,15 @@ extension PlayerState {
     mutating func receive(_ signal: EngineSignal, for ticket: LoadTicket) {
         if case .loaded(let load) = stage, load.ticket == ticket {
             receive(signal, for: load)
-        } else if ticket == preload?.load.ticket {
+        } else if let ready = preload, ready.load.ticket == ticket {
             guard case .failed(let failure, _) = signal else { return }
-            if failure == .undecodable, let ready = preload { fallBack(from: ready.load.source, of: following) }
-            failedPreload = preload?.entry
+            let entry = queue.entries.first { $0.id == ready.entry }
+            if case .file(let file) = ready.load.source {
+                if failure != .unreachable { giveUp(file, of: entry) }
+            } else if failure == .undecodable {
+                fallBack(from: ready.load.source, of: entry)
+            }
+            failedPreload = ready.entry
             preload = nil
         } else if case .playing = signal, droppedPreloads.contains(ticket), case .loaded = stage, isPlaying {
             // The engine had moved on to this one before it was told to forget it.
@@ -212,10 +236,12 @@ extension PlayerState {
         guard isPlaying, case .loaded(var load) = stage else { return emit(.pause) }
         load.wait = nil
         load.hasSound = true
+        load.outage = nil
         stage = .loaded(load)
         startClock(at: position)
         droppedPreloads = []
         failuresInARow = 0
+        hasToldOfSkip = false
         busyTries = 0
         bookmark?.play()
         if report.startedAt == nil {
@@ -231,7 +257,10 @@ extension PlayerState {
         guard load.hasSound else { return failed(.undecodable, load) }
 
         stopClock(at: queue.current?.duration)
-        if let removal = bookmark?.finish(), let track = bookmark?.track { emit(.saveBookmark(removal, for: track)) }
+        if let removal = bookmark?.finish(), let track = bookmark?.track {
+            episodePositions[track] = removal
+            emit(.saveBookmark(removal, for: track))
+        }
         bookmark = nil
         let stops = stopTimer.sleep == .endOfEntry
         if stops {
@@ -240,18 +269,19 @@ extension PlayerState {
         }
         // Set aside before the queue moves, because it is what plays now.
         let ready = preload
-        if settings.repeatMode != .one, !queue.moveToNext(wraps: settings.repeatMode == .all) {
-            finishQueue(awaitingSongs: !stops)
-            return
-        }
+        guard let index = indexAfterEnd else { return finishQueue(awaitingSongs: !stops) }
         if stops { isPlaying = false }
+        let repeats = settings.repeatMode == .one
+        let isRepetition = repeats && index == queue.currentIndex
+        move(to: index, insteadOf: repeats ? queue.current : queue.next(wraps: wraps))
         if isPlaying, let ready, ready.entry == queue.current?.id {
             startOver()
             stage = .loaded(ready.load)
             wait(for: .start)
             preload = nil
+            if isServerAway { askServer() }
         } else {
-            begin(isRepetition: settings.repeatMode == .one)
+            begin(isRepetition: isRepetition)
         }
     }
 

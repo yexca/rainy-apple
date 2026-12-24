@@ -4,10 +4,11 @@ import Testing
 @testable import RainyPlayer
 
 /// Thousands of random events against an engine and a server that behave as their interfaces say, also with signals
-/// that arrive late. After each of them the rules that always hold are checked.
+/// that arrive late. The network and the server come and go, and so do downloads. After each event the rules that
+/// always hold are checked.
 @MainActor
 struct RandomPlaybackTests {
-    @Test(arguments: UInt64(1)...40)
+    @Test(arguments: UInt64(1)...100)
     func theRulesHoldWhateverHappens(seed: UInt64) {
         let simulation = Simulation(seed: seed)
         for step in 1...3000 {
@@ -37,6 +38,31 @@ private final class Simulation {
     private var play: (track: Track.ID, heard: TimeInterval, isSubmitted: Bool)?
     private var lastTicket = 0
     private var names = 0
+
+    /// Whether the system has a network, and whether the server runs.
+    private var hasNetwork = true
+    private var isServerUp = true
+    /// On the same Mac it answers also without a network.
+    private let isServerNear: Bool
+    private let files: Files
+    private let hasDownloads: Bool
+    private var reportedFiles: Set<URL> = []
+    /// Uptimes of what the player started since the last sound and the last command.
+    private var starts: [TimeInterval] = []
+    /// Nothing goes wrong any more.
+    private var isInOrder = false
+    /// What played last since then.
+    private var orderly: QueueEntry.ID?
+
+    private var isServerThere: Bool { isServerUp && (hasNetwork || isServerNear) }
+
+    /// What is downloaded. The player asks for it whenever it wants to.
+    @MainActor
+    private final class Files {
+        var urls: [Track.ID: URL] = [:]
+        /// Those that cannot be played.
+        var broken: Set<URL> = []
+    }
 
     private var history: [(uptime: TimeInterval, event: PlayerEvent, effects: [PlayerEffect])] = []
     private(set) var problem: String?
@@ -96,9 +122,12 @@ private final class Simulation {
         settings.stopsWhenAway = seed.isMultiple(of: 3)
         settings.isInfinite = seed.isMultiple(of: 2)
         settings.replayGain = seed.isMultiple(of: 5) ? .off : .track
+        isServerNear = seed.isMultiple(of: 7)
+        let files = Files()
+        self.files = files
+        hasDownloads = !seed.isMultiple(of: 4)
         state = PlayerState(
-            settings: settings, canPlay: { $0.suffix != "ape" },
-            localFile: { $0.rawValue.hasSuffix("3") ? URL(filePath: "/\($0.rawValue)") : nil }, seed: seed
+            settings: settings, canPlay: { $0.suffix != "ape" }, localFile: { files.urls[$0] }, seed: seed
         )
         send(.deviceQueue(nil))
         send(.serverQueue(nil))
@@ -111,7 +140,9 @@ private final class Simulation {
         case 0..<35: wait(pick([0.01, 0.3, 1, 4, 12, 25, 60]))
         case 35..<65: engineActs()
         case 65..<78: serverAnswers()
-        case 78..<97: send(command())
+        case 78..<94: act(command())
+        case 94..<96: changeConnection()
+        case 96..<98: if hasDownloads { changeFiles() }
         default: send(systemEvent())
         }
         // Signals arrive in their order, but not always at once.
@@ -120,6 +151,10 @@ private final class Simulation {
 
     /// With everything in order, playback reaches the end of the queue.
     func playsToTheEnd() -> Bool {
+        isInOrder = true
+        isServerUp = true
+        hasNetwork = true
+        send(.networkChanged(isAvailable: true))
         send(.change(PlayerSettings()))
         send(.setSleep(nil))
         send(.system(.interruptionEnded(shouldResume: false)))
@@ -128,6 +163,7 @@ private final class Simulation {
             deliverSignals()
             if !state.isPlaying { return true }
             serverAnswers(well: true)
+            expectNextInOrder()
             if engine.plays, !engine.hasSound, engine.load != nil {
                 engine.hasSound = true
                 engine.report(.playing(at: engine.position))
@@ -167,20 +203,38 @@ private final class Simulation {
         engine.load = nil
         guard let next = engine.preload else { return }
         engine.follow(with: next)
-        if pick(0..<8) == 0 { fail() } else { startSound() }
+        if !isInOrder, pick(0..<8) == 0 { fail() } else { startSound() }
+    }
+
+    /// Whether data comes from there.
+    private func delivers(_ source: PlaybackSource) -> Bool {
+        switch source {
+        case .file(let file): !files.broken.contains(file)
+        case .radio: hasNetwork
+        case .original, .transcode: isServerThere
+        }
     }
 
     private func startSound() {
-        guard engine.load != nil, engine.plays, !engine.hasSound else { return }
+        guard let load = engine.load, engine.plays, !engine.hasSound else { return }
+        guard delivers(load.source) else {
+            // A connection that is gone can also be silent.
+            if load.source.isFile || pick(0..<2) == 0 { fail() }
+            return
+        }
         engine.hasSound = true
+        starts = []
         engine.report(.playing(at: engine.position))
     }
 
     private func fail() {
-        engine.report(.failed(
-            pick([.unreachable, .unreachable, .unreachable, .missing, .busy, .undecodable, .forbidden, .unauthorized]),
-            at: engine.position
-        ))
+        guard let source = engine.load?.source else { return }
+        let failures: [EngineFailure] = switch source {
+        case .file: [.undecodable, .undecodable, .missing, .unreachable]
+        case _ where !delivers(source): [.unreachable]
+        default: [.unreachable, .unreachable, .unreachable, .missing, .busy, .undecodable, .forbidden, .unauthorized]
+        }
+        engine.report(.failed(pick(failures), at: engine.position))
         engine.load = nil
         engine.hasSound = false
     }
@@ -221,10 +275,11 @@ private final class Simulation {
         }
         guard let lookup = waiting.keys.sorted(by: { "\($0)" < "\($1)" }).randomElement(using: &random),
               let request = waiting.removeValue(forKey: lookup) else { return }
-        let isWell = well || pick(0..<4) > 0
+        let isWell = isServerThere && (well || pick(0..<4) > 0)
         switch request {
         case .checkServer(let question):
-            send(.serverState(isWell ? .reachable : pick([.unreachable, .unreachable, .signedOut]), question: question))
+            let trouble: [ServerState] = isServerThere ? [.unreachable, .unreachable, .signedOut] : [.unreachable]
+            send(.serverState(isWell ? .reachable : pick(trouble), question: question))
         case .readBookmark(let track):
             send(.bookmark(isWell ? .success(pick([nil, 3, 100, 890])) : .failure(.failed), of: track))
         case .findSongs(let request):
@@ -236,6 +291,29 @@ private final class Simulation {
     }
 
     // MARK: The listener and the system
+
+    private func act(_ command: PlayerEvent) {
+        starts = []
+        send(command)
+    }
+
+    private func changeConnection() {
+        if pick(0..<2) == 0 { return isServerUp.toggle() }
+        hasNetwork = pick([true, false])
+        send(.networkChanged(isAvailable: hasNetwork))
+    }
+
+    /// Downloads come, go, and break. The player hears nothing of it.
+    private func changeFiles() {
+        guard let track = state.queue.entries.randomElement(using: &random)?.track?.id else { return }
+        switch pick(0..<4) {
+        case 0: files.urls[track] = nil
+        case 1: if let file = files.urls[track] { files.broken.insert(file) }
+        default:
+            names += 1
+            files.urls[track] = URL(filePath: "/\(names)")
+        }
+    }
 
     private func command() -> PlayerEvent {
         let ids = state.queue.entries.map(\.id)
@@ -304,6 +382,7 @@ private final class Simulation {
             $0.suffix = names.isMultiple(of: 7) ? "ape" : "mp3"
             $0.program = names.isMultiple(of: 5)
             if $0.program { $0.duration = 900 }
+            if hasDownloads, pick(0..<3) == 0 { files.urls[$0.id] = URL(filePath: "/\(names)") }
         }
     }
 
@@ -339,10 +418,13 @@ private final class Simulation {
         case .load(let request):
             expect(request.ticket.number > lastTicket, "A ticket is used once")
             lastTicket = request.ticket.number
+            expectReachable(request.source)
+            noteStart()
             engine.start(request)
         case .preload(let request):
             expect(request.ticket.number > lastTicket, "A ticket is used once")
             lastTicket = request.ticket.number
+            expectReachable(request.source)
             expect(engine.preload == nil || !engine.signals.isEmpty, "One preload at a time")
             engine.follow(with: request)
         case .cancelPreload: engine.preload = nil
@@ -363,7 +445,11 @@ private final class Simulation {
             engine.position = position
             engine.hasSound = false
             engine.forgetSound()
-        case .checkServer: ask(.server, effect)
+        case .checkServer:
+            noteStart()
+            ask(.server, effect)
+        case .reportBrokenFile(let file, _):
+            expect(reportedFiles.insert(file).inserted, "A file is reported once")
         case .readBookmark: ask(.bookmark, effect)
         case .findSongs: ask(.songs, effect)
         case .measureLoudness: ask(.loudness, effect)
@@ -386,6 +472,38 @@ private final class Simulation {
     private func ask(_ lookup: PlayerEffect.Lookup, _ effect: PlayerEffect) {
         expect(waiting[lookup] == nil, "One question at a time: \(lookup)")
         waiting[lookup] = effect
+    }
+
+    /// What is known to be away is not loaded.
+    private func expectReachable(_ source: PlaybackSource) {
+        switch source {
+        case .file(let file): expect(!reportedFiles.contains(file), "A broken file is not used again")
+        case .radio: expect(state.hasNetwork, "No station is loaded without a network")
+        case .original, .transcode: expect(!state.isServerAway, "Nothing is loaded from a server that is away")
+        }
+    }
+
+    /// Whatever goes wrong, the player does not go round in circles.
+    private func noteStart() {
+        starts.append(now.uptime)
+        expect(starts.suffix(50).count { now.uptime - $0 < 1 } < 50, "Nothing repeats as fast as it can")
+    }
+
+    /// Whether an entry plays although the server is away.
+    private func playsAlone(_ entry: QueueEntry) -> Bool {
+        guard let track = entry.track else { return state.hasNetwork }
+        return track.suffix != "ape" && !state.undecodable.contains(track.id)
+            && files.urls[track.id].map { !reportedFiles.contains($0) } ?? false
+    }
+
+    /// The server answers again: no entry is passed over any more.
+    private func expectNextInOrder() {
+        guard !state.isServerAway, state.isPlaying, let current = state.queue.current?.id else { return orderly = nil }
+        let ids = state.queue.entries.map(\.id)
+        if let orderly, orderly != current, let before = ids.firstIndex(of: orderly) {
+            expect(ids.dropFirst(before + 1).first == current, "Playback goes on in order")
+        }
+        orderly = current
     }
 
     private func check(_ effects: [PlayerEffect]) {
@@ -414,14 +532,25 @@ private final class Simulation {
             )
         } else {
             expect(!state.clock.isRunning, "The clock stands still while paused")
-            expect(waiting[.server] == nil && waiting[.bookmark] == nil, "Nothing is waited for while paused")
+            expect(waiting[.bookmark] == nil, "Nothing is waited for while paused")
             for effect in effects {
                 switch effect {
-                case .load, .preload, .play, .checkServer, .readBookmark, .measureLoudness:
+                case .load, .preload, .play, .readBookmark, .measureLoudness:
                     expect(false, "Nothing starts while paused: \(effect)")
                 default: break
                 }
             }
+        }
+
+        if case .recovering(let recovery) = state.stage, recovery.unanswered > 0, state.report.startedAt == nil,
+           let index = queue.currentIndex, let current = queue.current {
+            let others = queue.entries[(index + 1)...]
+                + (state.settings.repeatMode == .all ? queue.entries[...index] : [])
+            let isStation = current.isLive && state.hasNetwork
+            expect(
+                !others.contains { playsAlone($0) && !(isStation && $0.isLive) },
+                "Nobody waits while something else can play"
+            )
         }
 
         if case .loaded(let load) = state.stage {

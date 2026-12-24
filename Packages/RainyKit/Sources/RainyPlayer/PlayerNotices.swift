@@ -19,6 +19,9 @@ public struct PlaybackFailure: Identifiable, Equatable, Sendable {
         case skipped(QueueEntry)
         /// The entry could not be played, and playback paused: there is no next one, or several failed in a row.
         case paused(QueueEntry)
+        /// There is no connection and the entry is not on this device, so another one plays. Entries that were passed
+        /// over with it are not told apart.
+        case needsConnection(QueueEntry)
         /// The session is over. Playback paused.
         case signedOut
     }

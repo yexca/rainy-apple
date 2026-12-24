@@ -144,7 +144,8 @@ struct ReportingTests {
 
         // Paused, and played again once the server is back.
         player.send(.pause)
-        #expect(player.send(.play).contains(.readBookmark("e")))
+        player.send(.play)
+        #expect(player.answer(.reachable).contains(.readBookmark("e")))
         #expect(player.send(.bookmark(.success(1200), of: "e")).loads.first?.start == 1200)
         #expect(player.effects.savedBookmarks == [])
     }
