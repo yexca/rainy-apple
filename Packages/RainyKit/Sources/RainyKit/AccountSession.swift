@@ -5,6 +5,7 @@ import RainyAPI
 import RainyAudio
 import RainyModel
 import RainyPlayer
+import RainyStore
 
 /// One signed-in account: the way to its server, its player, and what keeps both up to date.
 ///
@@ -38,6 +39,8 @@ public final class AccountSession {
     /// Lets `patience` pass; tests have their own time.
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
 
+    /// It has the directory to itself, so the next session of the account waits for `close()`.
+    @ObservationIgnored private let store: Task<AccountStore, Never>
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
     @ObservationIgnored private var followingEvents: Task<Void, Never>?
@@ -49,13 +52,13 @@ public final class AccountSession {
     /// - Parameters:
     ///   - credentials: Where the credential is stored. Signing out removes it there.
     ///   - settings: What the listener chose last time.
-    ///   - storage: Keeps the queue, in a directory for each account.
+    ///   - storage: Keeps the queue and the database, in a directory for each account.
     ///   - caches: Keeps covers, likewise.
     public convenience init(
         _ credential: Credential,
         in credentials: any CredentialStore,
         settings: PlayerSettings = PlayerSettings(),
-        storage: URL = .applicationSupportDirectory.appending(path: "Rainy"),
+        storage: URL = AccountSession.storage,
         caches: URL = .cachesDirectory.appending(path: "Rainy")
     ) {
         let name = credential.id.uuidString
@@ -70,12 +73,21 @@ public final class AccountSession {
         )
     }
 
+    /// Where the app keeps the directories of its accounts.
+    public nonisolated static var storage: URL { .applicationSupportDirectory.appending(path: "Rainy") }
+
+    /// Removes what is left of an account that signed out just before the app ended. Call it when the app starts.
+    public nonisolated static func finishRemovals(in storage: URL = storage) async {
+        await AccountStore.finishRemovals(in: storage)
+    }
+
     init(
         _ client: APIClient,
         in credentials: any CredentialStore,
         settings: PlayerSettings = PlayerSettings(),
         directory: URL,
         archive: (any QueueArchive)? = nil,
+        openStore: @escaping @Sendable (URL) async -> AccountStore = { await .open(in: $0) },
         covers: URLCache? = nil,
         engine: any AudioEngine,
         controls: any MediaControls,
@@ -95,7 +107,13 @@ public final class AccountSession {
             settings: settings
         )
         self.player = player
-        restoring = Task { await player.restore() }
+        let store = Task { await openStore(directory) }
+        self.store = store
+        restoring = Task {
+            // The queue is chosen from what is on the device, so that has to be known first.
+            _ = await store.value
+            await player.restore()
+        }
         watchingNetwork = Task { [weak player] in
             for await path in NWPathMonitor() where path.status == .satisfied { player?.checkConnection() }
         }
@@ -147,10 +165,11 @@ public final class AccountSession {
         await player.enterBackground()
     }
 
-    /// Stops, and saves everything. The account stays signed in.
+    /// Stops, and saves everything. The account stays signed in. After this, another session can open its directory.
     public func close() async {
         stopWatching()
         await wait(for: player.close)
+        await store.value.close()
     }
 
     /// Signs out here and on the server, and removes what this device keeps for the account. When its credential cannot
@@ -164,7 +183,7 @@ public final class AccountSession {
         await wait(for: player.signOut)
         let isOver = await endServerSession()
         covers?.removeAllCachedResponses()
-        try? FileManager.default.removeItem(at: directory)
+        await store.value.remove()
         return isOver
     }
 

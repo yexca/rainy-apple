@@ -1,17 +1,21 @@
 import Foundation
 import RainyPlayer
 import Synchronization
+@testable import RainyStore
 
 /// What one test keeps on the disk. A suite asks for it with `.ownDirectory`, which also removes it.
 ///
 /// A queue is written a moment after it changed, and the answer to a request changes it once more. Both can come when
-/// the test is over, and would bring back a directory that was only removed.
+/// the test is over, and would bring back a directory that was only removed. So would a store that opens late.
 final class TestDirectory: Sendable {
     /// Of the test that is running.
     @TaskLocal static var current: TestDirectory?
 
     static var url: URL { required.url }
     static func archive(in directory: URL) -> any QueueArchive { required.archive(in: directory) }
+
+    /// Opens the stores of a test's sessions. Ask for it in the test: a session opens its store in a task of its own.
+    static var openStore: @Sendable (URL) async -> AccountStore { required.openStore }
 
     private static var required: TestDirectory {
         guard let current else { preconditionFailure("The suite has no .ownDirectory") }
@@ -20,6 +24,7 @@ final class TestDirectory: Sendable {
 
     private struct State {
         var archives: [QueueFileArchive] = []
+        var stores: [Task<AccountStore, Never>] = []
         var isClosed = false
     }
 
@@ -32,13 +37,24 @@ final class TestDirectory: Sendable {
         return ClosableArchive(archive: archive, directory: self)
     }
 
+    private func openStore(in directory: URL) async -> AccountStore {
+        let opening = state.withLock { state -> Task<AccountStore, Never>? in
+            guard !state.isClosed else { return nil }
+            let opening = Task { await AccountStore.open(in: directory) }
+            state.stores.append(opening)
+            return opening
+        }
+        return await opening?.value ?? .temporary(for: AccountDirectory(url: directory))
+    }
+
     /// Nothing is written after this.
     func remove() async {
-        let archives = state.withLock { state in
+        let (archives, stores) = state.withLock { state in
             state.isClosed = true
-            return state.archives
+            return (state.archives, state.stores)
         }
         for archive in archives { await archive.flush() }
+        for store in stores { await store.value.close() }
         try? FileManager.default.removeItem(at: url)
     }
 

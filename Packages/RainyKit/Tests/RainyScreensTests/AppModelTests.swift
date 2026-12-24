@@ -25,7 +25,8 @@ struct AppModelTests {
             let directory = TestDirectory.url.appending(path: credential.id.uuidString)
             return AccountSession(
                 APIClient(credential), in: credentials, settings: settings, directory: directory,
-                archive: TestDirectory.archive(in: directory), engine: StubEngine(), controls: StubControls()
+                archive: TestDirectory.archive(in: directory), openStore: TestDirectory.openStore,
+                engine: StubEngine(), controls: StubControls()
             )
         }
     }

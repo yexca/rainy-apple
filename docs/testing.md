@@ -16,13 +16,14 @@ it is staged. Names after the command run only these checks:
 
 | Check | Finds |
 | --- | --- |
-| `boundaries` | An import that a module may not have, Combine, requests outside `RainyAPI`, text for people in the package, `@unchecked Sendable` and `nonisolated(unsafe)` without a reason, third-party packages, build settings outside `Config`, plain HTTP to everywhere |
+| `boundaries` | An import that a module may not have, Combine, requests outside `RainyAPI`, text for people in the package, `@unchecked Sendable` and `nonisolated(unsafe)` without a reason, third-party packages other than GRDB, build settings outside `Config`, plain HTTP to everywhere |
 | `texts` | A text in the code that is not in the string catalog, one in the catalog that the code does not use, a missing translation, and placeholders that differ |
 | `links` | A link between pages to a file or a heading that is not there |
 | `sensitive` | Tokens, passwords, a developer's team, home folders, mail addresses, and servers other than the reserved example names |
 
-- Each module's imports are listed in `Tools/checks/boundaries.py`, and the
-  hosts that may be named in `Tools/checks/sensitive.py`, with the reason.
+- Each module's imports and the third-party packages are listed in
+  `Tools/checks/boundaries.py`, and the hosts that may be named in
+  `Tools/checks/sensitive.py`, with the reason.
 - `texts` takes a string for a text when it starts with a capital letter or has
   several words. A single word in lower case is not noticed.
 - `sensitive` knows common shapes of secrets, not every secret. It does not read
@@ -52,7 +53,10 @@ These tests need no server and no network:
 - `RainyModelTests/Fixtures` holds answers recorded from Rainy v0.4.4 with a
   synthetic library.
 - A suite with `.ownDirectory` gives each test a directory (`TestDirectory`) and
-  removes it afterwards. An archive that writes late cannot bring it back.
+  removes it afterwards. An archive that writes late cannot bring it back, and
+  neither can a database that opens late.
+- `RainyStoreTests` has the database as its first version wrote it. It opens in
+  every later version, so the text of that test stays as it is.
 - Audio is generated while the tests run and is played muted. Nothing is
   published to the system's Now Playing.
 - The Keychain is replaced by a stand-in: a test process has no access to the

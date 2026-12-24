@@ -4,6 +4,7 @@ import RainyAPI
 import RainyAudio
 import RainyModel
 import RainyPlayer
+import RainyStore
 import Synchronization
 import Testing
 @testable import KitSupport
@@ -29,7 +30,8 @@ struct AccountSessionTests {
         try credentials.save(credential)
         return AccountSession(
             APIClient(credential), in: credentials, directory: TestDirectory.url,
-            archive: TestDirectory.archive(in: TestDirectory.url), engine: engine ?? self.engine, controls: controls,
+            archive: TestDirectory.archive(in: TestDirectory.url), openStore: TestDirectory.openStore,
+            engine: engine ?? self.engine, controls: controls,
             sleep: sleep
         )
     }
@@ -193,6 +195,9 @@ struct AccountSessionTests {
         #expect(try await session.signOut() == false)
         #expect(try credentials.credentials() == [])
         #expect(!hasFiles())
+        let next = await AccountStore.open(in: TestDirectory.url, patience: .zero)
+        #expect(next.isLasting, "Nobody has the old one open")
+        await next.close()
     }
 
     @Test func signingOutDoesNotWaitForeverForTheLastChange() async throws {
@@ -254,6 +259,18 @@ struct AccountSessionTests {
         #expect(second.player.clock.position(at: .now) == 0.7)
         #expect(second.player.notices.serverQueue == nil, "It is this device's own")
         _ = try await second.signOut()
+    }
+
+    /// Only one of them may have the database, or both would write to it.
+    @Test func aClosedSessionLetsTheNextOneHaveTheDirectory() async throws {
+        let session = try session()
+        await session.restoring.value
+        let tooEarly = await AccountStore.open(in: TestDirectory.url, patience: .zero)
+        #expect(!tooEarly.isLasting)
+        await session.close()
+        let next = await AccountStore.open(in: TestDirectory.url, patience: .zero)
+        #expect(next.isLasting)
+        await next.close()
     }
 
     @Test func aSessionThatIsLetGoIsFreed() async throws {

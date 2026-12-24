@@ -12,7 +12,8 @@ extension Account {
         let directory = TestDirectory.url.appending(path: UUID().uuidString)
         let account = Account(AccountSession(
             APIClient(try rainy.credential(token: token)), in: MemoryCredentials(), directory: directory,
-            archive: TestDirectory.archive(in: directory), engine: engine ?? StubEngine(), controls: StubControls()
+            archive: TestDirectory.archive(in: directory), openStore: TestDirectory.openStore,
+            engine: engine ?? StubEngine(), controls: StubControls()
         ))
         await account.session.restoring.value
         return account

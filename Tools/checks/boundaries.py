@@ -17,9 +17,15 @@ IMPORTS = {
     "RainyAudio": {
         "AVFoundation", "AppKit", "Foundation", "MediaPlayer", "Observation", "UIKit", "RainyModel", "RainyPlayer",
     },
-    "RainyKit": {"Foundation", "Network", "Observation", "RainyAPI", "RainyAudio", "RainyModel", "RainyPlayer"},
+    "RainyStore": {"Foundation", "GRDB", "Synchronization", "RainyModel"},
+    "RainyKit": {
+        "Foundation", "Network", "Observation", "RainyAPI", "RainyAudio", "RainyModel", "RainyPlayer", "RainyStore",
+    },
     "RainyScreens": {"Foundation", "Observation", "RainyAPI", "RainyKit", "RainyModel", "RainyPlayer"},
 }
+
+# The only packages of others, each a decision of the maintainer. GRDB is SQLite for what the device keeps.
+PACKAGES = {"https://github.com/groue/GRDB.swift"}
 
 _IMPORT = re.compile(
     r"^[ \t]*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|package|internal|fileprivate|private)\s+)?"
@@ -32,6 +38,7 @@ _TEXT = re.compile(r"\b(?:LocalizedStringKey|LocalizedStringResource|NSLocalized
 _ESCAPE = re.compile(r"@unchecked\s+Sendable|\bnonisolated\(unsafe\)")
 _ANY_LOAD = re.compile(r"\bNSAllowsArbitraryLoads\b")
 _PACKAGE = re.compile(r"\.package\s*\(")
+_PACKAGE_URL = re.compile(r'\s*url:\s*"([^"\\]*)"')
 _REMOTE_PACKAGE = re.compile(r"\bXCRemoteSwiftPackageReference\b")
 _SETTING = re.compile(r"buildSettings = \{\s*[^\s}]")
 
@@ -72,7 +79,13 @@ def _check_swift(file: str, text: str) -> list[Finding]:
     if module:
         findings += _each(file, code, _TEXT, lambda _: "text for people; return a code and let the app word it")
     if file.endswith("Package.swift"):
-        findings += _each(file, code, _PACKAGE, lambda _: "third-party package: the maintainer decides")
+        for match in _PACKAGE.finditer(code):
+            # The code has blanks in place of the address.
+            address = _PACKAGE_URL.match(text, match.end())
+            if not address or address[1] not in PACKAGES:
+                findings.append(
+                    Finding(file, _line(code, match.start()), "third-party package: the maintainer decides")
+                )
 
     lines = text.split("\n")
     for match in _ESCAPE.finditer(code):

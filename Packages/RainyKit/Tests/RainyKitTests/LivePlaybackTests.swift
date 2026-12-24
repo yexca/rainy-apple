@@ -28,8 +28,8 @@ struct LivePlaybackTests {
         let client = APIClient(credential)
         let session = AccountSession(
             client, in: credentials, settings: settings, directory: TestDirectory.url,
-            archive: TestDirectory.archive(in: TestDirectory.url), engine: QueuePlayerEngine.muted(client),
-            controls: StubControls()
+            archive: TestDirectory.archive(in: TestDirectory.url), openStore: TestDirectory.openStore,
+            engine: QueuePlayerEngine.muted(client), controls: StubControls()
         )
         await session.restoring.value
         return session

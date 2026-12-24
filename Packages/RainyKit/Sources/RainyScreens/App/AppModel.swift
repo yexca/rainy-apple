@@ -32,6 +32,7 @@ public final class AppModel {
 
     /// - Parameter service: Names the app's items in the Keychain.
     public convenience init(service: String) {
+        Task { await AccountSession.finishRemovals() }
         let credentials = KeychainCredentialStore(service: service)
         self.init(credentials: credentials, defaults: .standard) { credential, settings in
             AccountSession(credential, in: credentials, settings: settings)

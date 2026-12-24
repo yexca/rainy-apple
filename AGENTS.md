@@ -18,6 +18,7 @@ one. Modules are in `Packages/RainyKit/Sources`.
 | `RainyPlayer` | Queue, loading, failures, scrobbles, timers | [Playback rules](docs/playback.md) |
 | `RainyAudio` | AVFoundation, lock screen, audio session | [Audio engine](docs/audio-engine.md) |
 | `RainyAPI`, `RainyModel` | Requests, sign-in, events | [Rainy server](docs/server.md) |
+| `RainyStore` | The database, downloaded files, changes for the server | [Offline](docs/offline.md) |
 | `RainyKit`, `Package.swift`, `Info.plist` | Modules, concurrency, sessions | [Architecture](docs/architecture.md) |
 | `Packages/RainyKit/Tests`, `Tools/`, `.github/` | Tests, checks, CI | [Testing](docs/testing.md) |
 | `docs/history/` | The version, a release and its note | [Releases](docs/release.md) |

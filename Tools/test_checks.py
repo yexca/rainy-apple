@@ -60,6 +60,13 @@ class BoundaryTests(unittest.TestCase):
                 self.assert_finding(PLAYER, text, "RainyPlayer may not import AVFoundation")
         self.assert_finding("Packages/RainyKit/Sources/RainyScreens/A.swift", "import SwiftUI", "import SwiftUI")
 
+    def test_only_the_store_knows_the_database(self) -> None:
+        text = "import Foundation\nimport GRDB"
+        self.assertEqual(boundaries.check({"Packages/RainyKit/Sources/RainyStore/A.swift": text}), [])
+        for module in ["RainyKit", "RainyScreens"]:
+            with self.subTest(module):
+                self.assert_finding(f"Packages/RainyKit/Sources/{module}/A.swift", text, "may not import GRDB")
+
     def test_a_new_module_needs_a_rule(self) -> None:
         self.assert_finding("Packages/RainyKit/Sources/RainyNew/A.swift", "import Foundation", "RainyNew is new")
 
@@ -87,8 +94,19 @@ class BoundaryTests(unittest.TestCase):
                 self.assertEqual(boundaries.check({PLAYER: f"// Never changes.\n@Something\n{escape}"}), [])
                 self.assertEqual(boundaries.check({PLAYER: f"{escape} // Never changes."}), [])
 
-    def test_no_third_party_package(self) -> None:
-        self.assert_finding("Packages/RainyKit/Package.swift", '.package(url: "a", from: "1.0.0")', "maintainer")
+    def test_no_third_party_package_but_the_known_one(self) -> None:
+        manifest = "Packages/RainyKit/Package.swift"
+        known = '.package(url: "https://github.com/groue/GRDB.swift", from: "7.0.0")'
+        self.assertEqual(boundaries.check({manifest: known}), [])
+        for other in [
+            '.package(url: "a", from: "1.0.0")', '.package(path: "../A")',
+            '.package(name: "A", url: "b", from: "1.0.0")',
+            '.package(url: "https://github.com/groue/GRDB.swift.example/A", from: "1.0.0")',
+            '.package(url: address, from: "1.0.0") // url: "https://github.com/groue/GRDB.swift"',
+        ]:
+            with self.subTest(other):
+                self.assert_finding(manifest, other, "maintainer")
+                self.assert_finding(manifest, f"{known},\n{other}", "maintainer")
         self.assert_finding("A.xcodeproj/project.pbxproj", "isa = XCRemoteSwiftPackageReference;", "maintainer")
 
     def test_the_project_has_no_settings_of_its_own(self) -> None:

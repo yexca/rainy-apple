@@ -15,14 +15,16 @@ Those are in the app target, see [The App](app.md).
 | `RainyAPI` | Requests, sign-in, stored credentials, server events | `RainyModel` |
 | `RainyPlayer` | Queue and [playback rules](playback.md), and the interfaces it needs from the outside (`Ports`) | `RainyModel` |
 | `RainyAudio` | The [audio engine](audio-engine.md), audio session, and lock screen | `RainyModel`, the interfaces of `RainyPlayer` |
+| `RainyStore` | What the device keeps for an account: [the database and its files](offline.md) | `RainyModel`, GRDB |
 | `RainyKit` | Puts one signed-in account together from the modules above | all of them |
-| `RainyScreens` | What screens know and decide: signing in, loading, long lists, places and pages, lyrics | all of them except `RainyAudio` |
+| `RainyScreens` | What screens know and decide: signing in, loading, long lists, places and pages, lyrics | all of them except `RainyAudio` and `RainyStore` |
 
 - `RainyPlayer` imports neither AVFoundation nor a network API, and
-  `RainyAPI` and `RainyAudio` do not know each other. `RainyKit` is the only
-  place where they meet.
+  `RainyAPI`, `RainyAudio`, and `RainyStore` do not know each other. `RainyKit`
+  is the only place where they meet.
 - `RainyScreens` does not import SwiftUI, so it is tested without a screen.
-- None of the modules has a third-party dependency.
+- [GRDB](https://github.com/groue/GRDB.swift), a Swift library for SQLite, is
+  the only third-party package, and only `RainyStore` uses it.
 
 ## The Player
 
@@ -68,11 +70,12 @@ There is one lock screen and one audio session, so the app has one
 - `close()` saves and keeps everything. It comes before a change to another
   account, and before signing in again when `isSignedOut` says that the server
   ended the session. A sign-in with the same credential id finds the queue
-  where it was.
+  where it was. It also closes the database, which only one session can have
+  open.
 
-What the device keeps for an account lies under its credential id: the queue
-and recent searches in Application Support, covers in Caches, and the
-credential in the Keychain.
+What the device keeps for an account lies under its credential id: the queue,
+recent searches, and the [database](offline.md) in Application Support, covers
+in Caches, and the credential in the Keychain.
 
 A play that the server does not confirm is looked up in the listening history
 and sent again after 2, 8, and 20 seconds. After that it is lost, as it is when
@@ -123,5 +126,9 @@ screen to ask for an `https` address.
   transcoded by the server.
 - **Names follow the JSON.** `albumId` stays `albumId`, so a field can be
   searched for across both repositories.
+- **SQLite with GRDB for what must not get lost.** A change that waits for the
+  server is written in one piece or not at all, and is found by what it is
+  about. GRDB brings upgrades of the schema and a safe use from many tasks, has
+  no dependency of its own, and uses the system's SQLite.
 - **Managing the library stays in the web app.** So do accounts, server
   settings, and first-run setup.
