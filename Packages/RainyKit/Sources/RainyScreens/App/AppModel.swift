@@ -8,7 +8,7 @@ import RainyPlayer
 @MainActor @Observable
 public final class AppModel {
     typealias MakeSession = @MainActor (
-        Credential, PlayerSettings, @escaping AccountSession.Placeholder
+        Credential, PlayerSettings, _ usesCellular: Bool, @escaping AccountSession.Placeholder
     ) -> AccountSession
 
     public enum Stage {
@@ -33,6 +33,18 @@ public final class AppModel {
             account?.session.placeholdersChanged()
         }
     }
+    public var downloads: DownloadSettings {
+        didSet {
+            settings.downloads = downloads
+            account?.session.downloads.usesCellular = downloads.usesCellular
+        }
+    }
+
+    /// Whether the listener has to say what becomes of the account that is here: they signed in as somebody else.
+    public var isAskingToReplace = false
+    /// What they would lose. It stays when the question closes, which still shows it meanwhile.
+    public private(set) var replacementLoss: AccountLoss?
+    @ObservationIgnored private var replacement: CheckedContinuation<Bool, Never>?
 
     public var account: Account? {
         if case .signedIn(let account) = stage { account } else { nil }
@@ -55,7 +67,7 @@ public final class AppModel {
         Task { await AccountSession.finishRemovals() }
         let credentials = KeychainCredentialStore(service: service)
         self.init(credentials: credentials, defaults: .standard, picture: picture) {
-            AccountSession($0, in: credentials, settings: $1, placeholder: $2)
+            AccountSession($0, in: credentials, settings: $1, usesCellular: $2, placeholder: $3)
         }
     }
 
@@ -69,6 +81,7 @@ public final class AppModel {
         settings = SettingsStore(defaults)
         look = settings.look
         mascot = settings.mascot
+        downloads = settings.downloads
         self.picture = picture
         self.makeSession = makeSession
     }
@@ -113,17 +126,22 @@ public final class AppModel {
     // MARK: Signing in and out
 
     /// Keeps the account and changes to it. Signing in again to the same account finds it as it was.
-    public func signIn(_ credential: Credential) async throws(CredentialStoreError) {
+    /// - Returns: False when the listener would rather keep the account that is here. It still needs its password.
+    @discardableResult
+    public func signIn(_ credential: Credential) async throws(CredentialStoreError) -> Bool {
         let known = account?.credential
-        if let known, known.id == credential.id, known.userId != credential.userId {
+        if let account, let known, known.id == credential.id, known.userId != credential.userId {
             // The server was set up anew. What this device keeps for the old account is not for this one.
+            guard await mayReplace(account) else {
+                await end(credential)
+                return false
+            }
             return try await signIn(credential.withNewID())
         }
         do {
             try credentials.save(credential)
         } catch {
-            // Nobody can use this session, so it should not stay open on the server.
-            _ = try? await APIClient(credential).send(.logout, within: .seconds(5))
+            await end(credential)
             throw error
         }
         storeError = nil
@@ -134,11 +152,37 @@ public final class AppModel {
             _ = try? await account?.signOut()
             open(credential)
         }
+        return true
+    }
+
+    /// Nobody can use this session, so it should not stay open on the server.
+    private func end(_ credential: Credential) async {
+        _ = try? await APIClient(credential).send(.logout, within: .seconds(5))
+    }
+
+    private func mayReplace(_ account: Account) async -> Bool {
+        let loss = account.loss
+        guard !loss.isNothing else { return true }
+        // Another window may still ask the same.
+        answerReplacement(false)
+        return await withCheckedContinuation {
+            replacement = $0
+            replacementLoss = loss
+            isAskingToReplace = true
+        }
+    }
+
+    /// The listener's answer. Signing in goes on with it.
+    public func answerReplacement(_ isWanted: Bool) {
+        isAskingToReplace = false
+        replacement?.resume(returning: isWanted)
+        replacement = nil
     }
 
     public func signOut() async {
         guard let account, !account.isSigningOut else { return }
         account.isSigningOut = true
+        answerReplacement(false)
         defer { account.isSigningOut = false }
         do {
             try await account.signOut()
@@ -154,7 +198,9 @@ public final class AppModel {
     }
 
     private func session(for credential: Credential) -> AccountSession {
-        let session = makeSession(credential, settings.settings) { [weak self] in self?.placeholder(for: $0) }
+        let session = makeSession(credential, settings.settings, downloads.usesCellular) { [weak self] in
+            self?.placeholder(for: $0)
+        }
         savingSettings?.cancel()
         savingSettings = Task { [settings, player = session.player] in
             for await new in Observations({ player.settings }) { settings.settings = new }

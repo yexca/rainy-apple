@@ -27,6 +27,37 @@ extension Account {
     public func canPlay(_ entry: QueueEntry) -> Bool { entry.track.map(canPlay) ?? player.hasNetwork }
 }
 
+// MARK: - The settings
+
+/// Why nothing can be downloaded, whatever the network is.
+public enum DownloadObstacle: Equatable, Sendable {
+    /// A demo server gives no downloads.
+    case demo
+    case notAllowed
+    case noSpace, noStorage
+
+    /// Whether only somebody else can change it.
+    public var isFinal: Bool { self == .demo || self == .notAllowed }
+}
+
+extension Account {
+    /// nil also as long as nobody knows.
+    public var downloadObstacle: DownloadObstacle? {
+        if isReadOnly { return .demo }
+        if session.downloads.mayDownload == false { return .notAllowed }
+        return switch session.downloads.pause {
+        case .noSpace: .noSpace
+        case .noStorage: .noStorage
+        case .noAnswer, .needsWiFi, .lowDataMode, .notAllowed, .signedOut, nil: nil
+        }
+    }
+
+    /// What would be lost with all downloads.
+    public var lossWithDownloads: DownloadLoss { session.downloads.onlyCopies.isEmpty ? .nothing : .some }
+
+    public func removeAllDownloads() { session.downloads.removeAll() }
+}
+
 // MARK: - The mark of a song
 
 public enum DownloadMark: Equatable, Sendable {
@@ -68,7 +99,10 @@ public struct DownloadActivity: Equatable, Sendable {
 
 extension Account {
     /// Whether the library has a section for the downloads: one can be made, or there are some.
-    public var hasDownloads: Bool { session.downloads.canDownload || !session.downloads.collections.isEmpty }
+    public var hasDownloads: Bool { session.downloads.canDownload || hasSomeDownloads }
+
+    /// Whether the listener wants anything on this device, no matter how much of it is here.
+    public var hasSomeDownloads: Bool { !session.downloads.collections.isEmpty }
 
     /// nil when nothing is on its way.
     public var downloadActivity: DownloadActivity? {
@@ -90,13 +124,19 @@ extension Account {
         session.downloads.collections.reversed().compactMap { $0.songOfItsOwn.flatMap(session.downloads.song) }
     }
 
+    /// The songs that the server does not have and no page would show: the usual page of an album or a list has only
+    /// what the server has.
+    public var songsOnlyHere: [SongDownload] {
+        let downloads = session.downloads
+        guard !downloads.onlyCopies.isEmpty else { return [] }
+        let shown = Set(downloads.collections.filter { $0.isGone || $0.songOfItsOwn != nil }.flatMap(\.songs))
+        return downloads.onlyCopies.filter { !shown.contains($0.id) }
+    }
+
     /// Plays everything that is on this device.
     public func playDownloads(shuffled: Bool) { play(session.downloads.finishedTracks, shuffled: shuffled) }
 
     public func retryDownloads() { session.downloads.retry() }
-
-    /// Whether the server does not have it, so that it could not be downloaded again.
-    public func isOnlyHere(_ item: DownloadItem) -> Bool { session.downloads.collection(item.target)?.isGone == true }
 
     /// What is on this device.
     public var downloadedCount: Int { session.downloads.finishedCount }

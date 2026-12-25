@@ -24,6 +24,7 @@ private struct SignsInAgain: ViewModifier {
             .sheet(isPresented: $isAsking) {
                 SignInView(model: SignInModel(for: app, again: account.credential))
                     .interactiveDismissDisabled()
+                    .asksToReplace(for: app)
                     .showsNotices()
                     #if os(macOS)
                     .frame(width: 440, height: 480)

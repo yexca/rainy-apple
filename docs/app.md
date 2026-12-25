@@ -45,8 +45,23 @@ When the server ends the session, a sheet asks for the password and the pages
 stay as they are. `Account` is the same object before and after; only its
 `session` is another one. Screens therefore never hold on to a session.
 
-Signing out removes everything the device keeps for the account. If the
-credential cannot be removed, the account stays signed in and the app says so.
+The server may answer that sheet with another user, because it was set up anew.
+What the device keeps for the old account is not for the new one. When there are
+downloads, or changes that the server does not have, `AppModel.signIn` waits
+until the listener says what becomes of them:
+
+| The listener | The old account | The new session |
+| --- | --- | --- |
+| Goes on | Is removed with everything of it | Is kept under an id of its own |
+| Cancels | Stays as it is, and the sheet asks for the password again | Is ended on the server |
+
+Without anything to lose, the new account takes the place of the old one at once.
+
+Signing out removes everything the device keeps for the account. It asks first,
+also on the sheet for the password. The question says so when there are
+downloads, and it says how many changes the server does not have
+(`Account.loss`): what cannot be sent then is lost. If the credential cannot be
+removed, the account stays signed in and the app says so.
 
 ## Places and Pages
 
@@ -275,9 +290,13 @@ What a button does is decided by `DownloadControl`, and `Account.perform` and
 | Was stopped | Shows how far, and goes on | Resume, Remove |
 | Is complete | Removes it | Remove, and Try Again when a song could not be had |
 
-- Removing asks first and says that the songs stay on the server. When the
-  server does not have them any more, it says that they cannot be downloaded
-  again. A song from its own menu is removed without a question.
+- Removing asks first and says that the songs stay on the server. When it does not
+  have them, or misses the files of some, the question says that they cannot be
+  downloaded again (`Account.loss(with:)`). Songs that another download keeps do
+  not count.
+- A song from its own menu is removed without a question. When this is the last
+  copy, the menu says so and has the button one level deeper. The menu is also
+  in Now Playing, where the window could not ask.
 - Downloading is offered where `canDownload` is true. Without it, what is here
   can still be stopped and removed. A demo server gives no downloads.
 - An artist, a mix, a station, and a song inside a file have no download of
@@ -300,6 +319,9 @@ downloads, and as long as the listener is on it. The page needs no server:
 - What the server does not have any more is marked. The usual page of such an
   album or playlist would be empty, so `DownloadedCollectionView` shows it from
   what is on the device.
+- When the server only lost some songs of an album or a list, its usual page does
+  not have them. They stand on this page by themselves, under "Only on This
+  Device" (`Account.songsOnlyHere`).
 
 ### Without the Server
 
@@ -316,6 +338,29 @@ downloads, and as long as the listener is on it. The page needs no server:
   does not answer, it takes those that are downloaded, or else what the server
   said last time. A refusal is an error, as always. Adding to a playlist needs
   the server.
+
+## Settings
+
+On an iPhone and an iPad, the settings are a sheet of the home page; on a Mac,
+they are a window of their own. What the listener chooses stays on the device
+and is for every account (`SettingsStore`).
+
+The section "Downloads" has:
+
+- How much the complete files take.
+- Whether downloads may use a cellular network, which is off at first. The
+  switch also stands for personal hotspots and for networks in Low Data Mode. A
+  Mac has no cellular network of its own, so there it is about hotspots.
+- "Remove All Downloads", which asks first. It says when there is music that the
+  server could not send again.
+- Why nothing can be downloaded, whatever the network is
+  (`Account.downloadObstacle`): a demo server, an account without permission, a
+  full disk, or a database that cannot be opened. An account without permission
+  has no switch, and nothing to remove unless something is here.
+
+"Acknowledgements" shows the licenses of what is part of the app, word for word
+and in no other language. A window of settings has no pages, so on a Mac they
+are a sheet.
 
 ## The Player
 
@@ -492,6 +537,9 @@ In views:
 
 - Text that is less important is `.quiet`, not `.secondary`: the system's gray is
   too faint on a color. Without colors, both are the same.
+- What the system makes gray by itself is `.sectionTitle`: the title and the
+  footer of a section, and the explanation of a switch. `.quiet` would make it
+  gray twice, and too faint without colors.
 - A page with a list is a `PageList`, so that the background shows through.
 - What stands on glass is `onGlass()`, and symbols in a bar are `inBar()`. Glass
   changes with what lies below it, and the system's own colors change with it.
@@ -535,3 +583,16 @@ second at most, without any work of the app.
 - The Mac app is sandboxed and may open connections, nothing else.
 - What the system needs to know is in `App/Info.plist`; the reasons are in
   [What the App Brings](architecture.md#what-the-app-brings).
+- `App/PrivacyInfo.xcprivacy` tells Apple that the app neither tracks nor
+  collects anything, and why it uses the interfaces that need a reason:
+
+  | Interface | Used for | Reason |
+  | --- | --- | --- |
+  | `UserDefaults` | The settings and the sort orders | `CA92.1` |
+  | `systemUptime` | How long something played (`Moment`) | `35F9.1` |
+  | Free space on the disk | Whether there is room for another download | `E174.1` |
+
+  Code that uses another interface of Apple's list ("Describing use of required
+  reason API") adds it there.
+- `App/Settings/grdb-license.txt` is the file `LICENSE` of the version of GRDB
+  that the package uses. A new version brings its own.

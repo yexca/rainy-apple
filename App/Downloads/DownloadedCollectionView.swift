@@ -62,7 +62,10 @@ struct DownloadedCollectionView: View {
                     count: tracks.count, duration: tracks.reduce(0) { $0 + $1.duration },
                     areEpisodes: album?.program == true
                 )
-                WarningText("Not on the server. This is what’s on this device.")
+                // It can come back while the page is open.
+                if account.session.downloads.collection(target)?.isGone == true {
+                    WarningText("Not on the server. This is what’s on this device.")
+                }
             }
             .font(.subheadline)
             .foregroundStyle(.quiet)

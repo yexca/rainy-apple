@@ -102,7 +102,8 @@ extension Account {
         }
     }
 
-    /// What the menu of a song does. No question comes before this: it is one song, and the server has it.
+    /// What the menu of a song does. No question comes before this: it is one song. Where it would be lost
+    /// (`loss(with:)`), the menu says so itself.
     public func perform(_ action: DownloadAction, on track: Track) { perform(action, on: .song(track)) }
 }
 

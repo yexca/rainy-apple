@@ -82,6 +82,10 @@ There is one lock screen and one audio session, so the app has one
   where it was, and downloads go on where they stopped. It also closes the
   database, which only one session can have open.
 
+A credential id stands for one user. When the server has another user at the
+next sign-in, the new account gets an id of its own, and the old one is [signed
+out](app.md#signing-in).
+
 What the device keeps for an account lies under its credential id: the queue,
 recent searches, and the [database](offline.md) in Application Support, covers
 in Caches, and the credential in the Keychain.
@@ -97,6 +101,7 @@ plays from the device ([downloads](offline.md#downloads)).
 | --- | --- |
 | Calls `enterForeground()` whenever `scenePhase` becomes `active`, also after the start, and `enterBackground()` when it becomes `background`, with background time until that returns | Events only arrive in front, and the system stops an app that plays nothing |
 | Stores `player.settings` when they change and passes them to the next session | They belong to the device, not to an account |
+| Stores whether downloads may use a cellular network, passes it to each session, and sets `downloads.usesCellular` when it changes | Likewise |
 | Calls `player.noteActivity()` when the listener does something | The timer "when you're away" measures the time since |
 | Creates no `AVPlayer` before its first session | See [Signals](audio-engine.md#signals) |
 | Has the background mode `audio` on iOS | Playback would stop with the app |

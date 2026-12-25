@@ -8,6 +8,7 @@ struct SignInForm: View {
     @Bindable var model: SignInModel
     @Environment(AppModel.self) private var app
     @FocusState private var focus: Field?
+    @State private var isAskingToSignOut = false
 
     var body: some View {
         VStack(spacing: 16) {
@@ -87,9 +88,10 @@ struct SignInForm: View {
     @ViewBuilder private var otherWay: some View {
         if model.step == .code {
             Button("Back", action: model.goBack)
-        } else if model.renewed != nil {
-            Button("Sign Out", role: .destructive) { Task { await app.signOut() } }
-                .disabled(app.account?.isSigningOut == true)
+        } else if model.renewed != nil, let account = app.account {
+            Button("Sign Out", role: .destructive) { isAskingToSignOut = true }
+                .disabled(account.isSigningOut)
+                .confirmsSignOut(of: account, isPresented: $isAskingToSignOut)
         } else if model.step == .password {
             Button("Use Another Server", action: model.goBack)
         }

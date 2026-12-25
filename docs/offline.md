@@ -164,7 +164,7 @@ the database, so it answers at once for every row of a long list.
   tell when a converted file is complete.
 - Only an account that may download does. The server is asked at the start, when
   the library changes, and when it refuses a file; its last answer is kept for a
-  start without it. The demo server lets nobody.
+  start without it (`mayDownload`). The demo server lets nobody.
 
 ### One File
 
@@ -286,6 +286,9 @@ most four times a second.
   `retry()` everything that waits for a reason.
 - A song says in `isStopped` that it waits only because everything that has it
   was stopped.
+- `onlyCopies` are the complete songs that the server could not send again: it
+  does not have them any more, or misses their files. `hasOnlyCopies(_:)` says
+  whether some of them would go with a download.
 
 What the app makes of it is in [the app](app.md#downloads).
 
@@ -364,4 +367,4 @@ An answer never replaces a position that is newer here.
   file ends, with its own token.
 - `AccountSession.unsentCount` is how many changes wait. Signing out sends them
   for at most 10 seconds and deletes the rest with the downloads and everything
-  else.
+  else. The app [says so before](app.md#signing-in).

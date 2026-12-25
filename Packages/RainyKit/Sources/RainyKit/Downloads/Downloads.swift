@@ -23,6 +23,8 @@ public final class Downloads {
     /// How many songs are complete, and how much their files take.
     public private(set) var finishedCount = 0
     public private(set) var byteCount: Int64 = 0
+    /// The songs that the server could not send again.
+    public private(set) var onlyCopies: [SongDownload] = []
     /// Why nothing is downloaded. It can also be set while nothing waits.
     public internal(set) var pause: DownloadPause?
     /// Also allows personal hotspots, and any network in Low Data Mode. The app stores it.
@@ -33,8 +35,8 @@ public final class Downloads {
     /// Whether there is any use in offering a download: the account may, and the device can keep it.
     public var canDownload: Bool { mayDownload == true && isReady }
 
-    /// What the server said last; nil when it was never asked.
-    var mayDownload: Bool?
+    /// Whether the account may, as the server said last; nil when it was never asked.
+    public internal(set) var mayDownload: Bool?
     var isReady = false
     var songs: [Track.ID: SongDownload] = [:]
     var targets: [DownloadTarget: CollectionDownload] = [:]
@@ -48,6 +50,13 @@ public final class Downloads {
     /// The songs of a collection with their details, in its order. Not all of them are here yet.
     public func tracks(of target: DownloadTarget) -> [Track] {
         targets[target]?.songs.compactMap { songs[$0]?.track } ?? []
+    }
+
+    /// Whether music would be lost for good with a download, because the server could not send it again. As with the
+    /// removal itself, a song that something else has does not go with an album or a list.
+    public func hasOnlyCopies(_ target: DownloadTarget) -> Bool {
+        if case .song(let id) = target { return songs[id]?.isOnlyCopy == true }
+        return targets[target]?.songs.contains { songs[$0]?.isOnlyCopy == true && claims[$0] == [target] } == true
     }
 
     /// Every song that is complete, in the order they were added. Observation tells nobody when they change.
@@ -381,16 +390,23 @@ extension Downloads {
             count(song)
             for target in claims[song.id] ?? [] { targets[target]?.recount(from: nil, to: song.state) }
         }
+        findOnlyCopies()
     }
 
     /// Changes a song, and what depends on it.
     func update(_ song: SongDownload, _ change: (SongDownload) -> Void) {
-        let state = song.state
+        let (state, isOnlyCopy) = (song.state, song.isOnlyCopy)
         change(song)
         song.publish()
         count(song)
+        if song.isOnlyCopy != isOnlyCopy { findOnlyCopies() }
         guard song.state != state else { return }
         for target in claims[song.id] ?? [] { targets[target]?.recount(from: state, to: song.state) }
+    }
+
+    private func findOnlyCopies() {
+        let new = order.filter(\.isOnlyCopy)
+        if !new.isEmpty || !onlyCopies.isEmpty { onlyCopies = new }
     }
 
     private func count(_ song: SongDownload) { count(song, as: song.fileByteCount) }
@@ -451,6 +467,7 @@ extension Downloads {
         songs = songs.filter { !removed.contains($0.key) }
         order.removeAll { removed.contains($0.id) }
         withoutDetails.removeAll { removed.contains($0.id) }
+        findOnlyCopies()
     }
 
     /// Whether this song is still the one everybody means. It may have been removed, and downloaded once more.

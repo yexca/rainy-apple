@@ -21,12 +21,12 @@ struct AppModelTests {
     }
 
     private func app() -> AppModel {
-        AppModel(credentials: credentials, defaults: defaults) { [credentials] credential, settings, _ in
+        AppModel(credentials: credentials, defaults: defaults) { [credentials] credential, settings, usesCellular, _ in
             let directory = TestDirectory.url.appending(path: credential.id.uuidString)
             return AccountSession(
                 APIClient(credential), in: credentials, settings: settings, directory: directory,
                 archive: TestDirectory.archive(in: directory), openStore: TestDirectory.openStore,
-                engine: StubEngine(), controls: StubControls()
+                usesCellular: usesCellular, engine: StubEngine(), controls: StubControls()
             )
         }
     }
@@ -88,7 +88,115 @@ struct AppModelTests {
         #expect(try credentials.credentials().map(\.userId) == ["u9"])
     }
 
+    // MARK: Signing in as somebody else
+
+    /// An account with a downloaded album and a star that the server did not take, whose session is over.
+    private func signedOutByTheServer() async throws -> (app: AppModel, account: Account) {
+        rainy.change { $0.albums = [FakeRainy.album("a1", ["s1", "s2"])] }
+        let (app, account) = try await signedIn()
+        try await until("the permission") { account.session.downloads.canDownload }
+        account.perform(.download, on: .album(Album(id: "a1")))
+        try await until("the album") { account.downloadedCount == 2 }
+        rainy.change { $0.knowsSession = false }
+        await account.setStarred(FakeRainy.tracks[0], true)
+        try await until { account.session.isSignedOut }
+        rainy.change { $0.knowsSession = true }
+        return (app, account)
+    }
+
+    /// The same server, set up anew.
+    private func somebodyElse(than old: Credential) -> Credential {
+        Credential(id: old.id, address: old.address, userId: "u9", username: old.username, token: SessionToken("new"))
+    }
+
+    @Test func theOldAccountStaysWhenTheListenerWantsIt() async throws {
+        let (app, account) = try await signedOutByTheServer()
+        let new = somebodyElse(than: account.credential)
+        let signingIn = Task { try await app.signIn(new) }
+        try await until { app.isAskingToReplace }
+        #expect(app.replacementLoss == AccountLoss(hasDownloads: true, unsentCount: 1))
+        #expect(app.account === account)
+        #expect(try credentials.credentials() == [account.credential], "Nothing happens before the answer")
+
+        app.answerReplacement(false)
+        #expect(try await signingIn.value == false)
+        #expect(!app.isAskingToReplace)
+        #expect(app.account === account)
+        #expect(try credentials.credentials() == [account.credential])
+        #expect(account.session.isSignedOut, "It still needs its password")
+        #expect(account.session.unsentCount == 1)
+        #expect(account.isHere(FakeRainy.album("a1", ["s1"]).tracks[0]))
+        #expect(rainy.count("POST /api/auth/logout") == 1, "Nobody uses the new session")
+    }
+
+    @Test func theOldAccountGoesWhenTheListenerSaysSo() async throws {
+        let (app, account) = try await signedOutByTheServer()
+        let new = somebodyElse(than: account.credential)
+        let signingIn = Task { try await app.signIn(new) }
+        try await until { app.isAskingToReplace }
+        app.answerReplacement(true)
+        #expect(try await signingIn.value)
+        let next = try #require(app.account)
+        #expect(next !== account)
+        #expect(try credentials.credentials() == [next.credential])
+        #expect((next.credential.userId, next.credential.token) == ("u9", new.token))
+        #expect(next.loss == AccountLoss(hasDownloads: false, unsentCount: 0))
+        #expect(!FileManager.default.fileExists(atPath: account.session.directory.path()))
+    }
+
+    /// Two windows of a Mac may both ask for the password.
+    @Test func aLaterSignInTakesOverTheQuestion() async throws {
+        let (app, account) = try await signedOutByTheServer()
+        let new = somebodyElse(than: account.credential)
+        let first = Task { try await app.signIn(new) }
+        try await until { app.isAskingToReplace }
+        app.isAskingToReplace = false
+        let second = Task { try await app.signIn(new) }
+        #expect(try await first.value == false)
+        try await until { app.isAskingToReplace }
+        app.answerReplacement(true)
+        #expect(try await second.value)
+        #expect(app.account?.credential.userId == "u9")
+    }
+
+    @Test func signingOutAnswersTheQuestion() async throws {
+        let (app, account) = try await signedOutByTheServer()
+        let new = somebodyElse(than: account.credential)
+        let signingIn = Task { try await app.signIn(new) }
+        try await until { app.isAskingToReplace }
+        await app.signOut()
+        #expect(try await signingIn.value == false)
+        #expect(!app.isAskingToReplace)
+        #expect(app.account == nil)
+        #expect(try credentials.credentials().isEmpty)
+    }
+
     // MARK: Signing out
+
+    @Test func signingOutTellsWhatIsLost() async throws {
+        rainy.change { $0.albums = [FakeRainy.album("a1", ["s1", "s2"])] }
+        let (app, account) = try await signedIn()
+        try await until("the permission") { account.session.downloads.canDownload }
+        #expect(account.loss == AccountLoss(hasDownloads: false, unsentCount: 0))
+        #expect(account.loss.isNothing)
+        rainy.server.isOffline = true
+        await account.setStarred(FakeRainy.tracks[0], true)
+        #expect(account.loss == AccountLoss(hasDownloads: false, unsentCount: 1))
+        await account.setStarred(FakeRainy.tracks[1], true)
+        #expect(account.loss.unsentCount == 2)
+        await account.setStarred(FakeRainy.tracks[1], false)
+        #expect(account.loss.unsentCount == 2, "Of one song, only the last star counts")
+        // Nothing of it is here yet, but the listener asked for it.
+        account.perform(.download, on: .album(Album(id: "a1")))
+        #expect(account.loss == AccountLoss(hasDownloads: true, unsentCount: 2))
+
+        rainy.server.isOffline = false
+        account.session.enterForeground()
+        try await until("the stars") { account.loss.unsentCount == 0 }
+        account.removeAllDownloads()
+        #expect(account.loss.isNothing)
+        await app.signOut()
+    }
 
     @Test func signingOutRemovesWhatWasKept() async throws {
         let (app, account) = try await signedIn()
@@ -120,7 +228,7 @@ struct AppModelTests {
         let app = AppModel(credentials: credentials, defaults: defaults, picture: {
             asked.append($0)
             return picture(width: 6)
-        }, makeSession: { [credentials] credential, settings, given in
+        }, makeSession: { [credentials] credential, settings, _, given in
             placeholder = given
             return AccountSession(
                 APIClient(credential), in: credentials, settings: settings, directory: TestDirectory.url,
@@ -181,7 +289,27 @@ struct AppModelTests {
         #expect(!self.app().look.isImmersive)
     }
 
+    @Test func downloadsUseACellularNetworkOnlyWhenTheListenerSaysSo() async throws {
+        let (app, account) = try await signedIn()
+        #expect(!app.downloads.usesCellular)
+        #expect(!account.session.downloads.usesCellular)
+        app.downloads.usesCellular = true
+        #expect(account.session.downloads.usesCellular)
+        await app.quit()
+
+        // The app starts again.
+        let next = self.app()
+        #expect(next.downloads.usesCellular)
+        next.start()
+        #expect(try #require(next.account).session.downloads.usesCellular)
+        // It belongs to the device, not to an account.
+        await next.signOut()
+        try await next.signIn(rainy.credential())
+        #expect(next.account?.session.downloads.usesCellular == true)
+    }
+
     @Test func aSettingThatAnOlderVersionDidNotKnowHasItsDefault() throws {
         #expect(try JSONDecoder().decode(LookSettings.self, from: Data("{}".utf8)) == LookSettings())
+        #expect(try JSONDecoder().decode(DownloadSettings.self, from: Data("{}".utf8)) == DownloadSettings())
     }
 }

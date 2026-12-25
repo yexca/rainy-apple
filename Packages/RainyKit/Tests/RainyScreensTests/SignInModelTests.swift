@@ -12,10 +12,13 @@ final class SignInModelTests {
     private final class Result {
         var credential: Credential?
         var error: CredentialStoreError?
+        /// The listener keeps the account that is here.
+        var isDeclined = false
 
-        func finish(_ credential: Credential) throws(CredentialStoreError) {
+        func finish(_ credential: Credential) throws(CredentialStoreError) -> Bool {
             if let error { throw error }
-            self.credential = credential
+            if !isDeclined { self.credential = credential }
+            return !isDeclined
         }
     }
 
@@ -155,6 +158,25 @@ final class SignInModelTests {
         await model.submit()
         #expect(result.credential?.id == old.id)
         #expect(result.credential?.token != old.token)
+    }
+
+    /// The code went with the password, so both are asked for once more.
+    @Test func anAccountThatTheListenerDeclinesLeadsBackToThePassword() async throws {
+        let server = try await server()
+        let old = Credential(
+            id: UUID(), address: try ServerAddress(server.url.absoluteString), userId: "u0", username: "listener",
+            token: SessionToken("old")
+        )
+        result.isDeclined = true
+        let model = SignInModel(again: old, finish: result.finish)
+        model.password = "right"
+        await model.submit()
+        model.code = "123456"
+        await model.submit()
+        #expect(result.credential == nil)
+        #expect(model.step == .password)
+        #expect(model.problem == nil)
+        #expect((model.username, model.password, model.code) == ("listener", "", ""))
     }
 
     @Test func anAccountThatCannotBeKept() async throws {

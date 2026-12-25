@@ -13,6 +13,10 @@ music server, for iPhone, iPad, and Mac.
 - A queue that continues where another device left off, shuffle, repeat, and a
   sleep timer
 - Lyrics that follow the song, also in two languages
+- Albums, programs, playlists, favorites, and songs to download, as the original
+  files. They play without a connection
+- Pages that show what they had last time while the server is away, and plays,
+  favorites, and positions that are sent once it is back
 - Playback in the background, on the lock screen, and over AirPlay
 - English, Simplified Chinese, and Japanese
 

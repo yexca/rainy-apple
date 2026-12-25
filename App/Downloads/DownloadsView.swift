@@ -25,19 +25,8 @@ struct DownloadsView: View {
                             .listRowSeparator(.hidden)
                     }
                     ForEach(collections) { DownloadedCollectionRow(collection: $0) }
-                    if !songs.isEmpty {
-                        Section {
-                            ForEach(songs) { song in
-                                DownloadedSongRow(song: song) {
-                                    account.play(songs.map(\.track), from: songs.firstIndex { $0.id == song.id })
-                                }
-                            }
-                        } header: {
-                            Text("Songs")
-                                .font(.headline)
-                                .foregroundStyle(.sectionTitle)
-                        }
-                    }
+                    DownloadedSongs(title: "Only on This Device", songs: account.songsOnlyHere)
+                    DownloadedSongs(title: "Songs", songs: songs)
                     if account.downloadedCount > 0 {
                         size
                             .listRowSeparator(.hidden)
@@ -60,6 +49,28 @@ struct DownloadsView: View {
     }
 }
 
+private struct DownloadedSongs: View {
+    let title: LocalizedStringResource
+    let songs: [SongDownload]
+    @Environment(Account.self) private var account
+
+    var body: some View {
+        if !songs.isEmpty {
+            Section {
+                ForEach(songs) { song in
+                    DownloadedSongRow(song: song) {
+                        account.play(songs.map(\.track), from: songs.firstIndex { $0.id == song.id })
+                    }
+                }
+            } header: {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(.sectionTitle)
+            }
+        }
+    }
+}
+
 /// Reads the state of its song itself, so that only this row is drawn again when it changes.
 private struct DownloadedSongRow: View {
     let song: SongDownload
@@ -69,6 +80,7 @@ private struct DownloadedSongRow: View {
 
     private var note: LocalizedStringResource? {
         if case .failed(let failure) = song.state { return failure.text }
-        return song.isGone ? "Not on the server" : nil
+        guard song.isOnlyCopy else { return nil }
+        return song.isGone ? "Not on the server" : DownloadFailure.missing.text
     }
 }

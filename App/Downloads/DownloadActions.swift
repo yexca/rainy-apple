@@ -13,7 +13,7 @@ struct DownloadActions: View {
     }
 }
 
-/// The same for a song. It has no question to ask, so it needs no window for that.
+/// The same for a song. Its menu is also there where no window could ask, so it says by itself what would be lost.
 struct SongDownloadActions: View {
     let track: Track
     @Environment(Account.self) private var account
@@ -28,10 +28,19 @@ private struct DownloadMenuItems: View {
 
     var body: some View {
         ForEach(account.downloadControl(for: item)?.actions ?? [], id: \.self) { action in
-            Button(
-                String(localized: action.title), systemImage: action.symbol,
-                role: action == .remove ? .destructive : nil
-            ) { perform(action) }
+            if action == .remove, case .song = item, account.loss(with: item) != .nothing {
+                Menu(String(localized: action.title), systemImage: action.symbol) {
+                    Section(account.loss(with: item).text) { button(for: action) }
+                }
+            } else {
+                button(for: action)
+            }
         }
+    }
+
+    private func button(for action: DownloadAction) -> some View {
+        Button(
+            String(localized: action.title), systemImage: action.symbol, role: action == .remove ? .destructive : nil
+        ) { perform(action) }
     }
 }

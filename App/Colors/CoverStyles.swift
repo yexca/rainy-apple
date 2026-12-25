@@ -89,7 +89,7 @@ struct QuietStyle: ShapeStyle {
     }
 }
 
-/// The title of a section, which the system makes gray by itself.
+/// The title and the footer of a section, and the explanation of a switch, which the system makes gray by itself.
 struct SectionTitleStyle: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         environment.coverPalette.map { AnyShapeStyle(Color($0.secondary)) } ?? AnyShapeStyle(.foreground)

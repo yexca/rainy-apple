@@ -42,13 +42,13 @@ struct MascotSection: View {
             Toggle(isOn: $app.mascot.showsIllustrations) {
                 Text("Illustrations")
                 Text("Show the mascot in place of missing covers, and on empty, error, and sign-in screens.")
-                    .foregroundStyle(.quiet)
+                    .foregroundStyle(.sectionTitle)
             }
             if hasCompanion {
                 Toggle(isOn: $app.mascot.showsCompanion) {
                     Text("Corner Companion")
                     Text("Show her in the bottom-right corner. She reacts to playback.")
-                        .foregroundStyle(.quiet)
+                        .foregroundStyle(.sectionTitle)
                 }
             }
         } header: {

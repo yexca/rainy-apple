@@ -1,7 +1,7 @@
 import Foundation
 import RainyPlayer
 
-/// Keeps what the listener chose for the player and for the look. It belongs to the device, not to an account.
+/// Keeps what the listener chose in the settings. It belongs to the device, not to an account.
 @MainActor
 struct SettingsStore {
     private let defaults: UserDefaults
@@ -22,6 +22,11 @@ struct SettingsStore {
     var mascot: MascotSettings {
         get { stored("mascotSettings") ?? MascotSettings() }
         nonmutating set { store(newValue, as: "mascotSettings") }
+    }
+
+    var downloads: DownloadSettings {
+        get { stored("downloadSettings") ?? DownloadSettings() }
+        nonmutating set { store(newValue, as: "downloadSettings") }
     }
 
     private func stored<Value: Decodable>(_ key: String) -> Value? {

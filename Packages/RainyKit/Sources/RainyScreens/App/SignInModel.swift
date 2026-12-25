@@ -30,18 +30,19 @@ public final class SignInModel {
     public let renewed: Credential?
 
     @ObservationIgnored private var found: RainyServer?
-    @ObservationIgnored private let finish: @MainActor (Credential) async throws(CredentialStoreError) -> Void
+    /// Returns false when the listener would rather keep the account that is here.
+    @ObservationIgnored private let finish: @MainActor (Credential) async throws(CredentialStoreError) -> Bool
 
     /// - Parameter credential: Signs in again to this account.
     public convenience init(for app: AppModel, again credential: Credential? = nil) {
         self.init(again: credential) { [weak app] credential async throws(CredentialStoreError) in
-            try await app?.signIn(credential)
+            try await app?.signIn(credential) ?? false
         }
     }
 
     init(
         again credential: Credential? = nil,
-        finish: @escaping @MainActor (Credential) async throws(CredentialStoreError) -> Void
+        finish: @escaping @MainActor (Credential) async throws(CredentialStoreError) -> Bool
     ) {
         renewed = credential
         server = credential?.address
@@ -125,7 +126,10 @@ public final class SignInModel {
     }
 
     private func keep(_ credential: Credential) async throws(SignInProblem) {
-        do { try await finish(credential) } catch { throw .notKept(error) }
+        let isKept: Bool
+        do { isKept = try await finish(credential) } catch { throw .notKept(error) }
         (password, code) = ("", "")
+        // The code went with the password.
+        if !isKept, step == .code { step = .password }
     }
 }

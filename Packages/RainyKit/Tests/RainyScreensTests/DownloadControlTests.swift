@@ -93,6 +93,39 @@ struct DownloadControlTests {
         #expect(!account.isHere(songs[0]))
     }
 
+    /// The server does not know the song any more, or has lost its file.
+    @Test(arguments: [true, false])
+    func removingSaysWhenItTakesTheLastCopy(isGone: Bool) async throws {
+        let time = ManualTime()
+        let account = try await signIn(at: time)
+        navigator.perform(.download, on: album, for: account)
+        try await finish(account)
+        navigator.perform(.remove, on: album, for: account)
+        #expect(navigator.downloadRemoval.loss == .nothing)
+        #expect(account.loss(with: .song(songs[0])) == .nothing)
+
+        rainy.change { if isGone { $0.gone = ["s1"] } else { $0.missing = ["s1"] } }
+        time.pass(900)
+        account.session.downloads.libraryChanged()
+        try await until("the check") { account.loss(with: .song(songs[0])) == .everything }
+        #expect(account.isHere(songs[0]))
+        #expect(account.loss(with: .song(songs[1])) == .nothing)
+        navigator.perform(.remove, on: album, for: account)
+        #expect(navigator.downloadRemoval.loss == .some)
+        #expect(account.songsOnlyHere.map(\.id) == ["s1"], "The page of the album has what the server has")
+
+        // Another download that has the song keeps it.
+        account.perform(.download, on: songs[0])
+        #expect(account.isHere(songs[0]))
+        #expect(account.loss(with: album) == .nothing)
+        #expect(account.loss(with: .song(songs[0])) == .everything)
+        #expect(account.lossWithDownloads == .some)
+        #expect(account.songsOnlyHere.isEmpty, "It is among the songs that were downloaded by themselves")
+
+        account.perform(.remove, on: songs[0])
+        #expect(account.lossWithDownloads == .nothing)
+    }
+
     @Test func whatCannotBeHadCanBeTriedAgain() async throws {
         rainy.change { $0.music.files = ["s1": Data("noise".utf8)] }
         let account = try await signIn()
@@ -226,6 +259,52 @@ struct DownloadControlTests {
         #expect(LibrarySection.allCases == [.albums, .artists, .songs, .favorites, .downloads, .listening, .radio])
     }
 
+    // MARK: The settings
+
+    @Test func theSettingsSayWhyNothingCanBeDownloaded() async throws {
+        let account = try await signIn()
+        #expect(account.downloadObstacle == nil)
+        for (pause, obstacle) in [
+            (DownloadPause.noSpace, DownloadObstacle.noSpace), (.noStorage, .noStorage), (.needsWiFi, nil),
+            (.lowDataMode, nil),
+        ] {
+            account.session.downloads.hold(pause)
+            #expect(account.downloadObstacle == obstacle)
+        }
+        // Another copy of the app has the database.
+        let second = try await Account.signedIn(to: rainy, in: directory)
+        try await until { second.downloadObstacle == .noStorage }
+        #expect(!second.hasDownloads)
+    }
+
+    @Test func onlyTheServerCanAllowDownloads() async throws {
+        let demo = try await Account.signedIn(to: rainy, token: nil)
+        #expect(demo.downloadObstacle == .demo)
+        rainy.change { $0.music.mayDownload = false }
+        let account = try await Account.signedIn(to: rainy, in: directory)
+        try await until { account.downloadObstacle == .notAllowed }
+        #expect([DownloadObstacle.demo, .notAllowed, .noSpace, .noStorage].map(\.isFinal) == [true, true, false, false])
+    }
+
+    @Test func everythingCanBeRemovedAtOnce() async throws {
+        let time = ManualTime()
+        let account = try await signIn(at: time)
+        navigator.perform(.download, on: album, for: account)
+        account.perform(.download, on: FakeRainy.tracks[0])
+        try await finish(account)
+        #expect(account.lossWithDownloads == .nothing)
+        rainy.change { $0.gone = ["t1"]; $0.songs = [] }
+        time.pass(900)
+        account.session.downloads.libraryChanged()
+        try await until("the check") { account.lossWithDownloads == .some }
+
+        account.removeAllDownloads()
+        #expect(account.downloadedCollections.isEmpty && account.downloadedSongs.isEmpty)
+        #expect((account.downloadedCount, account.downloadedByteCount) == (0, 0))
+        #expect(account.lossWithDownloads == .nothing)
+        #expect(!account.isHere(songs[0]))
+    }
+
     // MARK: The page
 
     @Test func thePageHasEverythingWithTheLatestFirst() async throws {
@@ -301,6 +380,7 @@ struct DownloadControlTests {
         let collection = try #require(account.downloadedCollections.first)
         #expect(collection.page == .download(.album("a1")))
         #expect(collection.album?.name == "Album a1")
+        #expect(account.songsOnlyHere.isEmpty, "Its own page shows them")
         #expect(account.downloadedTracks(of: .album("a1")).map(\.id) == ["s1", "s2"])
         account.playDownload(.album("a1"), from: 1)
         #expect(account.player.queue.map(\.track?.id) == ["s1", "s2"])
@@ -309,6 +389,7 @@ struct DownloadControlTests {
         // When it is removed, nothing is left for its page.
         navigator.open(.download(.album("a1")))
         navigator.perform(.remove, on: collection.item, for: account)
+        #expect(navigator.downloadRemoval.loss == .everything)
         navigator.removeDownload(from: account)
         #expect(navigator.page == nil)
         #expect(account.downloadedCollections.isEmpty)

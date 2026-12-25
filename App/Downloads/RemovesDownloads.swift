@@ -17,12 +17,8 @@ private struct RemovesDownloads: ViewModifier {
         content.alert(title, isPresented: $removal.isAsking, presenting: removal.item) { _ in
             Button("Remove Download", role: .destructive) { navigator.removeDownload(from: account) }
             Button("Cancel", role: .cancel) {}
-        } message: { item in
-            if account.isOnlyHere(item) {
-                Text("Your server doesn’t have it. After this, you can’t download it again.")
-            } else {
-                Text("The songs stay on your server.")
-            }
+        } message: { _ in
+            Text(removal.loss.text)
         }
     }
 

@@ -4,7 +4,6 @@ import SwiftUI
 
 struct AccountSettings: View {
     let account: Account
-    @Environment(AppModel.self) private var app
     @State private var version: String?
     @State private var isAsking = false
 
@@ -16,11 +15,7 @@ struct AccountSettings: View {
             if let version { LabeledContent("Server Version", value: version) }
             Button("Sign Out", role: .destructive) { isAsking = true }
                 .disabled(account.isSigningOut)
-                .confirmationDialog("Sign out of this server?", isPresented: $isAsking, titleVisibility: .visible) {
-                    Button("Sign Out", role: .destructive) { Task { await app.signOut() } }
-                } message: {
-                    Text("The queue, covers, and recent searches on this device are removed.")
-                }
+                .confirmsSignOut(of: account, isPresented: $isAsking)
         } header: {
             Text("Account")
                 .foregroundStyle(.sectionTitle)

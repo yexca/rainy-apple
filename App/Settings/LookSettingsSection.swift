@@ -15,7 +15,7 @@ struct LookSettingsSection: View {
             The cover of the page you are on, or of the song that plays, colors the whole app. Now Playing always has \
             the colors of its cover.
             """)
-            .foregroundStyle(.quiet)
+            .foregroundStyle(.sectionTitle)
         }
     }
 }

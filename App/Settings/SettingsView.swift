@@ -12,6 +12,8 @@ struct SettingsView: View {
                     LookSettingsSection(app: app)
                     MascotSection(app: app)
                     PlaybackSettings(player: account.player)
+                    DownloadSettingsSection(app: app, account: account)
+                    AboutSection()
                 }
                 .coverColoredRows()
             }

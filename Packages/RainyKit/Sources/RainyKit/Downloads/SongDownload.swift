@@ -18,6 +18,8 @@ public final class SongDownload: Identifiable {
     public internal(set) var progress = 0.0
     /// The song is on this device, and the server does not have it any more.
     public private(set) var isGone = false
+    /// The server could not send it again: it does not have the song any more, or misses the file.
+    public private(set) var isOnlyCopy = false
     /// It waits, but the listener stopped everything that has it.
     public internal(set) var isStopped = false
 
@@ -58,6 +60,8 @@ public final class SongDownload: Identifiable {
         if self.state != state { self.state = state }
         let isGone = state == .finished && failure == .gone
         if self.isGone != isGone { self.isGone = isGone }
+        let isOnlyCopy = isGone || state == .finished && failure == .missing
+        if self.isOnlyCopy != isOnlyCopy { self.isOnlyCopy = isOnlyCopy }
         switch state {
         case .finished: progress = 1
         case .failed: progress = 0

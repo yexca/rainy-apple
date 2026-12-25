@@ -663,6 +663,74 @@
         }
       }
     },
+    "%lld plays, favorites, or positions haven’t reached your server yet. What can’t be sent now is lost." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld play, favorite, or position hasn’t reached your server yet. If it can’t be sent now, it is lost."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld plays, favorites, or positions haven’t reached your server yet. What can’t be sent now is lost."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 条播放记录、收藏或播放进度没有发给服务器，现在发不出去就会丢失。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生履歴、お気に入り、再生位置のうち %lld 件がまだサーバーに届いていません。今送信できないものは失われます。"
+          }
+        }
+      }
+    },
+    "%lld plays, favorites, or positions that your server doesn’t have yet are lost." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld play, favorite, or position that your server doesn’t have yet is lost."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld plays, favorites, or positions that your server doesn’t have yet are lost."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有发给服务器的 %lld 条播放记录、收藏或播放进度会丢失。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだサーバーに届いていない再生履歴、お気に入り、再生位置 %lld 件は失われます。"
+          }
+        }
+      }
+    },
     "%lld songs" : {
       "localizations" : {
         "en" : {
@@ -951,6 +1019,22 @@
         }
       }
     },
+    "A demo server doesn’t offer downloads." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "演示服务器不提供下载。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デモサーバーではダウンロードできません。"
+          }
+        }
+      }
+    },
     "A mix appears once the library has songs." : {
       "localizations" : {
         "zh-Hans" : {
@@ -963,6 +1047,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ライブラリに曲が追加されると、ミックスが表示されます。"
+          }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情報"
           }
         }
       }
@@ -995,6 +1095,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アカウント"
+          }
+        }
+      }
+    },
+    "Acknowledgements" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "致谢"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "謝辞"
           }
         }
       }
@@ -1235,6 +1351,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべて再生済み"
+          }
+        }
+      }
+    },
+    "Also allows networks in Low Data Mode. Without this, downloads wait for another network. Playing music doesn’t depend on it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也包括开启了低数据模式的网络。关闭时，下载会等到换了网络再继续。播放音乐不受影响。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省データモードのネットワークも含みます。オフのときは別のネットワークにつながるまで待機します。音楽の再生には影響しません。"
+          }
+        }
+      }
+    },
+    "Also allows personal hotspots and networks in Low Data Mode. Without this, downloads wait for Wi-Fi. Playing music doesn’t depend on it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也包括个人热点和开启了低数据模式的网络。关闭时，下载会等到有 Wi-Fi 再继续。播放音乐不受影响。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネット共有と省データモードのネットワークも含みます。オフのときは Wi-Fi につながるまで待機します。音楽の再生には影響しません。"
           }
         }
       }
@@ -1991,6 +2139,38 @@
         }
       }
     },
+    "Download over Cellular" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用蜂窝网络下载"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モバイル通信でダウンロード"
+          }
+        }
+      }
+    },
+    "Download over Personal Hotspots" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用个人热点下载"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネット共有でダウンロード"
+          }
+        }
+      }
+    },
     "Downloaded" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2035,6 +2215,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ダウンロード中、%@"
+          }
+        }
+      }
+    },
+    "Downloads" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード"
           }
         }
       }
@@ -3927,6 +4123,22 @@
         }
       }
     },
+    "Only on This Device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在这台设备上"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスにのみある曲"
+          }
+        }
+      }
+    },
     "Open Homepage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4903,6 +5115,54 @@
         }
       }
     },
+    "Remove All Downloads" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除全部下载"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードをすべて削除"
+          }
+        }
+      }
+    },
+    "Remove all downloads?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除全部下载吗？"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードをすべて削除しますか？"
+          }
+        }
+      }
+    },
+    "Remove and Sign In" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除并登录"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除してサインイン"
+          }
+        }
+      }
+    },
     "Remove Download" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5027,6 +5287,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "リピート"
+          }
+        }
+      }
+    },
+    "Replace the account on this device?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要替换这台设备上的账户吗？"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスのアカウントを置き換えますか？"
           }
         }
       }
@@ -5881,6 +6157,22 @@
         }
       }
     },
+    "Storage Used" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "占用空间"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用容量"
+          }
+        }
+      }
+    },
     "Streaming Quality" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6101,6 +6393,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このデバイスの再生キュー、カバー画像、最近の検索は削除されます。"
+          }
+        }
+      }
+    },
+    "The queue, covers, recent searches, and downloads on this device are removed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台设备上的播放队列、封面、最近搜索和下载的歌曲会被移除。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスの再生キュー、カバー画像、最近の検索、ダウンロードした曲は削除されます。"
           }
         }
       }
@@ -6955,6 +7263,22 @@
         }
       }
     },
+    "Waiting, because this network is a personal hotspot. Settings can allow it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前网络是个人热点，下载暂停。可以在设置中允许。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このネットワークはインターネット共有のため待機しています。設定で許可できます。"
+          }
+        }
+      }
+    },
     "Waiting, because this network is in Low Data Mode. Settings can allow it." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7211,6 +7535,22 @@
         }
       }
     },
+    "Your account may not download songs. An administrator can allow it in Rainy’s web app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的账户没有下载权限。管理员可以在 Rainy 网页端开启。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアカウントではダウンロードできません。管理者は Rainy のウェブアプリで許可できます。"
+          }
+        }
+      }
+    },
     "Your change wasn’t saved. This is the latest version." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7223,6 +7563,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変更は保存されませんでした。最新の内容を表示しています。"
+          }
+        }
+      }
+    },
+    "Your downloads are removed, too." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载的歌曲也会被删除。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードした曲も削除されます。"
           }
         }
       }
@@ -7271,6 +7627,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "サーバーにはありません。削除すると、もう一度ダウンロードすることはできません。"
+          }
+        }
+      }
+    },
+    "Your server doesn’t have some of this music any more. After this, you can’t download it again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中有些音乐服务器上已经没有了，删除后无法再次下载。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部の音楽はもうサーバーにありません。削除すると再度ダウンロードできません。"
+          }
+        }
+      }
+    },
+    "Your server says that this is another account than before. It may have been set up anew. To go on, everything of the old account is removed from this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器说这不是原来的账户，可能是服务器重新设置过。要继续，就会移除这台设备上旧账户的全部内容。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーによると、以前とは別のアカウントです。サーバーが新しく設定し直された可能性があります。続けると、古いアカウントのデータはこのデバイスからすべて削除されます。"
           }
         }
       }
