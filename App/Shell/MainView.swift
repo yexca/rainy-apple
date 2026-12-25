@@ -10,6 +10,10 @@ struct MainView: View {
     @State private var navigator = Navigator()
     @State private var presentation = PlayerPresentation()
     @State private var covers = CoverStore()
+    @State private var colors = WindowColors()
+    #if os(macOS)
+    @State private var front = FrontPage()
+    #endif
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
 
@@ -17,6 +21,13 @@ struct MainView: View {
     /// window into a list of its own, whose back button would stand next to the one of the page.
     private var isNarrow: Bool { width == .compact || height == .compact }
     private var playlists: [Playlist] { account.playlists.value ?? [] }
+    private var page: Destination? {
+        #if os(macOS)
+        front.page
+        #else
+        navigator.page
+        #endif
+    }
 
     var body: some View {
         TabView(selection: $navigator.place) {
@@ -50,6 +61,9 @@ struct MainView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .playerChrome(presentation)
+        .hasCompanion(isNarrow: isNarrow)
+        // Before the sheets, which look as usual.
+        .showsColors(of: colors)
         .choosesPlaylists()
         .showsSegments()
         .sheet(item: $navigator.form) { PlaylistDetailsForm(form: $0) }
@@ -59,9 +73,15 @@ struct MainView: View {
         .signsInAgain()
         .dismissesNotices()
         .opensSearchWithKeys()
+        .followsCovers(colors, page: page)
+        .preparesPlayerColors()
         .environment(navigator)
         .environment(presentation)
         .environment(covers)
+        .environment(colors)
+        #if os(macOS)
+        .environment(front)
+        #endif
         .environment(\.openPage, OpenPage(navigator, presentation))
         .focusedSceneValue(\.openPage, OpenPage(navigator, presentation))
         .background(ActivityReporter { account.player.noteActivity() })

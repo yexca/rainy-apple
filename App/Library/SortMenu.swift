@@ -25,6 +25,7 @@ struct SortMenu<Sort: ListSort>: View {
             }
         }
         .pickerStyle(.inline)
+        .inBar()
         .onChange(of: sort) { order = sort.firstOrder }
     }
 }

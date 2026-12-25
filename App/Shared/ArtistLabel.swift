@@ -8,14 +8,16 @@ struct ArtistLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CoverView(cover: artist.coverArt, width: 44, cornerRadius: 100, symbol: "music.microphone")
-                .frame(width: min(pictureWidth, 72))
+            CoverView(
+                cover: artist.coverArt, width: 44, cornerRadius: 100, symbol: "music.microphone", placeholder: .artist
+            )
+            .frame(width: min(pictureWidth, 72))
             VStack(alignment: .leading, spacing: 2) {
                 Text(artist.name)
                 if artist.albumCount > 0 {
                     Text("\(artist.albumCount) albums")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
         }

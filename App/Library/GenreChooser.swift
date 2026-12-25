@@ -33,9 +33,11 @@ struct GenreChooser: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
+                        .inBar()
                 }
             }
         }
+        .environment(\.roomForMascot, .none)
         .presentationDetents([.medium, .large])
         #if os(macOS)
         .frame(width: 420, height: 480)

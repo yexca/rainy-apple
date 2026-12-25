@@ -24,6 +24,7 @@ public final class Account {
     public let stars = Stars()
     public let playlists = Loader<[Playlist]>()
     public let searches: RecentSearches
+    public let coverSeeds = CoverSeedsCache()
     /// Goes up when the listener changed a playlist here, which the server does not announce.
     private var playlistChanges = 0
     /// The latest one. A screen shows it for a while and dismisses it.

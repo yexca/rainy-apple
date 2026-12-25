@@ -44,7 +44,7 @@ struct PlaybackProgress: View {
                     if duration > 0 { Text(verbatim: "-" + max(0, duration - position).clockText) }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .accessibilityHidden(true)
             }
         case .inline:
@@ -54,7 +54,7 @@ struct PlaybackProgress: View {
                 Text(duration.clockText).frame(minWidth: 36, alignment: .leading)
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
         }
     }
 

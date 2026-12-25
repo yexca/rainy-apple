@@ -9,6 +9,7 @@ struct PlayerBar: View {
         }
         .frame(height: 60)
         .frame(maxWidth: 1000)
+        .onGlass()
         .glassEffect()
     }
 }

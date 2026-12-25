@@ -51,7 +51,7 @@ private struct StatTile<Detail: View>: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             Text(value)
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
@@ -59,7 +59,7 @@ private struct StatTile<Detail: View>: View {
                 .minimumScaleFactor(0.6)
             detail
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

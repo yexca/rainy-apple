@@ -9,9 +9,7 @@ struct FailureView: View {
     @State private var isRetrying = false
 
     var body: some View {
-        ContentUnavailableView {
-            Label(String(localized: error.title), systemImage: symbol)
-        } description: {
+        BlankPage(title: error.title, symbol: symbol, pose: pose) {
             Text(error.message)
         } actions: {
             if !isGone {
@@ -23,6 +21,14 @@ struct FailureView: View {
 
     private var isGone: Bool {
         if case .server(_, .notFound, _) = error { true } else { false }
+    }
+
+    private var pose: MascotPose {
+        switch error {
+        case .server(_, .notFound, _): .lost
+        case .server(_, .forbidden, _): .forbidden
+        default: .offline
+        }
     }
 
     private var symbol: String {

@@ -30,7 +30,7 @@ struct PickRow: View {
                         if let reason {
                             Text(reason.text)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.quiet)
                                 .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
                         }
                     }

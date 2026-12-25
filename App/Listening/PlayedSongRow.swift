@@ -10,6 +10,7 @@ struct PlayedSongRow<Detail: View>: View {
     /// Under the title.
     let artist: String
     var cover = ""
+    let placeholder: PlaceholderArt
     var rank: Int?
     @ViewBuilder let detail: Detail
     let play: () -> Void
@@ -34,7 +35,7 @@ struct PlayedSongRow<Detail: View>: View {
                     if let rank {
                         Text(rank, format: .number)
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .frame(minWidth: min(rankWidth, 44))
                     }
                     picture
@@ -47,7 +48,7 @@ struct PlayedSongRow<Detail: View>: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         detail
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .font(.subheadline)
@@ -75,7 +76,7 @@ struct PlayedSongRow<Detail: View>: View {
         if let track {
             SongLead(track: track, lead: .cover, isCurrent: isCurrent, isPlaying: account.player.isPlaying)
         } else {
-            CoverView(cover: cover, width: 44, cornerRadius: 6)
+            CoverView(cover: cover, width: 44, cornerRadius: 6, placeholder: placeholder)
                 .opacity(0.5)
         }
     }
@@ -87,12 +88,12 @@ struct PlayedSongRow<Detail: View>: View {
                 .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             if !artist.isEmpty {
                 Text(verbatim: artist)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             if track == nil {
                 Text("No Longer in the Library")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(textSize.isAccessibilitySize ? nil : 1)
             }
         }

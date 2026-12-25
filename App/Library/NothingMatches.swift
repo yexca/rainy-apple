@@ -8,9 +8,7 @@ struct NothingMatches: View {
     let filter: ListFilterModel
 
     var body: some View {
-        ContentUnavailableView {
-            Label(String(localized: title), systemImage: symbol)
-        } description: {
+        BlankPage(title: title, symbol: symbol, pose: .lost) {
             if filter.genre == nil, !filter.isStarred {
                 Text("Try a different name.")
             } else {

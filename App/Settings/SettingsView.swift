@@ -7,8 +7,13 @@ struct SettingsView: View {
     var body: some View {
         if let account = app.account {
             Form {
-                AccountSettings(account: account)
-                PlaybackSettings(player: account.player)
+                Group {
+                    AccountSettings(account: account)
+                    LookSettingsSection(app: app)
+                    MascotSection(app: app)
+                    PlaybackSettings(player: account.player)
+                }
+                .coverColoredRows()
             }
             .formStyle(.grouped)
         } else {

@@ -36,10 +36,14 @@ struct SegmentsView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .confirmsInCover()
+                }
             }
         }
         .task(id: account.version) { await model.load(from: account) }
+        .environment(\.roomForMascot, .none)
         .presentationDetents([.medium, .large])
         #if os(macOS)
         .frame(width: 460, height: 520)

@@ -10,8 +10,12 @@ struct MiniPlayer: View {
     @Environment(Account.self) private var account
     @Environment(PlayerPresentation.self) private var presentation
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    @Environment(\.coverPalette) private var palette
 
     private var player: PlayerStore { account.player }
+    private var background: AnyShapeStyle {
+        palette.map { AnyShapeStyle(Color($0.base)) } ?? AnyShapeStyle(.background)
+    }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -25,7 +29,7 @@ struct MiniPlayer: View {
                         if let artist = player.current?.artist, !artist.isEmpty, placement != .inline {
                             Text(artist)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.quiet)
                         }
                     }
                     .lineLimit(1)
@@ -49,7 +53,7 @@ struct MiniPlayer: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Over covers, the system lets the text here turn white while the glass stays light (iOS 26.5).
         // With the app's own colors and some of its background, the text is readable on any cover.
-        .background { Capsule().fill(.background.opacity(0.5)) }
+        .background { Capsule().fill(background.opacity(0.5)) }
         .environment(\.colorScheme, colorScheme)
         // The bar has one height, whatever the text size. Now Playing shows the same in full size.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

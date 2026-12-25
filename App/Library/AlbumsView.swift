@@ -33,6 +33,7 @@ struct AlbumsView: View {
                 }
                 .pageMargins()
                 PagedFooter(list: list)
+                CompanionRoom()
             }
             // Another list starts at its top.
             .id(list.query)
@@ -42,7 +43,7 @@ struct AlbumsView: View {
             if list.query?.filter.isEmpty == false {
                 NothingMatches(title: "No Matching Albums", symbol: "square.stack", filter: filter)
             } else {
-                ContentUnavailableView("No Albums Yet", systemImage: "square.stack")
+                BlankPage("No Albums Yet", symbol: "square.stack", pose: .empty)
             }
         }
         .navigationTitle("Albums")

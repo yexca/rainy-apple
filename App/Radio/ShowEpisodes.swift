@@ -10,7 +10,7 @@ struct ShowEpisodes: View {
     @Environment(Account.self) private var account
 
     var body: some View {
-        List {
+        PageList {
             header
                 .listRowSeparator(.hidden)
             if show.hasSeveralYears {
@@ -22,8 +22,9 @@ struct ShowEpisodes: View {
             } else {
                 DiscSections(tracks: show.episodes, row: row)
             }
+            CompanionRoom()
         }
-        .pageList()
+        .glowsAtTheTop(of: album.coverArt)
         .task(id: model.progressVersion(for: account)) { await model.loadProgress(from: account) }
     }
 
@@ -39,13 +40,14 @@ struct ShowEpisodes: View {
                 SongCount(count: show.episodes.count, duration: album.duration, areEpisodes: true)
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
         } buttons: {
             PlayButton(title: model.isStarted(for: account) ? "Continue" : "Play") { model.continueShow(with: account) }
                 .controlSize(.large)
                 .disabled(!model.canContinue)
         }
         .padding(.vertical, 8)
+        .environment(\.placeholderArt, album.placeholder)
     }
 
     private var years: String? {
@@ -58,6 +60,7 @@ struct ShowEpisodes: View {
             if let number = year.number { Text(verbatim: String(number)) } else { Text("No Date") }
         }
         .font(.headline)
+        .foregroundStyle(.sectionTitle)
     }
 
     private func rows(of episodes: [Track]) -> some View { ForEach(episodes, content: row) }

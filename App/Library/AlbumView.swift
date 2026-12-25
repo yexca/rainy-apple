@@ -25,17 +25,19 @@ struct AlbumView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .notesCover(album?.coverArt, of: .album(model.id), error: model.loader.error)
         .refreshable { await model.reload(from: account) }
         .task(id: account.version) { await model.load(from: account) }
         .toolbar {
             if let album {
-                ToolbarItem(placement: .primaryAction) { StarButton(item: album) }
+                ToolbarItem(placement: .primaryAction) { StarButton(item: album).inBar() }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("More", systemImage: "ellipsis") {
                         CollectionActions(collection: .album(album.id))
                         Divider()
                         ArtistLinks(artists: album.artists, fallback: album.artistId, page: .album(album.id))
                     }
+                    .inBar()
                 }
             }
         }

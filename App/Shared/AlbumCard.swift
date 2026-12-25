@@ -17,7 +17,7 @@ struct AlbumCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 CoverView(
                     cover: album.coverArt, width: 180, cornerRadius: 10,
-                    symbol: album.program ? "mic" : "square.stack")
+                    symbol: album.program ? "mic" : "square.stack", placeholder: album.placeholder)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(album.name)
@@ -30,7 +30,7 @@ struct AlbumCard: View {
                         }
                     }
                     (note ?? Text(verbatim: showsYear && album.year > 0 ? String(album.year) : album.artist))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .lineLimit(note != nil || textSize.isAccessibilitySize ? 2 : 1)
                 }
                 .font(.subheadline)

@@ -11,6 +11,7 @@ struct FavoriteAlbums: View {
             ScrollView {
                 CoverGrid { ForEach(albums) { AlbumCard(album: $0) } }
                     .pageMargins()
+                CompanionRoom()
             }
         }
     }

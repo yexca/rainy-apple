@@ -8,7 +8,7 @@ struct MixSongs: View {
     @Environment(Account.self) private var account
 
     var body: some View {
-        List {
+        PageList {
             header
                 .listRowSeparator(.hidden)
             ForEach(mix.tracks) { track in
@@ -16,8 +16,8 @@ struct MixSongs: View {
                     account.play(mix.tracks, from: mix.tracks.firstIndex { $0.id == track.id })
                 }
             }
+            CompanionRoom()
         }
-        .pageList()
     }
 
     private var header: some View {
@@ -29,7 +29,7 @@ struct MixSongs: View {
                 SongCount(count: mix.tracks.count, duration: mix.tracks.reduce(0) { $0 + $1.duration })
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
         } buttons: {
             PlayButtons { account.play(mix.tracks, shuffled: $0) }
         }

@@ -26,7 +26,7 @@ struct RainyApp: App {
 
         #if os(macOS)
         Settings {
-            SettingsView()
+            SettingsWindow()
                 .environment(app)
                 .frame(width: 520)
                 .frame(minHeight: 420)

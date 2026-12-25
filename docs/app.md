@@ -12,6 +12,8 @@ the package, where it is tested without a screen.
 | `App/SignIn`, `Home`, `Library`, `Listening`, `Radio`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
 | `App/Segments` | The songs inside one file |
 | `App/Player` | The player at the bottom, Now Playing, queue, and lyrics |
+| `App/Mascot` | The pictures of the mascot, pages with nothing to show, and the companion in the corner |
+| `App/Colors` | The colors of covers: reading the pixels, backgrounds, text and accent colors |
 | `App/Shared` | What several parts use: covers, rows, headers, placeholders, error texts |
 | `App/Localizable.xcstrings`, `App/InfoPlist.xcstrings` | All texts |
 | `Config` | Every build setting; the project file has none of its own |
@@ -21,6 +23,8 @@ the package, where it is tested without a screen.
 | `RainyScreens/Listening` | Periods, the listening report, and the history |
 | `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, songs inside a file, lyrics |
 | `RainyScreens/Playlists` | Changing a playlist |
+| `RainyScreens/Mascot` | Which picture stands for a missing cover, what the companion does and says, and the two switches |
+| `RainyScreens/Colors` | Colors out of a cover, their contrast, and which cover counts |
 
 ## Signing In
 
@@ -76,6 +80,9 @@ opened on top of it, for each place.
   page: if they asked, too, the question would close with them.
 - On an iPad, a page in a window that became wider would take touches only where
   the smaller window was. `fillsTouchArea()` works around this error of UIKit.
+- On a Mac, a place that the listener comes back to shows its first page, and
+  from then on the system no longer tells `Navigator` which pages are open there.
+  So the pages themselves tell `FrontPage` which one is in front.
 - A playlist that is gone, wherever it was deleted, has no place any more, and
   its page closes in every window.
 - The layout follows the size of the window, not the device.
@@ -254,8 +261,10 @@ opened on top of it, for each place.
 - A `TabView` does not shrink its pages when a panel needs room, so the window
   gets wider when the panel opens. The bar leaves out the volume, then the
   title and progress, when a page is narrow.
-- Now Playing has a dark background made from the cover, so it always uses the
-  dark appearance.
+- Now Playing has a dark background in the [colors of the
+  cover](#colors-from-covers), so it always uses the dark appearance. The colors
+  flow while the music plays and rest where they are in a pause, when the cover
+  is a little smaller, too.
 - The Mac app plays on without a window, and saves before it ends.
 
 ### Lyrics
@@ -315,13 +324,127 @@ go to the sidebar behind it.
 
 ## Look
 
-- System components and materials; the accent color is the web app's blue.
+- System components and materials; the accent color is the web app's blue, unless
+  a cover gives another one.
 - `ProminentFill` is the fill of a prominent button. White text on the accent
   color is hard to read in the dark appearance.
 - Every size of text works. With the accessibility sizes, headers and rows
   stack, and Now Playing leaves out the title when it shows a panel.
 - Every symbol button has a label, and a state is never shown by color alone.
 - Motion stops when the listener reduces it.
+
+### The Mascot
+
+The pictures are the web app's and are not drawn over. They are decoration, so
+VoiceOver passes them by. Two switches in the settings, kept on the device, turn
+the illustrations and the companion off; an iPhone, which has no companion, shows
+only the first. Without the illustrations, covers and pages have symbols and
+colors.
+
+A picture stands for a missing cover:
+
+- `PlaceholderArt` picks one of three for a song or an album, from the name of
+  the album or else the title, with the numbers of the web app's
+  `placeholderArt`. Both apps show the same one, and the songs of an album look
+  like their album.
+- Artists, playlists, and stations have one picture each. A list of stations
+  keeps the colors and symbols, which tell the stations apart.
+- A cover on its way is a plain surface. The mascot appears when there is no
+  cover or it cannot be loaded, and `CoverStore` remembers that, so scrolling
+  does not make a cover flicker.
+- `CollectionHeader` takes the picture from `placeholderArt` in the environment.
+
+`BlankPage` is the page with nothing to show:
+
+| Page | Pose |
+| --- | --- |
+| Nothing there yet | `empty` |
+| Nothing found, or gone | `lost` |
+| No permission | `forbidden` |
+| The server cannot be reached, and other errors | `offline` |
+| A listening report without plays | `report` |
+
+- The picture gets smaller, and then a symbol, where the page is low. The text
+  matters more. With the accessibility sizes, there is only the symbol.
+- `roomForMascot` in the environment says how much room there is. Panels and
+  small sheets have none and keep their symbols.
+- Signing in shows `welcome`, the recap of a month `happy`, and the settings
+  `settings`.
+
+The companion stands above the right end of the player, on an iPad and a Mac:
+
+- She sways while something plays, waves when it stops, and falls asleep after 2
+  minutes. `Companion` decides that, with the time passed in.
+- A click makes her say a line for a few seconds. Her menu hides her, a notice
+  says where to find her again, and VoiceOver has both as actions.
+- She belongs to the page (`standsCompanion()`), so a panel moves her and sheets
+  and Now Playing cover her. A window with the places of a narrow one has none,
+  and she leaves while the keyboard is there.
+- Only her outline takes clicks. What scrolls on a page ends with a
+  `CompanionRoom`, so its end can move out from under her. It is content because
+  a scroll view on the Mac passes no clicks on where it has a margin.
+
+### Colors from Covers
+
+With "Immersive Mode", which is on until the listener turns it off, a cover
+colors the whole window: the background, the accent color, filled buttons, and
+text that is less important. Without it, only Now Playing has the colors of its
+cover.
+
+Which cover counts, `WindowColors` decides:
+
+- The album, artist, or playlist in front comes first. On every other page, and
+  when that one has no cover, it is the song that plays. Without either, the app
+  looks as usual. A placeholder gives no colors.
+- While the page in front does not know its cover yet, the colors stay as they
+  are, so they change once and not twice. A page that cannot be loaded counts as
+  one without a cover of its own.
+- Colors glide in 0.6 seconds. When the next cover comes earlier, they go on from
+  where they are.
+
+How the colors come about:
+
+- `CoverSeeds` finds the main and the most vivid color in the pixels of a small
+  copy of the cover, once for each cover (`CoverSeedsCache`), and not on the main
+  thread. It takes a cover that is loaded already. Otherwise it asks for the
+  smallest size the app uses, which the mini player needs, too.
+- `CoverPalette` makes the colors for the light and the dark appearance. The
+  appearance is always the listener's: a dark cover makes no dark app.
+- Black or white text, `.quiet` text, and the accent color have a contrast of at
+  least 4.5:1 on every part of the background, also where two colors meet and
+  below the glow of a cover. Tests hold this for many random covers.
+- A cover without color keeps the blue of the app.
+
+In views:
+
+- Text that is less important is `.quiet`, not `.secondary`: the system's gray is
+  too faint on a color. Without colors, both are the same.
+- A page with a list is a `PageList`, so that the background shows through.
+- What stands on glass is `onGlass()`, and symbols in a bar are `inBar()`. Glass
+  changes with what lies below it, and the system's own colors change with it.
+- What scrolls below the bars at the top disappears under the colors of the page,
+  which are drawn there once more (`hidesBelowTheTitle()`). The system's own soft
+  edge would make the title white when a dark cover passes below, and leave it so
+  on a pale page. On a Mac, the toolbar has a band in the color of the page.
+- The button that ends something in a toolbar is `confirmsInCover()`. By itself it
+  would stay blue.
+- The page of an album, an artist, or a playlist has the glow of its cover at the
+  top (`glowsAtTheTop(of:)`), which scrolls with the page. Without a cover of its
+  own it has none.
+- Menus and sheets look as usual and have only the accent color. The settings are
+  the exception: they show the colors.
+
+When the colors give way:
+
+| The listener has | The app |
+| --- | --- |
+| Increased contrast, or reduced transparency | Looks as usual. Now Playing has one dark color of its cover |
+| Reduced motion | Changes colors at once. Nothing flows, and the cover keeps its size |
+| Low Power Mode | Does not flow |
+| The app in the background, or its window out of sight | Does not flow |
+
+The flowing background is moved by the system's render server, at 30 frames a
+second at most, without any work of the app.
 
 ## Project Settings
 

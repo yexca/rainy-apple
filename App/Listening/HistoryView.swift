@@ -9,11 +9,11 @@ struct HistoryView: View {
     var body: some View {
         let list = model.history
         PagedView(list: list) {
-            List {
+            PageList {
                 if let total = list.total {
                     Text("\(total) plays in this period")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .listRowSeparator(.hidden)
                         .listRowInsets(.vertical, 0)
                 }
@@ -26,12 +26,13 @@ struct HistoryView: View {
                     } header: {
                         Text(title(of: day.day))
                             .font(.headline)
+                            .foregroundStyle(.sectionTitle)
                     }
                 }
                 PagedFooter(list: list)
                     .listRowSeparator(.hidden)
+                CompanionRoom()
             }
-            .pageList()
             .outdated(model.isOutdated)
             // Another list starts at its top.
             .id(list.query)
@@ -61,7 +62,9 @@ private struct HistoryRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        PlayedSongRow(track: play.playable, title: play.title, artist: artistAndAlbum) {
+        PlayedSongRow(
+            track: play.playable, title: play.title, artist: artistAndAlbum, placeholder: play.placeholder
+        ) {
             VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                 if let time = play.playedAt { Text(time, format: .dateTime.hour().minute()) }
                 if !play.client.isEmpty {

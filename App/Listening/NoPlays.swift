@@ -7,15 +7,14 @@ struct NoPlays: View {
 
     var body: some View {
         if model.hasNeverPlayed == true {
-            ContentUnavailableView(
-                "No Plays Yet", systemImage: "chart.bar",
-                description: Text(
-                    "Songs from Rainy and connected apps appear here once you have played half of them, or 4 minutes.")
+            BlankPage(
+                "No Plays Yet", symbol: "chart.bar", pose: .report, description:
+                    "Songs from Rainy and connected apps appear here once you have played half of them, or 4 minutes."
             )
         } else {
-            ContentUnavailableView(
-                "No Plays in This Period", systemImage: "chart.bar",
-                description: Text("Choose a longer period, or play some music.")
+            BlankPage(
+                "No Plays in This Period", symbol: "chart.bar", pose: .report,
+                description: "Choose a longer period, or play some music."
             )
         }
     }

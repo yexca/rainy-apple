@@ -21,15 +21,15 @@ struct SongsView: View {
 
     var body: some View {
         PagedView(list: list) {
-            List {
+            PageList {
                 ForEach(list.items) { track in
                     SongRow(track: track, page: .section(.songs)) { play(track) }
                         .onAppear { Task { await list.appeared(track) } }
                 }
                 PagedFooter(list: list)
                     .listRowSeparator(.hidden)
+                CompanionRoom()
             }
-            .pageList()
             // Another list starts at its top.
             .id(list.query)
         } placeholder: {
@@ -38,7 +38,7 @@ struct SongsView: View {
             if list.query?.filter.isEmpty == false {
                 NothingMatches(title: "No Matching Songs", symbol: "music.note", filter: filter)
             } else {
-                ContentUnavailableView("No Songs Yet", systemImage: "music.note")
+                BlankPage("No Songs Yet", symbol: "music.note", pose: .empty)
             }
         }
         .navigationTitle("Songs")

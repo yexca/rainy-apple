@@ -9,7 +9,7 @@ struct RecentSearchesView: View {
         if account.searches.texts.isEmpty {
             ContentUnavailableView("Search Your Library", systemImage: "magnifyingglass")
         } else {
-            List {
+            PageList {
                 Section {
                     ForEach(account.searches.texts, id: \.self) { text in
                         Button { choose(text) } label: {
@@ -24,13 +24,14 @@ struct RecentSearchesView: View {
                 } header: {
                     HStack {
                         Text("Recent Searches")
+                            .foregroundStyle(.sectionTitle)
                         Spacer()
                         Button("Clear") { account.searches.clear() }
                             .buttonStyle(.borderless)
                     }
                 }
+                CompanionRoom()
             }
-            .pageList()
         }
     }
 

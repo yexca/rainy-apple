@@ -27,5 +27,6 @@ struct FilterMenu: View {
                 Button("Clear Filters", systemImage: "xmark") { filter.clear() }
             }
         }
+        .inBar()
     }
 }

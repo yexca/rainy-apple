@@ -25,7 +25,11 @@ struct SearchView: View {
                     SearchResults(result: result, playlists: search.playlists(in: playlists), keep: keep)
                         .connectionBanner(search.error, retry: ask)
                 } else {
-                    ContentUnavailableView.search(text: search.term)
+                    // In the words of the system's own view, which only has a symbol.
+                    BlankPage(
+                        "No Results for “\(search.term)”", symbol: "magnifyingglass", pose: .lost,
+                        description: "Check the spelling or try a new search."
+                    )
                 }
             } else if let error = search.error {
                 FailureView(error: error, retry: ask)

@@ -13,9 +13,9 @@ struct MixView: View {
     var body: some View {
         LoadedView(loader: model.mix(kind)) { mix in
             if mix.tracks.isEmpty {
-                ContentUnavailableView(
-                    "Nothing to Pick Yet", systemImage: "sparkles",
-                    description: Text("A mix appears once the library has songs.")
+                BlankPage(
+                    "Nothing to Pick Yet", symbol: "sparkles", pose: .empty,
+                    description: "A mix appears once the library has songs."
                 )
             } else {
                 MixSongs(mix: mix)
@@ -33,6 +33,7 @@ struct MixView: View {
             if !tracks.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
                     Menu("More", systemImage: "ellipsis") { CollectionActions(collection: .songs(tracks)) }
+                        .inBar()
                 }
             }
         }

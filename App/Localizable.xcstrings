@@ -973,6 +973,22 @@
         }
       }
     },
+    "Appearance" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外観"
+          }
+        }
+      }
+    },
     "Appears On" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1085,6 +1101,22 @@
         }
       }
     },
+    "Bring her back in Settings › Mascot." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在“设置 › 看板娘”中重新打开。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定 › マスコット」からいつでも戻せます。"
+          }
+        }
+      }
+    },
     "By %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1177,6 +1209,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "グラフの値"
+          }
+        }
+      }
+    },
+    "Check the spelling or try a new search." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查拼写或尝试新搜索词。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペルをチェックするか、新規検索をしてみてください。"
           }
         }
       }
@@ -1353,6 +1401,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "変換形式"
+          }
+        }
+      }
+    },
+    "Corner Companion" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角落陪伴"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面隅のパートナー"
           }
         }
       }
@@ -1981,6 +2045,22 @@
         }
       }
     },
+    "Hide the Mascot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏看板娘"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マスコットを非表示にする"
+          }
+        }
+      }
+    },
     "History" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2025,6 +2105,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "時間"
+          }
+        }
+      }
+    },
+    "Illustrations" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插画"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イラスト"
+          }
+        }
+      }
+    },
+    "Immersive Mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沉浸模式"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イマーシブモード"
           }
         }
       }
@@ -2315,6 +2427,22 @@
         }
       }
     },
+    "Listening to “%@” with you ♪" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在和你一起听《%@》♪"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を一緒に聴いています ♪"
+          }
+        }
+      }
+    },
     "Live" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2473,6 +2601,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "多"
+          }
+        }
+      }
+    },
+    "Mascot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板娘"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マスコット"
           }
         }
       }
@@ -3049,6 +3193,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ラジオ局がまだありません"
+          }
+        }
+      }
+    },
+    "No Results for “%@”" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到“%@”的相关结果"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”の検索結果なし"
           }
         }
       }
@@ -3837,6 +3997,22 @@
         }
       }
     },
+    "Press Space to play or pause." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按空格键可以播放或暂停哦。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space キーで再生・一時停止できますよ。"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3993,6 +4169,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "デバイスのロックを一度解除すると、Rainy がアカウントを読み込めるようになります。"
+          }
+        }
+      }
+    },
+    "Rainy days are for music." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下雨天最适合听歌了。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雨の日は音楽日和ですね。"
+          }
+        }
+      }
+    },
+    "Rainy’s mascot keeps you company on empty pages, errors and the sign-in screen, and listens along from the corner." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板娘会出现在空页面、出错提示和登录页上，还会在角落里陪你一起听歌。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy のマスコットは、空のページやエラー画面、サインイン画面に寄り添い、画面の隅で一緒に音楽を聴いてくれます。"
+          }
+        }
+      }
+    },
+    "Rainy’s mascot keeps you company on empty pages, errors and the sign-in screen." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板娘会出现在空页面、出错提示和登录页上。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy のマスコットが、空のページやエラー画面、サインイン画面に登場します。"
+          }
+        }
+      }
+    },
+    "Rainy’s mascot — say hi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy 看板娘——打个招呼"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy のマスコット — あいさつしよう"
           }
         }
       }
@@ -4493,6 +4733,22 @@
         }
       }
     },
+    "Show her in the bottom-right corner. She reacts to playback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在右下角显示看板娘，她会随播放状态变化。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面の右下に表示します。再生状態に合わせて反応します。"
+          }
+        }
+      }
+    },
     "Show the %lld songs in this file" : {
       "localizations" : {
         "en" : {
@@ -4523,6 +4779,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このファイル内の %lld 曲を表示"
+          }
+        }
+      }
+    },
+    "Show the mascot in place of missing covers, and on empty, error, and sign-in screens." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在没有封面的地方、空状态、错误页和登录页显示看板娘插画。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カバーがない場所と、空状態・エラー・サインイン画面にマスコットを表示します。"
           }
         }
       }
@@ -5051,6 +5323,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このデバイスからアカウントを削除できませんでした。"
+          }
+        }
+      }
+    },
+    "The cover of the page you are on, or of the song that plays, colors the whole app. Now Playing always has the colors of its cover." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个应用跟随当前页面的封面颜色，其他页面跟随正在播放的歌曲。“正在播放”始终使用封面的颜色。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示中のページのカバーの色がアプリ全体に反映されます。それ以外の画面では再生中の曲の色になります。「再生中」には常にカバーの色が使われます。"
+          }
+        }
+      }
+    },
+    "The mascot is hidden" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板娘已隐藏"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マスコットを非表示にしました"
           }
         }
       }
@@ -5807,6 +6111,22 @@
         }
       }
     },
+    "What shall we listen to today?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天想听点什么？"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は何を聴きましょうか？"
+          }
+        }
+      }
+    },
     "When You Listen" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5999,6 +6319,22 @@
         }
       }
     },
+    "Your library, your rules ♪" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的曲库，你做主 ♪"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのライブラリ、あなたのスタイル ♪"
+          }
+        }
+      }
+    },
     "Your session has ended. The music and the queue stay where they are." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6043,6 +6379,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オフラインです"
+          }
+        }
+      }
+    },
+    "Zzz… play something to wake me up." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呼……放首歌叫醒我吧。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すやぁ…何か再生して起こしてくださいね。"
           }
         }
       }

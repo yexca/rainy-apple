@@ -8,7 +8,7 @@ struct AlbumSongs: View {
     @Environment(Account.self) private var account
 
     var body: some View {
-        List {
+        PageList {
             header
                 .listRowSeparator(.hidden)
             DiscSections(tracks: detail.tracks) { track in
@@ -19,8 +19,9 @@ struct AlbumSongs: View {
                     account.play(detail.tracks, from: detail.tracks.firstIndex { $0.id == track.id })
                 }
             }
+            CompanionRoom()
         }
-        .pageList()
+        .glowsAtTheTop(of: detail.album.coverArt)
     }
 
     private var header: some View {
@@ -35,10 +36,11 @@ struct AlbumSongs: View {
                 SongCount(count: detail.tracks.count, duration: detail.album.duration)
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
         } buttons: {
             PlayButtons { account.play(detail.tracks, shuffled: $0) }
         }
         .padding(.vertical, 8)
+        .environment(\.placeholderArt, detail.album.placeholder)
     }
 }

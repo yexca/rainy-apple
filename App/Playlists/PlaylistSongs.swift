@@ -13,14 +13,15 @@ struct PlaylistSongs: View {
     private var tracks: [Track] { rows.map(\.track) }
 
     var body: some View {
-        List {
+        PageList {
             header
                 .listRowSeparator(.hidden)
             if rows.isEmpty {
-                ContentUnavailableView(
-                    "This Playlist Is Empty", systemImage: "music.note.list",
-                    description: Text("Use “Add to Playlist” on any song or album to fill it.")
+                BlankPage(
+                    "This Playlist Is Empty", symbol: "music.note.list", pose: .empty,
+                    description: "Use “Add to Playlist” on any song or album to fill it."
                 )
+                .environment(\.roomForMascot, .belowHeader)
                 .listRowSeparator(.hidden)
             }
             ForEach(rows) { row in
@@ -29,8 +30,9 @@ struct PlaylistSongs: View {
                     account.play(tracks, from: rows.firstIndex { $0.id == row.id })
                 }
             }
+            CompanionRoom()
         }
-        .pageList()
+        .glowsAtTheTop(of: playlist.coverArt)
     }
 
     private var header: some View {
@@ -43,12 +45,13 @@ struct PlaylistSongs: View {
                 SongCount(count: rows.count, duration: rows.reduce(0) { $0 + $1.track.duration })
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
         } buttons: {
             if !rows.isEmpty {
                 PlayButtons { account.play(tracks, shuffled: $0) }
             }
         }
         .padding(.vertical, 8)
+        .environment(\.placeholderArt, .playlist)
     }
 }

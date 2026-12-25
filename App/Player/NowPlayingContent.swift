@@ -22,6 +22,7 @@ struct NowPlayingContent: View {
     let entry: QueueEntry
     let arrangement: Arrangement
 
+    @Environment(Account.self) private var account
     @Environment(PlayerPresentation.self) private var presentation
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
@@ -72,9 +73,14 @@ struct NowPlayingContent: View {
         }
     }
 
+    /// While the music rests, the cover is a little smaller.
+    private var coverScale: Double { account.player.isPlaying || reducesMotion ? 1 : 0.86 }
+
     private var cover: some View {
         EntryCover(entry: entry, width: 420, cornerRadius: 16)
             .shadow(color: .black.opacity(0.35), radius: 24, y: 12)
+            .scaleEffect(coverScale)
+            .animation(.spring(duration: 0.5, bounce: 0.35), value: coverScale)
             .frame(maxWidth: 480, maxHeight: .infinity)
             .padding(.vertical, 8)
     }

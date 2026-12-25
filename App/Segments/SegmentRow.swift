@@ -24,7 +24,7 @@ struct SegmentRow: View {
                     } else {
                         Text(segment.position, format: .number)
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .frame(width: min(numberWidth, 56))
@@ -33,7 +33,7 @@ struct SegmentRow: View {
                         .font(.body)
                         .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                     byline
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
                 .multilineTextAlignment(.leading)
@@ -41,7 +41,7 @@ struct SegmentRow: View {
                 if length > 0 {
                     Text(length.clockText)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .accessibilityLabel(length.spokenText)
                 }
             }

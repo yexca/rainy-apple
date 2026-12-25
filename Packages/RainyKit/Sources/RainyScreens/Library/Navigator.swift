@@ -39,6 +39,9 @@ public final class Navigator {
         }
     }
 
+    /// The page in front. nil for one that only a place has, such as the home page.
+    public var page: Destination? { self[path: place].last ?? place.page }
+
     /// Opens a page where the listener is, unless it is the one in front.
     public func open(_ destination: Destination) {
         if self[path: place].last != destination { self[path: place].append(destination) }
@@ -151,9 +154,9 @@ public final class Navigator {
     }
 }
 
-private extension Place {
+extension Place {
     /// What is at the bottom of its stack, where that can be a page of another place, too.
-    var page: Destination? {
+    public var page: Destination? {
         switch self {
         case .section(let section): .section(section)
         case .playlist(let id): .playlist(id)

@@ -32,7 +32,7 @@ struct PlayerBarContent: View {
                     VStack(spacing: 2) {
                         HStack {
                             Text(entry.title).fontWeight(.medium)
-                            Text(entry.artist).foregroundStyle(.secondary)
+                            Text(entry.artist).foregroundStyle(.quiet)
                             Spacer(minLength: 0)
                         }
                         .lineLimit(1)

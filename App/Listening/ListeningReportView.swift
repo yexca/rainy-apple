@@ -14,6 +14,7 @@ struct ListeningReportView: View {
                     ListeningReportContent(model: model, overview: overview)
                         .padding(.vertical)
                         .outdated(model.isOutdated)
+                    CompanionRoom()
                 }
             }
         } placeholder: {

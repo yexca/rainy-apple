@@ -21,7 +21,7 @@ struct PeopleSection: View {
                         .buttonStyle(.plain)
                     } else {
                         ArtistLabel(artist: person.artist)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
             }

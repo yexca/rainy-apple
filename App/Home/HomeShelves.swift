@@ -35,6 +35,7 @@ struct HomeShelves: View {
                 }
             }
             .padding(.vertical)
+            CompanionRoom()
         }
     }
 }

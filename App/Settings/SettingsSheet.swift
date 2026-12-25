@@ -12,8 +12,10 @@ struct SettingsSheet: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done", role: .confirm) { dismiss() }
+                            .confirmsInCover()
                     }
                 }
+                .coverColoredPage()
         }
         .showsNotices()
     }

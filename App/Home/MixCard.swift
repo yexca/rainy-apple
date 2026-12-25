@@ -21,7 +21,7 @@ struct MixCard: View {
                     period
                     if let artists {
                         artists
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .font(.subheadline)
@@ -63,6 +63,7 @@ struct MixCard: View {
         .font(.title3)
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
+        .inBar()
         .controlSize(.large)
     }
 }

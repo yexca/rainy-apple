@@ -9,10 +9,11 @@ struct QueueHeader: View {
         HStack(spacing: 4) {
             VStack(alignment: .leading) {
                 Text("Playing Next")
+                    .foregroundStyle(.sectionTitle)
                 if count > 0 {
                     Text("\(count) songs")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             Spacer()

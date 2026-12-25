@@ -22,7 +22,7 @@ struct EntryTitle: View {
                 }
             }
         }
-        .foregroundStyle(.primary, .secondary)
+        .foregroundStyle(.primary, .quiet)
         .lineLimit(textSize.isAccessibilitySize ? 2 : 1)
         .multilineTextAlignment(.leading)
     }

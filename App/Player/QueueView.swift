@@ -16,8 +16,10 @@ struct QueueView: View {
         let upcoming = upcoming
         List {
             if let current = player.current {
-                Section("Now Playing") {
+                Section {
                     QueueRow(entry: current, isCurrent: true) { player.togglePlayPause() }
+                } header: {
+                    Text("Now Playing").foregroundStyle(.sectionTitle)
                 }
                 .listRowBackground(Color.clear)
                 #if os(macOS)
@@ -42,7 +44,7 @@ struct QueueView: View {
                 }
                 if upcoming.isEmpty {
                     Text(player.awaitsSongs ? "Finding more songs like this…" : "Nothing Up Next")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             } header: {
                 QueueHeader(player: player, count: upcoming.count)

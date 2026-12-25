@@ -1,23 +1,34 @@
 import Foundation
 import RainyPlayer
 
-/// Keeps what the listener chose for the player. It belongs to the device, not to an account.
+/// Keeps what the listener chose for the player and for the look. It belongs to the device, not to an account.
 @MainActor
 struct SettingsStore {
-    private static let key = "playerSettings"
     private let defaults: UserDefaults
 
     init(_ defaults: UserDefaults) { self.defaults = defaults }
 
     var settings: PlayerSettings {
-        get {
-            let data = defaults.data(forKey: Self.key)
-            return data.flatMap { try? JSONDecoder().decode(PlayerSettings.self, from: $0) } ?? PlayerSettings()
-        }
-        nonmutating set {
-            // The first value of an observation is the one that was just read.
-            guard newValue != settings, let data = try? JSONEncoder().encode(newValue) else { return }
-            defaults.set(data, forKey: Self.key)
-        }
+        get { stored("playerSettings") ?? PlayerSettings() }
+        // The first value of an observation is the one that was just read.
+        nonmutating set { if newValue != settings { store(newValue, as: "playerSettings") } }
+    }
+
+    var look: LookSettings {
+        get { stored("lookSettings") ?? LookSettings() }
+        nonmutating set { store(newValue, as: "lookSettings") }
+    }
+
+    var mascot: MascotSettings {
+        get { stored("mascotSettings") ?? MascotSettings() }
+        nonmutating set { store(newValue, as: "mascotSettings") }
+    }
+
+    private func stored<Value: Decodable>(_ key: String) -> Value? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    }
+
+    private func store(_ value: some Encodable, as key: String) {
+        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
     }
 }

@@ -36,9 +36,11 @@ struct PlaylistChooser: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
                         .disabled(choice.isAdding)
+                        .inBar()
                 }
             }
         }
+        .environment(\.roomForMascot, .none)
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(choice.isAdding)
         #if os(macOS)

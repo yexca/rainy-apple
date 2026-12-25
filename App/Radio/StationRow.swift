@@ -36,7 +36,7 @@ struct StationRow: View {
                             .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         Text(station.host ?? String(localized: "Live radio"))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                     .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
                     .multilineTextAlignment(.leading)

@@ -99,6 +99,8 @@ struct NoticeMessage: Identifiable {
                 "Your change wasn’t saved. This is the latest version."
             )
         case .nothingToPlay: (symbol, title, detail) = ("music.note", "Nothing to play here yet", nil)
+        case .companionHidden:
+            (symbol, title, detail) = ("eye.slash", "The mascot is hidden", "Bring her back in Settings › Mascot.")
         case .failed(let error): (symbol, title, detail) = ("exclamationmark.triangle", error.title, error.message)
         case .notSignedOut:
             (symbol, title, detail) = (

@@ -26,6 +26,7 @@ struct PlaylistView: View {
         #endif
         // Leaving the page would leave the songs half arranged.
         .navigationBarBackButtonHidden(isEditing)
+        .notesCover(model.loader.value?.playlist.coverArt, of: .playlist(model.id), error: model.loader.error)
         .refreshable { await model.loader.reload() }
         .task(id: account.playlistsVersion) { await model.load(from: account) }
         .toolbar {
@@ -33,10 +34,12 @@ struct PlaylistView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { model.edit = nil }
                         .disabled(model.isSaving)
+                        .inBar()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { Task { await model.finishEditing(with: account) } }
                         .disabled(model.isSaving)
+                        .confirmsInCover()
                 }
             } else {
                 ToolbarItem(placement: .primaryAction) { PlaylistMenu(model: model) }

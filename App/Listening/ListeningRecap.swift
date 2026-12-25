@@ -34,7 +34,7 @@ struct ListeningRecap: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(summary)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             TileGrid(columns: [3, 2, 1], minimum: minimum) { facts }
         }
@@ -42,8 +42,9 @@ struct ListeningRecap: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: 20)
-                .fill(LinearGradient(
-                    colors: [.accentColor.opacity(0.18), .accentColor.opacity(0.05)],
+                .fill(.tint)
+                .mask(LinearGradient(
+                    colors: [.black.opacity(0.18), .black.opacity(0.05)],
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 ))
         }
@@ -66,7 +67,10 @@ struct ListeningRecap: View {
                 title: "Top Artist", value: artist.name, detail: String(localized: "\(artist.plays) plays"),
                 page: artist.available ? .artist(Artist.ID(artist.id)) : nil
             ) {
-                CoverView(cover: artist.coverArt, width: 44, cornerRadius: 100, symbol: "music.microphone")
+                CoverView(
+                    cover: artist.coverArt, width: 44, cornerRadius: 100, symbol: "music.microphone",
+                    placeholder: .artist
+                )
             }
         }
         if let song = report.topTracks.first {
@@ -76,7 +80,7 @@ struct ListeningRecap: View {
                 detail: song.artist.isEmpty ? plays : String(localized: "\(song.artist) · \(plays)"),
                 page: song.playable?.albumId.map(Destination.album)
             ) {
-                CoverView(cover: song.coverArt, width: 44, cornerRadius: 6)
+                CoverView(cover: song.coverArt, width: 44, cornerRadius: 6, placeholder: song.placeholder)
             }
         }
         RecapFact(
@@ -159,13 +163,13 @@ private struct RecapFact<Picture: View>: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 Text(value)
                     .font(.body.weight(.medium))
                     .lineLimit(2)
                 Text(detail)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .lineLimit(2)
             }
             .multilineTextAlignment(.leading)

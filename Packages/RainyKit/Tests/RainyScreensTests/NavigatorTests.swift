@@ -17,6 +17,18 @@ struct NavigatorTests {
         #expect(navigator[path: .search] == [.artist("r1")])
     }
 
+    @Test func thePageInFrontIsTheOneOfThePlaceOrTheLastOnTop() {
+        #expect(navigator.page == nil)
+        navigator.open(.album("a1"))
+        #expect(navigator.page == .album("a1"))
+        navigator.place = .playlist("p1")
+        #expect(navigator.page == .playlist("p1"))
+        navigator.open(.artist("r1"))
+        #expect(navigator.page == .artist("r1"))
+        navigator[path: .playlist("p1")] = []
+        #expect(navigator.page == .playlist("p1"))
+    }
+
     @Test func searchingLeavesWhatWasFoundBefore() {
         navigator.place = .search
         navigator.open(.artist("r1"))

@@ -9,16 +9,18 @@ struct PlaylistsView: View {
     var body: some View {
         LoadedView(loader: account.playlists) { playlists in
             if playlists.isEmpty {
-                ContentUnavailableView(
-                    "No Playlists Yet", systemImage: "music.note.list",
-                    description: Text("Create a playlist to collect songs for any mood or moment.")
+                BlankPage(
+                    "No Playlists Yet", symbol: "music.note.list", pose: .empty,
+                    description: "Create a playlist to collect songs for any mood or moment."
                 )
             } else {
-                List(playlists) { playlist in
-                    NavigationLink(value: Destination.playlist(playlist.id)) { PlaylistLabel(playlist: playlist) }
-                        .contextMenu { CollectionActions(collection: .playlist(playlist.id)) }
+                PageList {
+                    ForEach(playlists) { playlist in
+                        NavigationLink(value: Destination.playlist(playlist.id)) { PlaylistLabel(playlist: playlist) }
+                            .contextMenu { CollectionActions(collection: .playlist(playlist.id)) }
+                    }
+                    CompanionRoom()
                 }
-                .pageList()
             }
         } placeholder: {
             RowsPlaceholder()
@@ -30,6 +32,7 @@ struct PlaylistsView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Playlist", systemImage: "plus") { navigator.newPlaylist.isAsking = true }
                         .disabled(navigator.newPlaylist.isCreating)
+                        .inBar()
                 }
             }
         }

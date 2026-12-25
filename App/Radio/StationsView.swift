@@ -10,18 +10,18 @@ struct StationsView: View {
     var body: some View {
         LoadedView(loader: loader) { stations in
             if stations.isEmpty {
-                ContentUnavailableView(
-                    "No Radio Stations Yet", systemImage: "dot.radiowaves.left.and.right",
-                    description: Text("An administrator can add Internet radio stations in Rainy’s web app.")
+                BlankPage(
+                    "No Radio Stations Yet", symbol: "dot.radiowaves.left.and.right", pose: .empty,
+                    description: "An administrator can add Internet radio stations in Rainy’s web app."
                 )
             } else {
-                List {
+                PageList {
                     Section {
                         ForEach(stations) { StationRow(station: $0) }
                     }
                     .listSectionSeparator(.hidden, edges: .top)
+                    CompanionRoom()
                 }
-                .pageList()
             }
         } placeholder: {
             RowsPlaceholder()

@@ -34,7 +34,7 @@ struct ClockGrid: View {
                 .accessibilityHidden(true)
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             // The numbers are below, in the size the listener wants.
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             ViewThatFits(in: .horizontal) {
@@ -150,7 +150,7 @@ private struct ClockSquare: View {
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 RoundedRectangle(cornerRadius: 3)
-                    .fill(level == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                    .fill(level == 0 ? AnyShapeStyle(.quiet) : AnyShapeStyle(.tint))
                     .opacity(Self.opacities[level])
                     .scaleEffect(Self.sizes[level])
             }
@@ -171,7 +171,7 @@ private struct ClockLegend: View {
             Text("Many")
                 .padding(.leading, 2)
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .fixedSize()
         .accessibilityHidden(true)
     }

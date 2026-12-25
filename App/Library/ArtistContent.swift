@@ -25,7 +25,9 @@ struct ArtistContent: View {
                 PeopleSection(title: "Member Of", people: detail.memberOf)
             }
             .pageMargins()
+            CompanionRoom()
         }
+        .glowsAtTheTop(of: detail.artist.coverArt)
     }
 
     private var header: some View {
@@ -38,12 +40,13 @@ struct ArtistContent: View {
                 if allSongs != nil { Text("\(detail.artist.songCount) songs") }
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
         } buttons: {
             if let allSongs {
                 PlayButtons { shuffled in Task { await account.play(allSongs, shuffled: shuffled) } }
             }
         }
+        .environment(\.placeholderArt, .artist)
     }
 
     private var topSongs: some View {

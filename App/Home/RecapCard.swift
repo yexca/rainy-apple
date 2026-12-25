@@ -17,7 +17,7 @@ struct RecapCard: View {
                     Text("\(recap.month.date.monthText(withYear: false)) · \(recap.duration.lengthText)")
                     if let artist = recap.artist {
                         Text("Most played: \(artist)")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .font(.subheadline)
@@ -31,9 +31,10 @@ struct RecapCard: View {
     }
 }
 
-/// The plays of each day as a picture.
+/// The plays of each day as a picture, with the mascot next to them.
 private struct RecapArt: View {
     let days: [Int]
+    @Environment(AppModel.self) private var app
 
     private static let colors = [
         Color(red: 0.12, green: 0.44, blue: 0.92), Color(red: 0.05, green: 0.15, blue: 0.38),
@@ -46,11 +47,20 @@ private struct RecapArt: View {
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 GeometryReader { space in
-                    HStack(alignment: .bottom, spacing: 2) {
-                        ForEach(days.indices, id: \.self) { day in
-                            Capsule()
-                                // A day without music is still a day.
-                                .frame(height: max(3, space.size.height * 0.62 * Double(days[day]) / Double(most)))
+                    let showsMascot = app.mascot.showsIllustrations
+                    HStack(alignment: .bottom, spacing: 8) {
+                        HStack(alignment: .bottom, spacing: showsMascot ? 1 : 2) {
+                            ForEach(days.indices, id: \.self) { day in
+                                Capsule()
+                                    // A day without music is still a day.
+                                    .frame(height: max(3, space.size.height * 0.62 * Double(days[day]) / Double(most)))
+                            }
+                        }
+                        if showsMascot {
+                            MascotPicture(.happy)
+                                .frame(
+                                    width: space.size.width / 2, height: space.size.height * 0.85, alignment: .bottom
+                                )
                         }
                     }
                     .frame(maxHeight: .infinity, alignment: .bottom)

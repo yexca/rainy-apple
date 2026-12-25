@@ -12,7 +12,7 @@ struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(.iconOnly)
-            .foregroundStyle(isQuiet || isOn == false ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+            .foregroundStyle(isQuiet || isOn == false ? AnyShapeStyle(.quiet) : AnyShapeStyle(.primary))
             .frame(minWidth: size, minHeight: size)
             .background {
                 if isOn == true { Circle().fill(.primary.opacity(0.16)).padding(4) }

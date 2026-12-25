@@ -22,7 +22,7 @@ struct EpisodeMark: View {
             }
         }
         .font(.caption)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
     }
 
     private func bar(_ fraction: Double) -> some View {

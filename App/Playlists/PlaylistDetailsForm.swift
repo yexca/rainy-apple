@@ -43,10 +43,12 @@ struct PlaylistDetailsForm: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
                         .disabled(form.isSaving)
+                        .inBar()
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { Task { if await form.model.save(form, with: account) { dismiss() } } }
                         .disabled(!form.isValid || form.isSaving)
+                        .confirmsInCover()
                 }
             }
         }

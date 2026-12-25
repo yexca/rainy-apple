@@ -9,8 +9,10 @@ struct FavoriteArtists: View {
         if artists.isEmpty {
             NoFavorites(title: "No Favorite Artists Yet")
         } else {
-            List(artists) { ArtistRow(artist: $0) }
-                .pageList()
+            PageList {
+                ForEach(artists) { ArtistRow(artist: $0) }
+                CompanionRoom()
+            }
         }
     }
 }

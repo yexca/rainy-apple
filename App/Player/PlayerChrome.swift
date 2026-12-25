@@ -46,7 +46,9 @@ private struct PlayerChrome: ViewModifier {
 
 private struct PlayerSurroundings: ViewModifier {
     func body(content: Content) -> some View {
-        content.showsNotices()
+        content
+            .standsCompanion()
+            .showsNotices()
     }
 }
 #else
@@ -67,6 +69,8 @@ private struct PlayerChrome: ViewModifier {
                     NowPlayingView()
                         // The toolbar is hidden now, so nothing else is in this space.
                         .ignoresSafeArea(.container, edges: .top)
+                        // It moves as one, also what comes into it on the way.
+                        .geometryGroup()
                         .transition(reducesMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -82,6 +86,7 @@ private struct PlayerSurroundings: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var presentation = presentation
         content
+            .standsCompanion()
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 8) {
                     NoticeView()

@@ -4,10 +4,8 @@ struct NoFavorites: View {
     let title: LocalizedStringResource
 
     var body: some View {
-        ContentUnavailableView {
-            Label(String(localized: title), systemImage: "star")
-        } description: {
-            Text("Tap the star to keep the music you love in one place.")
-        }
+        BlankPage(
+            title, symbol: "star", pose: .empty, description: "Tap the star to keep the music you love in one place."
+        )
     }
 }

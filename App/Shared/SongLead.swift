@@ -15,7 +15,7 @@ struct SongLead: View {
     var body: some View {
         switch lead {
         case .cover:
-            CoverView(cover: track.coverArt, width: 44, cornerRadius: 6)
+            CoverView(cover: track.coverArt, width: 44, cornerRadius: 6, placeholder: track.placeholder)
                 .overlay {
                     if isCurrent {
                         RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.45))
@@ -32,7 +32,7 @@ struct SongLead: View {
                 } else if number > 0 {
                     Text(number, format: .number)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 } else {
                     Color.clear.frame(height: 1)
                 }
@@ -46,10 +46,10 @@ struct SongLead: View {
                 } else if let text = date?.dayText {
                     Text(text)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 } else {
                     Text(verbatim: "–")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .accessibilityHidden(true)
                 }
             }

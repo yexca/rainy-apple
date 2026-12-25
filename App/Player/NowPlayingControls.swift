@@ -29,7 +29,7 @@ struct NowPlayingControls: View {
             if player.phase == .reconnecting {
                 Label("Playback continues when the connection is back.", systemImage: "wifi.exclamationmark")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             TransportButtons(player: player)
             HStack {

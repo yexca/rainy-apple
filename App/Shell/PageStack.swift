@@ -11,9 +11,14 @@ struct PageStack: View {
         NavigationStack(path: $navigator[path: place]) {
             PlaceView(place: place)
                 .playerSurroundings()
+                .coverColoredPage()
+                .notesFront(place.page, isFirst: true)
                 // Not around the stack: on a Mac, a page opened on top would be without them.
                 .navigationDestination(for: Destination.self) { destination in
-                    DestinationView(destination: destination, place: place).playerSurroundings()
+                    DestinationView(destination: destination, place: place)
+                        .playerSurroundings()
+                        .coverColoredPage()
+                        .notesFront(destination)
                 }
         }
         .fillsTouchArea()

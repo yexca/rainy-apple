@@ -7,14 +7,18 @@ struct LyricLineView: View {
     let isSynced: Bool
     let showsTranslations: Bool
     let seek: () -> Void
+    @Environment(\.coverPalette) private var palette
 
     var body: some View {
         if isSynced {
-            Button(action: seek) { text }
-                .buttonStyle(.plain)
-                .opacity(isActive ? 1 : 0.5)
-                .accessibilityAddTraits(isActive ? .isSelected : [])
-                .accessibilityHint("Plays from here")
+            // On the colors of a cover, half of the opacity would be too little.
+            Button(action: seek) {
+                text.foregroundStyle(isActive || palette == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.quiet))
+            }
+            .buttonStyle(.plain)
+            .opacity(isActive || palette != nil ? 1 : 0.5)
+            .accessibilityAddTraits(isActive ? .isSelected : [])
+            .accessibilityHint("Plays from here")
         } else {
             text.textSelection(.enabled)
         }
@@ -32,7 +36,7 @@ struct LyricLineView: View {
                 ForEach(line.translations, id: \.self) { translation in
                     LyricText(text: translation)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
         }

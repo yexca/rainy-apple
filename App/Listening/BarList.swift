@@ -22,7 +22,7 @@ struct BarList: View {
                         Spacer(minLength: 0)
                         Text("\(entry.plays) plays")
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                     .font(.subheadline)
                     Capsule()

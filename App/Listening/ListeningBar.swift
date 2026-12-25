@@ -71,7 +71,7 @@ private struct PeriodRow: View {
         if let days = model.days {
             Text(days.text(on: model.today?.day))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
         if let titles = model.period.neighborTitles {
             HStack(spacing: 0) {

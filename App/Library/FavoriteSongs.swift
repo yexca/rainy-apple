@@ -10,7 +10,7 @@ struct FavoriteSongs: View {
         if tracks.isEmpty {
             NoFavorites(title: "No Favorite Songs Yet")
         } else {
-            List {
+            PageList {
                 PlayButtons { account.play(tracks, shuffled: $0) }
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
@@ -19,8 +19,8 @@ struct FavoriteSongs: View {
                         account.play(tracks, from: tracks.firstIndex { $0.id == track.id })
                     }
                 }
+                CompanionRoom()
             }
-            .pageList()
         }
     }
 }

@@ -19,11 +19,9 @@ struct ShowsView: View {
     var body: some View {
         LoadedView(loader: loader) { shows in
             if shows.isEmpty {
-                ContentUnavailableView(
-                    "No Programs Yet", systemImage: "mic",
-                    description: Text("""
-                        In Rainy’s web app, a library manager can mark folders of recorded shows as programs.
-                        """)
+                BlankPage(
+                    "No Programs Yet", symbol: "mic", pose: .empty,
+                    description: "In Rainy’s web app, a library manager can mark folders of recorded shows as programs."
                 )
             } else {
                 ScrollView {
@@ -31,6 +29,7 @@ struct ShowsView: View {
                         ForEach(shows) { AlbumCard(album: $0.album, note: $0.note) }
                     }
                     .pageMargins()
+                    CompanionRoom()
                 }
             }
         } placeholder: {

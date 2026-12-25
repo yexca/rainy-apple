@@ -27,6 +27,6 @@ struct PlayButton: View {
         }
         .buttonStyle(.borderedProminent)
         // The accent color of the dark appearance is too light behind white text.
-        .tint(Color(.prominentFill))
+        .filledByCover(otherwise: Color(.prominentFill))
     }
 }

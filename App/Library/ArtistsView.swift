@@ -53,27 +53,31 @@ struct ArtistsView: View {
         if sections.isEmpty {
             nothing
         } else {
-            List(sections) { section in
-                Section(section.letter) {
-                    ForEach(section.artists) { ArtistRow(artist: $0) }
+            PageList {
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.artists) { ArtistRow(artist: $0) }
+                    } header: {
+                        Text(section.letter).foregroundStyle(.sectionTitle)
+                    }
+                    .sectionIndexLabel(Text(section.letter))
                 }
-                .sectionIndexLabel(Text(section.letter))
+                CompanionRoom()
             }
-            .pageList()
         }
     }
 
     @ViewBuilder private var list: some View {
         if !model.list.items.isEmpty {
-            List {
+            PageList {
                 ForEach(model.list.items) { artist in
                     ArtistRow(artist: artist)
                         .onAppear { Task { await model.list.appeared(artist) } }
                 }
                 PagedFooter(list: model.list)
                     .listRowSeparator(.hidden)
+                CompanionRoom()
             }
-            .pageList()
             // Another list starts at its top.
             .id(model.list.query)
         } else if model.list.query?.filter.isEmpty == false {
@@ -83,5 +87,5 @@ struct ArtistsView: View {
         }
     }
 
-    private var nothing: some View { ContentUnavailableView("No Artists Yet", systemImage: "music.microphone") }
+    private var nothing: some View { BlankPage("No Artists Yet", symbol: "music.microphone", pose: .empty) }
 }

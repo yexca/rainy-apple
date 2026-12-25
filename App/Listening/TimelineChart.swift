@@ -7,6 +7,7 @@ import SwiftUI
 struct TimelineChart: View {
     let overview: ListeningOverview
     let measure: ListeningModel.Measure
+    @Environment(\.coverPalette) private var palette
     @State private var moment: Date?
 
     private var bucket: ListeningReport.Bucket { overview.report.bucket }
@@ -31,7 +32,7 @@ struct TimelineChart: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(selected.map(text) ?? String(localized: "Select a bar to see its plays and time."))
                 .font(.subheadline)
-                .foregroundStyle(selected == nil ? .secondary : .primary)
+                .foregroundStyle(selected == nil ? AnyShapeStyle(.quiet) : AnyShapeStyle(.primary))
                 .monospacedDigit()
                 .accessibilityHidden(true)
             Chart(overview.timeline) { interval in
@@ -62,11 +63,15 @@ struct TimelineChart: View {
                 AxisMarks { mark in
                     AxisGridLine()
                     AxisTick()
-                    if let start = mark.as(Date.self), start < lastLabel { AxisValueLabel() }
+                    if let start = mark.as(Date.self), start < lastLabel { label }
                 }
             }
             .chartYAxis {
-                AxisMarks(values: .automatic(minimumStride: measure == .plays ? 1 : 0, desiredCount: 4))
+                AxisMarks(values: .automatic(minimumStride: measure == .plays ? 1 : 0, desiredCount: 4)) { _ in
+                    AxisGridLine()
+                    AxisTick()
+                    label
+                }
             }
             .frame(height: 200)
             // The numbers are above, in the size the listener wants.
@@ -80,6 +85,10 @@ struct TimelineChart: View {
         }
         // What was selected is another bar in another period.
         .onChange(of: overview.period) { moment = nil }
+    }
+
+    @AxisMarkBuilder private var label: some AxisMark {
+        if let palette { AxisValueLabel().foregroundStyle(Color(palette.secondary)) } else { AxisValueLabel() }
     }
 
     private func text(for interval: ListeningOverview.Interval) -> String {

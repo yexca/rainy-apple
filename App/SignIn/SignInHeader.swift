@@ -4,15 +4,23 @@ import SwiftUI
 
 struct SignInHeader: View {
     let model: SignInModel
-    @ScaledMetric(relativeTo: .largeTitle) private var pictureSize = 96
+    @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var textSize
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var height
+    private var isLow: Bool { height == .compact }
+    #else
+    private let isLow = false
+    #endif
+
+    private var showsMascot: Bool { app.mascot.showsIllustrations && !textSize.isAccessibilitySize }
 
     var body: some View {
         VStack(spacing: 12) {
-            Image(.mascot)
-                .resizable()
-                .scaledToFit()
-                .frame(width: min(pictureSize, 140))
-                .accessibilityHidden(true)
+            if showsMascot {
+                MascotPicture(.welcome)
+                    .frame(height: isLow ? 90 : 130)
+            }
             Text(title)
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)

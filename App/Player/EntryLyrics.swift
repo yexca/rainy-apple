@@ -23,6 +23,7 @@ struct EntryLyrics: View {
                 Color.clear
             }
         }
+        .environment(\.roomForMascot, .none)
         .task(id: account.version) {
             await loader.update(to: account.version) { () throws(APIError) in try await account.lyrics(of: entry) }
         }

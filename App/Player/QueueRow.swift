@@ -14,14 +14,14 @@ struct QueueRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                EntryCover(entry: entry, width: 40)
+                EntryCover(entry: entry, width: 40, isInList: true)
                     .frame(width: min(coverWidth, 64))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title)
                     if !entry.artist.isEmpty {
                         Text(entry.artist)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                     }
                 }
                 .font(.subheadline)
@@ -32,7 +32,7 @@ struct QueueRow: View {
                 } else if entry.isSuggestion {
                     Image(systemName: "infinity")
                         .imageScale(.small)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .accessibilityLabel("Suggested by infinite mode")
                 }
             }

@@ -22,13 +22,8 @@ struct NowPlayingView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaInset(edge: .top, spacing: 0) { NowPlayingHeader() }
         .showsNotices()
-        .background {
-            CoverBackground(cover: account.player.current?.coverArt ?? "")
-                #if os(macOS)
-                .gesture(WindowDragGesture())
-                #endif
-        }
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+        .playerColors()
         // The background is always dark, so everything on it is light. The sheet has a background of its own.
         .environment(\.colorScheme, .dark)
         .choosesPlaylists()

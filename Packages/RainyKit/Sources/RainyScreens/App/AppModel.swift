@@ -19,6 +19,13 @@ public final class AppModel {
     public private(set) var stage = Stage.starting
     /// Why the stored accounts could not be read, when it is not that the device is locked.
     public private(set) var storeError: CredentialStoreError?
+    public var look: LookSettings {
+        didSet { settings.look = look }
+    }
+    /// Where the mascot is. Also for the pages without an account.
+    public var mascot: MascotSettings {
+        didSet { settings.mascot = mascot }
+    }
 
     public var account: Account? {
         if case .signedIn(let account) = stage { account } else { nil }
@@ -46,6 +53,8 @@ public final class AppModel {
     ) {
         self.credentials = credentials
         settings = SettingsStore(defaults)
+        look = settings.look
+        mascot = settings.mascot
         self.makeSession = makeSession
     }
 

@@ -13,7 +13,7 @@ struct NoticeCard: View {
                 if let detail = message.detail {
                     Text(detail)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             .font(.subheadline)
@@ -28,6 +28,7 @@ struct NoticeCard: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .padding(.vertical, 4)
+        .onGlass()
         .glassEffect(in: .rect(cornerRadius: 20))
         .frame(maxWidth: 520)
     }

@@ -7,8 +7,9 @@ struct DiscTitle: View {
     var body: some View {
         HStack {
             Text("Disc \(disc.number)")
+                .foregroundStyle(.sectionTitle)
             if !disc.subtitle.isEmpty {
-                Text(disc.subtitle).foregroundStyle(.secondary)
+                Text(disc.subtitle).foregroundStyle(.quiet)
             }
         }
         .font(.headline)

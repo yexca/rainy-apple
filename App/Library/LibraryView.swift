@@ -8,6 +8,7 @@ struct LibraryView: View {
             NavigationLink(value: Destination.section(section)) {
                 Label(String(localized: section.title), systemImage: section.symbol)
             }
+            .coverColoredRows()
         }
         .navigationTitle("Library")
     }

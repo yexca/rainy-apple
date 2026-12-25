@@ -17,11 +17,14 @@ struct MixCover: View {
             .clipShape(.rect(cornerRadius: cornerRadius))
             .accessibilityHidden(true)
         } else {
-            CoverView(cover: covers.first ?? "", width: width, cornerRadius: cornerRadius, symbol: "sparkles")
+            CoverView(
+                cover: covers.first ?? "", width: width, cornerRadius: cornerRadius, symbol: "sparkles",
+                placeholder: .cover(for: "")
+            )
         }
     }
 
     private func cover(_ index: Int) -> some View {
-        CoverView(cover: covers[index], width: width / 2, cornerRadius: 0)
+        CoverView(cover: covers[index], width: width / 2, cornerRadius: 0, placeholder: .cover(for: ""))
     }
 }

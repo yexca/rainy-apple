@@ -15,7 +15,7 @@ struct TopSongs: View {
                 let entry = entries[index]
                 PlayedSongRow(
                     track: entry.playable, title: entry.name, artist: entry.artist, cover: entry.coverArt,
-                    rank: index + 1
+                    placeholder: entry.placeholder, rank: index + 1
                 ) {
                     Text("\(entry.plays) plays")
                 } play: {

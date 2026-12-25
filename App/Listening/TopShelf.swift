@@ -69,16 +69,17 @@ private struct TopCard: View {
         VStack(alignment: .leading, spacing: 6) {
             CoverView(
                 cover: entry.coverArt, width: 160, cornerRadius: kind == .artists ? 200 : 10,
-                symbol: kind == .artists ? "music.microphone" : "square.stack"
+                symbol: kind == .artists ? "music.microphone" : "square.stack",
+                placeholder: kind == .artists ? .artist : .cover(for: entry.name)
             )
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(Text(rank, format: .number).foregroundStyle(.secondary)) \(entry.name)")
+                Text("\(Text(rank, format: .number).foregroundStyle(.quiet)) \(entry.name)")
                 if kind == .albums, !entry.artist.isEmpty {
                     Text(entry.artist)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
                 Text("\(entry.plays) plays")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .font(.subheadline)
             .lineLimit(textSize.isAccessibilitySize ? 2 : 1)

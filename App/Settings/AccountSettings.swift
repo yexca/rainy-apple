@@ -9,7 +9,7 @@ struct AccountSettings: View {
     @State private var isAsking = false
 
     var body: some View {
-        Section("Account") {
+        Section {
             LabeledContent("Username", value: account.credential.username)
             LabeledContent("Server", value: account.credential.address.url.absoluteString)
                 .textSelection(.enabled)
@@ -21,6 +21,9 @@ struct AccountSettings: View {
                 } message: {
                     Text("The queue, covers, and recent searches on this device are removed.")
                 }
+        } header: {
+            Text("Account")
+                .foregroundStyle(.sectionTitle)
         }
         .task { version = try? await account.send(.status).version }
     }

@@ -16,16 +16,20 @@ struct PlaybackSettings: View {
                     }
                 }
             }
+            .quietValue()
             Picker("Conversion Format", selection: $player.settings.transcodeFormat) {
                 ForEach(StreamFormat.allCases, id: \.self) { Text($0.name).tag($0) }
             }
+            .quietValue()
         } header: {
             Text("Quality")
+                .foregroundStyle(.sectionTitle)
         } footer: {
             Text("""
             Original plays your files as they are. Songs above the limit, and formats this device can’t play, are \
             converted by the server.
             """)
+            .foregroundStyle(.quiet)
         }
         Section {
             Picker("Volume Normalization", selection: $player.settings.replayGain) {
@@ -33,9 +37,11 @@ struct PlaybackSettings: View {
                 Text("Song").tag(ReplayGainMode.track)
                 Text("Album").tag(ReplayGainMode.album)
             }
+            .quietValue()
             Toggle("Preload Next Song", isOn: $player.settings.preloadsNext)
         } footer: {
             Text("Normalization evens out loudness between songs or albums.")
+                .foregroundStyle(.quiet)
         }
         Section {
             Toggle("Skip Long Songs", isOn: $player.settings.skipsLongTracks)
@@ -50,6 +56,7 @@ struct PlaybackSettings: View {
             Leaves these songs out when you play a list or add songs to the queue. A song you pick yourself always \
             plays.
             """)
+            .foregroundStyle(.quiet)
         }
         Section {
             Toggle("Stop When You’re Away", isOn: $player.settings.stopsWhenAway)
@@ -60,6 +67,7 @@ struct PlaybackSettings: View {
             }
         } footer: {
             Text("Pauses the music when you haven’t used Rainy for a while. Settings are saved on this device only.")
+                .foregroundStyle(.quiet)
         }
     }
 }

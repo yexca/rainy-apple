@@ -122,4 +122,39 @@ struct AppModelTests {
         try await app.signIn(rainy.credential())
         #expect(app.account?.player.repeatMode == .all)
     }
+
+    @Test func theMascotIsThereUntilTheListenerSaysOtherwise() {
+        let app = app()
+        #expect(app.mascot.showsIllustrations && app.mascot.showsCompanion)
+        // Without an account: she is on the page for signing in, too.
+        app.mascot.showsCompanion = false
+        #expect(self.app().mascot == app.mascot)
+        #expect(self.app().mascot.showsIllustrations)
+    }
+
+    @Test func settingsOfAnotherVersionKeepWhatIsKnown() throws {
+        defaults.set(Data(#"{"showsIllustrations": false, "showsCompanion": "sometimes", "hat": 1}"#.utf8),
+                     forKey: "mascotSettings")
+        let mascot = SettingsStore(defaults).mascot
+        #expect(!mascot.showsIllustrations)
+        #expect(mascot.showsCompanion)
+    }
+
+    /// They are stored under the names and in the shape of the version before.
+    @Test func thePlayerFindsItsSettingsFromBefore() {
+        defaults.set(Data(#"{"quality": "192", "repeatMode": "all"}"#.utf8), forKey: "playerSettings")
+        #expect(SettingsStore(defaults).settings.quality == .kbps192)
+        #expect(SettingsStore(defaults).settings.repeatMode == .all)
+    }
+
+    @Test func coversColorTheAppUntilTheListenerTurnsThatOff() {
+        let app = app()
+        #expect(app.look.isImmersive)
+        app.look.isImmersive = false
+        #expect(!self.app().look.isImmersive)
+    }
+
+    @Test func aSettingThatAnOlderVersionDidNotKnowHasItsDefault() throws {
+        #expect(try JSONDecoder().decode(LookSettings.self, from: Data("{}".utf8)) == LookSettings())
+    }
 }

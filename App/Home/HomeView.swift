@@ -21,9 +21,9 @@ struct HomeView: View {
     var body: some View {
         LoadedView(loader: model.shelves) { home in
             if home.stats?.tracks == 0 {
-                ContentUnavailableView(
-                    "Your Library Is Empty", systemImage: "music.note.house",
-                    description: Text("Add music in Rainy’s web app, and it shows up here.")
+                BlankPage(
+                    "Your Library Is Empty", symbol: "music.note.house", pose: .empty,
+                    description: "Add music in Rainy’s web app, and it shows up here."
                 )
             } else {
                 HomeShelves(model: model, home: home)
@@ -42,10 +42,12 @@ struct HomeView: View {
                 Button("Shuffle All", systemImage: "shuffle") {
                     Task { await account.play(.library, shuffled: true) }
                 }
+                .inBar()
             }
             #if os(iOS)
             ToolbarItem(placement: .primaryAction) {
                 Button("Settings", systemImage: "person.crop.circle") { showsSettings = true }
+                    .inBar()
             }
             #endif
         }

@@ -54,7 +54,7 @@ struct SongRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if showsAlbum {
                         Text(track.album)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -67,7 +67,7 @@ struct SongRow: View {
                     if track.duration > 0, !textSize.isAccessibilitySize {
                         Text(track.duration.clockText)
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.quiet)
                             .accessibilityLabel(track.duration.spokenText)
                     }
                 }
@@ -95,7 +95,7 @@ struct SongRow: View {
                 Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") {
                     account.playNext([track])
                 }
-                .tint(.accentColor)
+                .filledByCover(otherwise: .accentColor)
             }
         }
         .swipeActions(edge: .trailing) {

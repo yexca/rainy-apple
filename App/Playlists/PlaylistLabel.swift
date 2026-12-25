@@ -8,13 +8,13 @@ struct PlaylistLabel: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            CoverView(cover: playlist.coverArt, width: 52, symbol: "music.note.list")
+            CoverView(cover: playlist.coverArt, width: 52, symbol: "music.note.list", placeholder: .playlist)
                 .frame(width: min(coverWidth, 80))
             VStack(alignment: .leading, spacing: 2) {
                 Text(playlist.name)
                 SongCount(count: playlist.songCount, duration: playlist.duration)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
         }
     }

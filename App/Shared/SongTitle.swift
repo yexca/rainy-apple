@@ -14,7 +14,7 @@ struct SongTitle: View {
                 .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
             if showsArtist, !track.artist.isEmpty {
                 Text(track.artist)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
         }
         .lineLimit(textSize.isAccessibilitySize ? 3 : 1)

@@ -1,22 +1,25 @@
 import RainyScreens
 import SwiftUI
 
-/// A square cover, or a symbol where there is none.
+/// A square cover, or what stands in for it where there is none.
 struct CoverView: View {
     let cover: String
     /// About how wide it is drawn, in points. Decides which size is loaded.
     let width: CGFloat
     var cornerRadius: CGFloat = 8
     var symbol = "music.note"
+    var placeholder: PlaceholderArt?
 
     @Environment(Account.self) private var account
     @Environment(CoverStore.self) private var covers
     @Environment(\.displayScale) private var scale
-    @State private var loaded: Loaded?
+    @Environment(\.placeholderArt) private var surroundingPlaceholder
+    @State private var answer: Answer?
 
-    private struct Loaded {
+    private struct Answer {
         let cover: String
-        let image: CGImage
+        /// nil when it could not be loaded.
+        let image: CGImage?
     }
 
     private struct Request: Hashable {
@@ -25,13 +28,15 @@ struct CoverView: View {
         let version: Account.Version
     }
 
-    private var pixels: Int { [128, 256, 512, 1024].first { CGFloat($0) >= width * scale } ?? 1024 }
+    private var pixels: Int { CoverStore.sizes.first { CGFloat($0) >= width * scale } ?? 1024 }
 
     private var image: CGImage? {
         guard !cover.isEmpty else { return nil }
-        if let loaded, loaded.cover == cover { return loaded.image }
+        if let answer, answer.cover == cover, let image = answer.image { return image }
         return covers.image(cover, pixels: pixels)
     }
+
+    private var isLoading: Bool { !covers.isMissing(cover) && answer?.cover != cover }
 
     var body: some View {
         Color.clear
@@ -42,7 +47,7 @@ struct CoverView: View {
                         .resizable()
                         .scaledToFill()
                 } else {
-                    MissingCover(symbol: symbol)
+                    MissingCover(symbol: symbol, art: placeholder ?? surroundingPlaceholder, isLoading: isLoading)
                 }
             }
             .clipShape(.rect(cornerRadius: cornerRadius))
@@ -57,6 +62,6 @@ struct CoverView: View {
     private func load() async {
         guard image == nil, !cover.isEmpty else { return }
         let image = await covers.load(cover, pixels: pixels, from: account.session.client)
-        if let image, !Task.isCancelled { loaded = Loaded(cover: cover, image: image) }
+        if !Task.isCancelled { answer = Answer(cover: cover, image: image) }
     }
 }
