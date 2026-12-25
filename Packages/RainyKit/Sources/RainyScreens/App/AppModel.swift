@@ -7,6 +7,10 @@ import RainyPlayer
 /// Whether somebody is signed in, from the app's start to its end.
 @MainActor @Observable
 public final class AppModel {
+    typealias MakeSession = @MainActor (
+        Credential, PlayerSettings, @escaping AccountSession.Placeholder
+    ) -> AccountSession
+
     public enum Stage {
         /// The accounts were not read yet.
         case starting
@@ -24,7 +28,10 @@ public final class AppModel {
     }
     /// Where the mascot is. Also for the pages without an account.
     public var mascot: MascotSettings {
-        didSet { settings.mascot = mascot }
+        didSet {
+            settings.mascot = mascot
+            account?.session.placeholdersChanged()
+        }
     }
 
     public var account: Account? {
@@ -33,28 +40,36 @@ public final class AppModel {
 
     @ObservationIgnored private let credentials: any CredentialStore
     @ObservationIgnored private let settings: SettingsStore
-    @ObservationIgnored private let makeSession: @MainActor (Credential, PlayerSettings) -> AccountSession
+    @ObservationIgnored private let makeSession: MakeSession
+    /// Gives a picture of the mascot, which only the app has.
+    @ObservationIgnored private let picture: @MainActor (PlaceholderArt) -> AccountSession.Picture?
     @ObservationIgnored private var isInFront = false
     @ObservationIgnored private var savingSettings: Task<Void, Never>?
 
-    /// - Parameter service: Names the app's items in the Keychain.
-    public convenience init(service: String) {
+    /// - Parameters:
+    ///   - service: Names the app's items in the Keychain.
+    ///   - picture: Gives a picture of the mascot for the lock screen.
+    public convenience init(
+        service: String, picture: @escaping @MainActor (PlaceholderArt) -> AccountSession.Picture?
+    ) {
         Task { await AccountSession.finishRemovals() }
         let credentials = KeychainCredentialStore(service: service)
-        self.init(credentials: credentials, defaults: .standard) { credential, settings in
-            AccountSession(credential, in: credentials, settings: settings)
+        self.init(credentials: credentials, defaults: .standard, picture: picture) {
+            AccountSession($0, in: credentials, settings: $1, placeholder: $2)
         }
     }
 
     init(
         credentials: any CredentialStore,
         defaults: UserDefaults,
-        makeSession: @escaping @MainActor (Credential, PlayerSettings) -> AccountSession
+        picture: @escaping @MainActor (PlaceholderArt) -> AccountSession.Picture? = { _ in nil },
+        makeSession: @escaping MakeSession
     ) {
         self.credentials = credentials
         settings = SettingsStore(defaults)
         look = settings.look
         mascot = settings.mascot
+        self.picture = picture
         self.makeSession = makeSession
     }
 
@@ -139,13 +154,18 @@ public final class AppModel {
     }
 
     private func session(for credential: Credential) -> AccountSession {
-        let session = makeSession(credential, settings.settings)
+        let session = makeSession(credential, settings.settings) { [weak self] in self?.placeholder(for: $0) }
         savingSettings?.cancel()
         savingSettings = Task { [settings, player = session.player] in
             for await new in Observations({ player.settings }) { settings.settings = new }
         }
         if isInFront { session.enterForeground() }
         return session
+    }
+
+    /// The lock screen has the same picture as the player.
+    private func placeholder(for entry: QueueEntry) -> AccountSession.Picture? {
+        mascot.showsIllustrations ? picture(entry.placeholder) : nil
     }
 }
 

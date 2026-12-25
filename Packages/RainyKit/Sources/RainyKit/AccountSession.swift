@@ -13,6 +13,10 @@ import RainyStore
 /// or `signOut()` before it makes the next. What else is up to the app is in `docs/architecture.md`.
 @MainActor @Observable
 public final class AccountSession {
+    /// Gives the picture that the lock screen shows where a cover is missing. Nil to show none.
+    public typealias Placeholder = SystemMediaControls.Placeholder
+    public typealias Picture = SystemMediaControls.Picture
+
     public let client: APIClient
     public let player: PlayerStore
     /// What the listener did and the server was not told yet.
@@ -52,6 +56,7 @@ public final class AccountSession {
     /// It has the directory to itself, so the next session of the account waits for `close()`.
     @ObservationIgnored private let store: Task<AccountStore, Never>
     @ObservationIgnored private let connection: Connection
+    @ObservationIgnored private let controls: any MediaControls
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
     @ObservationIgnored private var followingEvents: Task<Void, Never>?
@@ -65,13 +70,15 @@ public final class AccountSession {
     ///   - storage: Keeps the queue and the database, in a directory for each account.
     ///   - caches: Keeps covers, likewise.
     ///   - usesCellular: Whether downloads may use a cellular network. `downloads` takes changes.
+    ///   - placeholder: Asked when an entry has no cover, or one that cannot be loaded.
     public convenience init(
         _ credential: Credential,
         in credentials: any CredentialStore,
         settings: PlayerSettings = PlayerSettings(),
         storage: URL = AccountSession.storage,
         caches: URL = .cachesDirectory.appending(path: "Rainy"),
-        usesCellular: Bool = false
+        usesCellular: Bool = false,
+        placeholder: @escaping Placeholder = { _ in nil }
     ) {
         let name = credential.id.uuidString
         let covers = URLCache(
@@ -85,7 +92,7 @@ public final class AccountSession {
             client, in: credentials, settings: settings, directory: directory, openStore: { _ in await store.value },
             covers: covers, usesCellular: usesCellular,
             engine: QueuePlayerEngine(locate: client.address(of:)),
-            controls: SystemMediaControls { cover, size in await source.picture(cover, size: size) }
+            controls: SystemMediaControls(loadCover: source.picture, placeholder: placeholder)
         )
     }
 
@@ -128,6 +135,7 @@ public final class AccountSession {
         self.downloads = downloads
         let connection = Connection(outbox: outbox, downloads: downloads)
         self.connection = connection
+        self.controls = controls
         let player = PlayerStore(
             engine: engine,
             controls: controls,
@@ -186,6 +194,9 @@ public final class AccountSession {
             throw error
         }
     }
+
+    /// `placeholder` gives other pictures than before, or none.
+    public func placeholdersChanged() { (controls as? SystemMediaControls)?.placeholdersChanged() }
 
     /// The app is in front, after its start or again.
     public func enterForeground() {

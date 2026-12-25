@@ -352,6 +352,8 @@ A picture stands for a missing cover:
 - A cover on its way is a plain surface. The mascot appears when there is no
   cover or it cannot be loaded, and `CoverStore` remembers that, so scrolling
   does not make a cover flicker.
+- The lock screen shows the same picture as Now Playing. The app gives `AppModel`
+  the pictures, and `AppModel` decides which one, if any.
 - `CollectionHeader` takes the picture from `placeholderArt` in the environment.
 
 `BlankPage` is the page with nothing to show:

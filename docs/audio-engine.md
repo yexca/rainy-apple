@@ -130,6 +130,11 @@ the queue. This page holds the platform behavior its code depends on.
   tests put a fake in place of the system's center.
 - A cover can arrive long after its song began. The elapsed time is brought up
   to date with it, because the system counts on from the last one it was given.
+- A song without a cover, a station, and a cover that could not be loaded have
+  the picture that a closure of the app gives for the entry; `RainyAudio` does not
+  know what it shows. A cover on its way has none. One that failed is tried again
+  with the next change of what is shown, and takes the picture's place when it
+  arrives.
 - The handlers that the media player framework calls for artwork and commands
   can run on any thread, so they must not inherit the main actor.
 - Previous and next are offered instead of the skip-interval commands, which

@@ -12,34 +12,33 @@ public protocol MediaControls: AnyObject {
 }
 
 /// Times are relative to the entry: a song inside a longer file starts at 0.
-public struct NowPlayingInfo: Equatable, Sendable {
-    public var title: String
-    public var artist: String
-    public var album: String
-    /// Id for the cover endpoint; "" without a cover.
-    public var coverArt: String
-    /// Nil for a live stream, which cannot be seeked.
-    public var duration: TimeInterval?
+public struct NowPlayingInfo: Sendable {
+    public var entry: QueueEntry
     public var position: TimeInterval
     /// False while paused and while waiting for data.
     public var isPlaying: Bool
 
-    public init(
-        title: String,
-        artist: String,
-        album: String,
-        coverArt: String,
-        duration: TimeInterval?,
-        position: TimeInterval,
-        isPlaying: Bool
-    ) {
-        self.title = title
-        self.artist = artist
-        self.album = album
-        self.coverArt = coverArt
-        self.duration = duration
+    public init(entry: QueueEntry, position: TimeInterval, isPlaying: Bool) {
+        self.entry = entry
         self.position = position
         self.isPlaying = isPlaying
+    }
+
+    public var title: String { entry.title }
+    public var artist: String { entry.artist }
+    public var album: String { entry.album }
+    /// Id for the cover endpoint; "" without a cover.
+    public var coverArt: String { entry.coverArt }
+    /// Nil for a live stream, which cannot be seeked.
+    public var duration: TimeInterval? { entry.duration }
+}
+
+/// Equal is what looks the same: a star of the song, for one, is no news here.
+extension NowPlayingInfo: Equatable {
+    public static func == (one: Self, other: Self) -> Bool {
+        one.position == other.position && one.isPlaying == other.isPlaying && one.duration == other.duration
+            && one.title == other.title && one.artist == other.artist && one.album == other.album
+            && one.coverArt == other.coverArt
     }
 }
 

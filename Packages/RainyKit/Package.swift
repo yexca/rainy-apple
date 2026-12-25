@@ -28,7 +28,7 @@ let package = Package(
         .testTarget(name: "RainyModelTests", dependencies: ["RainyModel"], resources: [.copy("Fixtures")]),
         .testTarget(name: "RainyAPITests", dependencies: ["RainyAPI", "LoopbackServer"]),
         .testTarget(name: "RainyPlayerTests", dependencies: ["RainyPlayer"]),
-        .testTarget(name: "RainyAudioTests", dependencies: ["RainyAudio", "LoopbackServer"]),
+        .testTarget(name: "RainyAudioTests", dependencies: ["RainyAudio", "KitSupport", "LoopbackServer"]),
         .testTarget(name: "RainyStoreTests", dependencies: ["RainyStore", "KitSupport"]),
         .testTarget(name: "RainyKitTests", dependencies: ["RainyKit", "KitSupport", "LoopbackServer"]),
         .testTarget(name: "RainyScreensTests", dependencies: ["RainyScreens", "KitSupport", "LoopbackServer"]),

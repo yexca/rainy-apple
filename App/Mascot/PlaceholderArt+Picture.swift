@@ -12,6 +12,15 @@ extension PlaceholderArt {
         case .station: .Mascot.station
         }
     }
+
+    /// For the lock screen.
+    var image: CGImage? {
+        #if os(macOS)
+        NSImage(resource: picture).cgImage(forProposedRect: nil, context: nil, hints: nil)
+        #else
+        UIImage(resource: picture).cgImage
+        #endif
+    }
 }
 
 extension EnvironmentValues {

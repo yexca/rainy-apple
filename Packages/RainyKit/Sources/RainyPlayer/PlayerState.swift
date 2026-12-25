@@ -390,15 +390,7 @@ extension PlayerState {
             shown = nil
             return
         }
-        let info = NowPlayingInfo(
-            title: entry.title,
-            artist: entry.artist,
-            album: entry.album,
-            coverArt: entry.coverArt,
-            duration: entry.duration,
-            position: position,
-            isPlaying: clock.isRunning
-        )
+        let info = NowPlayingInfo(entry: entry, position: position, isPlaying: clock.isRunning)
         if let shown {
             // The system runs the clock itself, so only a jump is news.
             var expected = shown.info

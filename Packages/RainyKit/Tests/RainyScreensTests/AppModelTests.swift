@@ -21,7 +21,7 @@ struct AppModelTests {
     }
 
     private func app() -> AppModel {
-        AppModel(credentials: credentials, defaults: defaults) { [credentials] credential, settings in
+        AppModel(credentials: credentials, defaults: defaults) { [credentials] credential, settings, _ in
             let directory = TestDirectory.url.appending(path: credential.id.uuidString)
             return AccountSession(
                 APIClient(credential), in: credentials, settings: settings, directory: directory,
@@ -112,6 +112,33 @@ struct AppModelTests {
     }
 
     // MARK: Settings
+
+    /// The app has the pictures, and the lock screen asks for them.
+    @Test func theLockScreenHasThePictureOfThePlayer() async throws {
+        var asked: [PlaceholderArt] = []
+        var placeholder: AccountSession.Placeholder?
+        let app = AppModel(credentials: credentials, defaults: defaults, picture: {
+            asked.append($0)
+            return picture(width: 6)
+        }, makeSession: { [credentials] credential, settings, given in
+            placeholder = given
+            return AccountSession(
+                APIClient(credential), in: credentials, settings: settings, directory: TestDirectory.url,
+                archive: TestDirectory.archive(in: TestDirectory.url), openStore: TestDirectory.openStore,
+                engine: StubEngine(), controls: StubControls()
+            )
+        })
+        try await app.signIn(rainy.credential())
+        let ask = try #require(placeholder)
+        let song = QueueEntry(FakeRainy.tracks[0])
+        let station = QueueEntry(RadioStation(id: "r", name: "Station", streamUrl: ""))
+        #expect(ask(song) != nil && ask(station) != nil)
+        #expect(asked == [song.placeholder, .station])
+        app.mascot.showsIllustrations = false
+        #expect(ask(song) == nil)
+        app.mascot.showsIllustrations = true
+        #expect(ask(song) != nil)
+    }
 
     @Test func settingsStayOnTheDevice() async throws {
         let (app, account) = try await signedIn()
