@@ -321,7 +321,7 @@ extension PlayerState {
     private mutating func updateLoudness() {
         let wanted = settings.replayGain == .off ? [] : [queue.current, following]
             .compactMap { $0?.track }
-            .filter { !ReplayGain.hasTags($0) }
+            .filter { !$0.hasReplayGain }
             .map(\.id)
         for step in loudness.update(wanted: wanted, isPlaying: isPlaying, now: now.uptime) {
             switch step {

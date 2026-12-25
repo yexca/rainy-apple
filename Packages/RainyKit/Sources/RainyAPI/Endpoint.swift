@@ -13,6 +13,12 @@ public struct Endpoint<Response: Sendable>: Sendable {
     private let patience: TimeInterval
     let decode: @Sendable (Data) throws -> Response
 
+    /// Names the request: its path and parameters, without the server's address.
+    public var key: String { ServerAddress.route(path, query: query) }
+
+    /// Reads an answer that was kept; nil when this version of the app cannot.
+    public func read(_ answer: Data) -> Response? { try? decode(answer) }
+
     func request(to address: ServerAddress, token: SessionToken?) throws -> URLRequest {
         var request = URLRequest(url: address.url(path, query: query), timeoutInterval: patience)
         request.httpMethod = method.rawValue

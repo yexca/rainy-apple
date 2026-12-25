@@ -152,9 +152,20 @@ struct LiveServerTests {
             if let album = try await client.send(.albums()).items.first(where: { !$0.coverArt.isEmpty }) {
                 #expect(try await !client.cover(album.coverArt, size: 128).isEmpty)
             }
-            let (_, response) = try await URLSession.shared.data(for: client.downloadRequest(for: track.id))
-            let mayDownload = try await client.send(.status).mayDownload
-            #expect((response as? HTTPURLResponse)?.statusCode == (mayDownload ? 200 : 403))
+            let file = URL.temporaryDirectory.appending(path: "RainyTests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: file) }
+            if try await client.send(.status).mayDownload {
+                let size = try await client.download(
+                    track.id, to: PartialFile(url: file), size: track.size, usesCellular: true
+                )
+                #expect(size == track.size)
+            } else {
+                await #expect(throws: DownloadError.self) {
+                    try await client.download(
+                        track.id, to: PartialFile(url: file), size: track.size, usesCellular: true
+                    )
+                }
+            }
         }
     }
 

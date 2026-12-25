@@ -36,13 +36,6 @@ struct MediaTests {
         #expect(client.playbackCookies.isEmpty)
     }
 
-    @Test func aDownloadCarriesTheSession() throws {
-        let client = APIClient(try credential(at: URL(string: "https://music.example.com")!))
-        let request = client.downloadRequest(for: "t1")
-        #expect(request.url?.absoluteString == "https://music.example.com/api/download/t1")
-        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer test-token")
-    }
-
     @Test(arguments: [(1, 64), (64, 64), (65, 128), (600, 1024), (1025, 2048), (5000, 2048)])
     func coverSizesAreTheServers(size: Int, asked: Int) throws {
         let client = APIClient(try credential(at: URL(string: "https://music.example.com")!))

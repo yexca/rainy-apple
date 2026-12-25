@@ -30,6 +30,8 @@ final class FakeRainy: Sendable {
         var isPublic = false
         var readonly = false
         var trackIds: [Track.ID] = []
+        /// Changes with every request that changes the list. A test that changes it by itself has to set this, too.
+        var updatedAt = Date(millisecondsSince1970: 1_700_000_000_000)
     }
 
     /// An album or a show. A play the server takes counts for its tracks.
@@ -53,6 +55,11 @@ final class FakeRainy: Sendable {
         var playlists: [SharedList] = []
         var artists: [Artist] = []
         var albums: [SharedAlbum] = []
+        /// Songs without an album.
+        var songs = FakeRainy.tracks
+        /// Tracks whose file is gone.
+        var missing: Set<Track.ID> = []
+        var music = Music()
         /// Has the first say. Returns whether it answered.
         var intercept: Handler?
         fileprivate var listeners: [UUID: AsyncStream<String>.Continuation] = [:]
@@ -72,7 +79,7 @@ final class FakeRainy: Sendable {
     private let state: Store
 
     /// What both the server's handler and this object hold on to.
-    private final class Store: Sendable {
+    final class Store: Sendable {
         let now = Mutex(State())
     }
 
@@ -162,15 +169,19 @@ final class FakeRainy: Sendable {
             guard path.count == 2, let album = albums.first(where: { $0.album.id.rawValue == path[1] }) else {
                 return try await notFound(reply)
             }
-            try await reply.send(json: detail(of: album, after: plays))
+            var visible = album
+            visible.tracks = state.now.withLock { $0.tracks(album.tracks.map(\.id)) }
+            try await reply.send(json: detail(of: visible, after: plays))
         case (_, "playlists"): try await answerPlaylists(request, path.dropFirst(), reply, state)
-        case ("GET", "stream"): try await reply.send(file: silence(seconds: 2), type: "audio/wav", for: request)
+        case ("GET", "stream"):
+            try await reply.send(file: Self.file(of: Track.ID(path[1])), type: "audio/wav", for: request)
         case ("GET", "events"): try await streamEvents(to: reply, state)
+        case ("GET", _): try await answerAboutMusic(request, path, reply, state)
         default: try await notFound(reply)
         }
     }
 
-    private static func notFound(_ reply: LoopbackServer.Reply) async throws {
+    static func notFound(_ reply: LoopbackServer.Reply) async throws {
         try await reply.send(404, json: #"{"error":{"code":"not_found","message":""}}"#)
     }
 
@@ -191,7 +202,9 @@ final class FakeRainy: Sendable {
         guard var list = state.now.withLock({ $0.playlists.first { $0.id.rawValue == id } }) else {
             return try await notFound(reply)
         }
-        if request.method == "GET" { return try await reply.send(json: detail(of: list)) }
+        if request.method == "GET" {
+            return try await reply.send(json: detail(of: list, state.now.withLock { $0.tracks(list.trackIds) }))
+        }
         guard !list.readonly else {
             return try await reply.send(403, json: #"{"error":{"code":"forbidden","message":""}}"#)
         }
@@ -209,6 +222,7 @@ final class FakeRainy: Sendable {
         case "POST": list.trackIds += change.trackIds ?? []
         default: for position in Set(change.positions ?? []).sorted(by: >) { list.trackIds.remove(at: position) }
         }
+        list.updatedAt += 1
         let changed = list
         state.now.withLock { state in
             if let index = state.playlists.firstIndex(where: { $0.id == changed.id }) {
@@ -228,17 +242,16 @@ final class FakeRainy: Sendable {
         return request.query["order"] == "desc" ? sorted.reversed() : sorted
     }
 
-    private static func page(_ items: [some Encodable], for request: LoopbackServer.Request) throws -> String {
+    static func page(_ items: [some Encodable], for request: LoopbackServer.Request) throws -> String {
         let offset = Int(request.query["offset"] ?? "") ?? 0
         let limit = Int(request.query["limit"] ?? "") ?? 50
         return #"{"items":\#(try json(Array(items.dropFirst(offset).prefix(limit)))),"total":\#(items.count)}"#
     }
 
-    private static func detail(of list: SharedList) throws -> String {
+    private static func detail(of list: SharedList, _ tracks: [Track]) throws -> String {
         let playlist = try JSONSerialization.jsonObject(with: JSONEncoder().encode(list.playlist))
-        let known = list.trackIds.compactMap { id in tracks.first { $0.id == id } }
         var answer = playlist as? [String: Any] ?? [:]
-        answer["tracks"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(known))
+        answer["tracks"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(tracks))
         answer["readonly"] = list.readonly
         return String(decoding: try JSONSerialization.data(withJSONObject: answer), as: UTF8.self)
     }
@@ -309,7 +322,7 @@ final class FakeRainy: Sendable {
         for await event in events { try await reply.write(Data(event.utf8)) }
     }
 
-    private static func json(_ value: some Encodable) throws -> String {
+    static func json(_ value: some Encodable) throws -> String {
         String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
     }
 }
@@ -318,18 +331,7 @@ private extension FakeRainy.SharedList {
     var playlist: Playlist {
         Playlist(
             id: id, name: name, comment: comment, ownerId: readonly ? "u2" : "u1", public: isPublic,
-            songCount: trackIds.count
+            songCount: trackIds.count, updatedAt: updatedAt
         )
     }
-}
-
-/// A WAV file: 8,000 samples a second, 16 bits, one channel.
-private func silence(seconds: Int) -> Data {
-    let size = seconds * 16_000
-    func bytes(_ numbers: UInt32...) -> Data {
-        numbers.reduce(into: Data()) { $0 += withUnsafeBytes(of: $1.littleEndian, Array.init) }
-    }
-    return Data("RIFF".utf8) + bytes(UInt32(36 + size)) + Data("WAVEfmt ".utf8)
-        + bytes(16, 1 | 1 << 16, 8000, 16_000, 2 | 16 << 16)
-        + Data("data".utf8) + bytes(UInt32(size)) + Data(count: size)
 }

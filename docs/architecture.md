@@ -52,15 +52,19 @@ updates many times a second.
 
 ## One Account
 
-`AccountSession` holds what belongs to a signed-in account: the API client,
-the player with its engine and the lock screen, the stream of server events,
-the changes that wait for the server, and a watch on the network. When the
-connection may be back, it tells the player and sends what waits; when the
-library may have changed, `libraryVersion` goes up and screens load again. When
-the server took a position in an episode or a play, `progress` changes, but not
-in the background, where nobody sees it. Screens send their requests through
-it: the server's events only tell within half a minute that the session is over,
-a refused request tells at once.
+`AccountSession` holds what belongs to a signed-in account: the API client, the
+player with its engine and the lock screen, the stream of server events, the
+changes that wait for the server, the downloads, and a watch on the network. The
+player hears about every state of the network. When there is one, what waits is
+sent and downloads go on. Whoever gets an answer of the server after a time
+without one tells the others (`Connection`).
+
+When the library may have changed, `libraryVersion` goes up, screens load again,
+and the downloads [catch up](offline.md#keeping-up). When the server took a
+position in an episode or a play, `progress` changes, but not in the background,
+where nobody sees it. Screens send their requests through the session: the
+server's events only tell within half a minute that it is over, a refused
+request tells at once.
 
 There is one lock screen and one audio session, so the app has one
 `AccountSession` at a time and ends it before it makes the next:
@@ -72,8 +76,8 @@ There is one lock screen and one audio session, so the app has one
 - `close()` saves and keeps everything. It comes before a change to another
   account, and before signing in again when `isSignedOut` says that the server
   ended the session. A sign-in with the same credential id finds the queue
-  where it was. It also closes the database, which only one session can have
-  open.
+  where it was, and downloads go on where they stopped. It also closes the
+  database, which only one session can have open.
 
 What the device keeps for an account lies under its credential id: the queue,
 recent searches, and the [database](offline.md) in Application Support, covers
@@ -81,7 +85,8 @@ in Caches, and the credential in the Keychain.
 
 Plays, stars, and positions in episodes wait on the device until the server
 takes them, also when the app ends in between
-([changes for the server](offline.md#changes-for-the-server)).
+([changes for the server](offline.md#changes-for-the-server)). Downloaded music
+plays from the device ([downloads](offline.md#downloads)).
 
 ### What the App Brings
 
@@ -113,7 +118,9 @@ screen to ask for an `https` address.
   the main actor. The API client is a value and runs anywhere.
 - In the app target, everything is on the main actor unless it says otherwise.
 - Work that can be abandoned is a task that is canceled: a request for a song
-  that was skipped, a timer, a lookup.
+  that was skipped, a timer, a lookup, a download.
+- A download is written to disk on the queue of its URL session, as it comes.
+  The main actor hears a few times a second how far it is.
 
 ## Decisions
 

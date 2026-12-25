@@ -1,7 +1,7 @@
 import Foundation
-import RainyModel
 import Testing
 @testable import KitSupport
+@testable import RainyModel
 @testable import RainyStore
 
 /// What is in the tables, and the files that go with it.
@@ -23,13 +23,36 @@ struct TablesTests {
         return track
     }
 
+    private func save(_ downloads: Download..., in store: AccountStore) async throws {
+        var edit = DownloadEdit()
+        edit.downloads = downloads
+        try await store.apply(edit)
+    }
+
+    private func saved(_ id: Track.ID, in store: AccountStore) async throws -> Download? {
+        try await store.savedDownloads().downloads.first { $0.track.id == id }
+    }
+
+    private func remove(_ id: Track.ID, in store: AccountStore) async throws {
+        var edit = DownloadEdit()
+        edit.removedTracks = [id]
+        try await store.apply(edit)
+    }
+
     /// Downloads a song without a server.
-    private func finish(_ id: Track.ID, in store: AccountStore) async throws -> URL {
+    @discardableResult
+    private func finish(_ id: Track.ID, in store: AccountStore) async throws -> Download {
         let download = Download(track(id))
-        try await store.save(download)
-        try Data(id.rawValue.utf8).write(to: store.file(of: download))
-        try await store.finish(download, as: "flac")
-        return try #require(store.file(of: id))
+        try await save(download, in: store)
+        return try await finish(download, in: store)
+    }
+
+    private func finish(_ download: Download, in store: AccountStore) async throws -> Download {
+        let content = Data(download.track.id.rawValue.utf8)
+        try content.write(to: store.file(of: download))
+        let finished = download.finished(as: "flac", byteCount: Int64(content.count))
+        try await store.finish(download, as: finished)
+        return finished
     }
 
     // MARK: Changes
@@ -66,27 +89,30 @@ struct TablesTests {
     @Test func aDownloadGoesFromPartToFile() async throws {
         let store = await open()
         var download = Download(track("t1", "Rain"))
-        (download.byteCount, download.totalByteCount, download.etag) = (3, 5, "\"abc\"")
-        try await store.save(download)
-        #expect(try await store.downloads() == [download])
+        (download.totalByteCount, download.etag) = (5, "\"abc\"")
+        try await save(download, in: store)
+        #expect(try await store.savedDownloads().downloads == [download])
         #expect(store.file(of: "t1") == nil)
 
         try Data("music".utf8).write(to: store.file(of: download))
-        download.byteCount = 5
-        try await store.finish(download, as: "m4a")
+        #expect(store.byteCount(of: download) == 5)
+        var finished = download.finished(as: "m4a", byteCount: 5)
+        try await store.finish(download, as: finished)
         let file = try #require(store.file(of: "t1"))
         #expect(file.pathExtension == "m4a")
+        #expect(file.lastPathComponent == finished.fileName)
         #expect(try Data(contentsOf: file) == Data("music".utf8))
         #expect(try names(in: "downloads").count == 1)
-        #expect(try await store.download(of: "t1")?.state == .finished)
+        finished.hasDetails = true
+        try await save(finished, in: store)
         await store.close()
 
         let next = await open()
         #expect(next.file(of: "t1") == file)
-        #expect(try await next.download(of: "t1")?.track == download.track)
-        try await next.removeDownload(of: "t1")
+        #expect(try await next.savedDownloads().downloads == [finished])
+        try await remove("t1", in: next)
         #expect(next.file(of: "t1") == nil)
-        #expect(try await next.downloads() == [])
+        #expect(try await next.savedDownloads().downloads == [])
         #expect(try names(in: "downloads") == [])
         await next.close()
     }
@@ -95,33 +121,79 @@ struct TablesTests {
         let store = await open()
         var download = Download(track("t1"))
         download.failure = "missing"
-        try await store.save(download)
-        #expect(try await store.download(of: "t1")?.state == .failed)
-        #expect(try await store.download(of: "t1")?.failure == "missing")
+        try await save(download, in: store)
+        #expect(try await saved("t1", in: store)?.state == .failed)
+        #expect(try await saved("t1", in: store)?.failure == "missing")
         download.failure = nil
-        try await store.save(download)
-        #expect(try await store.download(of: "t1")?.state == .waiting)
+        try await save(download, in: store)
+        #expect(try await saved("t1", in: store)?.state == .waiting)
+        await store.close()
+    }
+
+    /// The server can lose a song that is here, which changes nothing about the file.
+    @Test func aFinishedDownloadStaysWithAFailure() async throws {
+        let store = await open()
+        var download = try await finish("t1", in: store)
+        download.failure = "gone"
+        try await save(download, in: store)
+        #expect(try await saved("t1", in: store)?.state == .finished)
+        #expect(store.file(of: "t1") != nil)
         await store.close()
     }
 
     @Test func downloadsKeepTheirPlaceWhenTheyChange() async throws {
         let store = await open()
-        for id in ["t1", "t2", "t3"] as [Track.ID] { try await store.save(Download(track(id))) }
-        var first = try #require(try await store.download(of: "t1"))
-        first.byteCount = 100
-        try await store.save(first)
-        #expect(try await store.downloads().map(\.track.id) == ["t1", "t2", "t3"])
+        try await save(Download(track("t1")), Download(track("t2")), Download(track("t3")), in: store)
+        var first = try #require(try await saved("t1", in: store))
+        first.etag = "\"abc\""
+        try await save(first, in: store)
+        #expect(try await store.savedDownloads().downloads.map(\.track.id) == ["t1", "t2", "t3"])
         await store.close()
+    }
+
+    /// The song has to play until its next file is there.
+    @Test func theOldFilePlaysUntilTheNewOneIsThere() async throws {
+        let store = await open()
+        let old = try await finish("t1", in: store)
+        let file = try #require(store.file(of: "t1"))
+        let new = old.startedOver(keepsFile: true)
+        try await save(new, in: store)
+        #expect(store.file(of: "t1") == file)
+        #expect(store.previousByteCount(of: new) == 2)
+        await store.close()
+
+        let next = await open()
+        #expect(next.file(of: "t1") == file)
+        let finished = try await finish(try #require(try await saved("t1", in: next)), in: next)
+        #expect(next.file(of: "t1")?.lastPathComponent == finished.fileName)
+        #expect(try names(in: "downloads") == [finished.fileName])
+
+        // When none comes, the old one is as good as before.
+        let another = finished.startedOver(keepsFile: true)
+        try await save(another, in: next)
+        try await save(try #require(another.restored(byteCount: 2)), in: next)
+        #expect(try await saved("t1", in: next)?.state == .finished)
+        #expect(next.file(of: "t1")?.lastPathComponent == finished.fileName)
+        #expect(finished.restored(byteCount: 2) == nil, "There is none from before")
+
+        try await save(finished.startedOver(keepsFile: false), in: next)
+        #expect(next.file(of: "t1") == nil)
+        #expect(try names(in: "downloads") == [])
+        await next.close()
     }
 
     /// The app can end between any two steps.
     @Test func filesAndDatabaseAgreeAfterTheStart() async throws {
         let store = await open()
-        _ = try await finish("kept", in: store)
-        try FileManager.default.removeItem(at: try await finish("lost", in: store))
+        try await finish("kept", in: store)
+        try await finish("lost", in: store)
+        try FileManager.default.removeItem(at: try #require(store.file(of: "lost")))
         let waiting = Download(track("waiting"))
-        try await store.save(waiting)
+        try await save(waiting, in: store)
         try Data("mus".utf8).write(to: store.file(of: waiting))
+        let replaced = try await finish("replaced", in: store).startedOver(keepsFile: true)
+        try FileManager.default.removeItem(at: try #require(store.file(of: "replaced")))
+        try await save(replaced, in: store)
         try Data("mus".utf8).write(to: TestDirectory.url.appending(path: "downloads/nobody.part"))
         try Data("music".utf8).write(to: TestDirectory.url.appending(path: "downloads/nobody.flac"))
         await store.close()
@@ -129,8 +201,11 @@ struct TablesTests {
         let next = await open()
         #expect(next.file(of: "kept") != nil)
         #expect(next.file(of: "lost") == nil)
-        #expect(try await next.download(of: "lost")?.state == .waiting)
-        #expect(try await next.download(of: "lost")?.fileName.hasSuffix(".part") == true)
+        #expect(next.file(of: "replaced") == nil)
+        for id in ["lost", "replaced"] as [Track.ID] {
+            #expect(try await saved(id, in: next)?.state == .waiting)
+            #expect(try await saved(id, in: next)?.fileName.hasSuffix(".part") == true)
+        }
         let kept = try #require(next.file(of: "kept")).lastPathComponent
         #expect(try names(in: "downloads") == [kept, waiting.fileName])
         await next.close()
@@ -141,7 +216,8 @@ struct TablesTests {
         let ids: [Track.ID] = ["../../escaped", "/etc/hosts", "..", "a/b", long]
         let store = await open()
         for id in ids {
-            let file = try await finish(id, in: store)
+            try await finish(id, in: store)
+            let file = try #require(store.file(of: id))
             #expect(file.deletingLastPathComponent().lastPathComponent == "downloads")
             #expect(UUID(uuidString: file.deletingPathExtension().lastPathComponent) != nil)
             #expect(try Data(contentsOf: file) == Data(id.rawValue.utf8))
@@ -156,36 +232,84 @@ struct TablesTests {
 
     @Test func withoutADatabaseThereAreNoFiles() async throws {
         let owner = await open()
+        try await finish("t0", in: owner)
         let store = await AccountStore.open(in: TestDirectory.url, patience: .zero)
         let download = Download(track("t1"))
-        try await store.save(download)
-        await #expect(throws: NoFiles.self) { try await store.finish(download, as: "flac") }
+        try await save(download, in: store)
+        await #expect(throws: NoFiles.self) {
+            try await store.finish(download, as: download.finished(as: "flac", byteCount: 1))
+        }
         await #expect(throws: NoFiles.self) { try await store.saveCover(Data(), as: "c1") }
-        try await store.removeDownload(of: "t1")
+        try await remove("t1", in: store)
         #expect(try names(in: "covers") == [])
+        #expect(try names(in: "downloads").count == 1, "It belongs to the other one")
         await store.close()
         await owner.close()
     }
 
+    /// Everything of an edit is written, or nothing.
+    @Test func anEditThatFailsChangesNothing() async throws {
+        let store = await open()
+        try await finish("t1", in: store)
+        try await store.database.write {
+            try $0.execute(sql: """
+                CREATE TRIGGER fullDownload BEFORE DELETE ON download BEGIN SELECT RAISE(ABORT, 'full'); END
+                """)
+        }
+        var edit = DownloadEdit()
+        edit.collections = [SavedCollection(Collection(.favorites))]
+        edit.removedTracks = ["t1"]
+        let failing = edit
+        await #expect(throws: (any Error).self) { try await store.apply(failing) }
+        #expect(try await store.savedDownloads().collections == [])
+        #expect(store.file(of: "t1") != nil)
+        #expect(try names(in: "downloads").count == 1)
+        await store.close()
+    }
+
     // MARK: Collections
 
-    @Test func aSongStaysAsLongAsACollectionHasIt() async throws {
+    @Test func collectionsKeepTheirSongsAndTheirDetails() async throws {
         let store = await open()
-        for id in ["t1", "t2", "t3"] as [Track.ID] { try await store.save(Download(track(id))) }
-        let (album, list) = (Collection(.album, "1"), Collection(.playlist, "1"))
-        try await store.save(album, members: ["t1", "t2"])
-        try await store.save(list, members: ["t2", "t3", "t2"])
-        try await store.save(Collection(.favorites), members: [])
-        #expect(try await store.collections() == [album, list, Collection(.favorites)])
-        #expect(try await store.members(of: list) == ["t2", "t3", "t2"])
-        #expect(try await store.unclaimedDownloads() == [])
+        var album = SavedCollection(Collection(.album, "1"))
+        album.album = Album(id: "1")
+        album.album?.name = "Rain"
+        album.members = ["t1", "t2"]
+        album.checkedAt = now
+        var list = SavedCollection(Collection(.playlist, "1"))
+        list.playlist = Playlist(id: "1", name: "List", updatedAt: now)
+        list.members = ["t2", "t3", "t2"]
+        list.isStopped = true
+        let favorites = SavedCollection(Collection(.favorites))
+        var edit = DownloadEdit()
+        edit.collections = [album, list, favorites]
+        edit.members = [album.collection: album.members, list.collection: list.members]
+        try await store.apply(edit)
+        #expect(try await store.savedDownloads().collections == [album, list, favorites])
 
-        try await store.save(list, members: ["t2"])
-        #expect(try await store.unclaimedDownloads() == ["t3"])
-        try await store.remove(album)
-        #expect(try await store.unclaimedDownloads() == ["t1", "t3"])
-        #expect(try await store.members(of: album) == [])
-        #expect(try await store.collections() == [list, Collection(.favorites)])
+        // The place stays, and so do the songs of a collection that is only described anew.
+        album.isGone = true
+        edit = DownloadEdit()
+        edit.collections = [album]
+        edit.removedCollections = [list.collection]
+        try await store.apply(edit)
+        #expect(try await store.savedDownloads().collections == [album, favorites])
+        await store.close()
+    }
+
+    // MARK: Positions
+
+    @Test func positionsAreKeptForWhatIsDownloaded() async throws {
+        let store = await open()
+        try await save(Download(track("e1")), Download(track("e2")), in: store)
+        try await store.savePositions(["e1": 5000, "e2": nil, "e3": 7000])
+        #expect(try await store.position(in: "e1") == 5000)
+        #expect(try await store.position(in: "e2") == .some(nil))
+        #expect(try await store.position(in: "e3") == .none)
+        try await store.add(Change(.position("e1", milliseconds: 9000), at: now))
+        #expect(try await store.position(in: "e1") == 9000)
+        try await remove("e1", in: store)
+        #expect(try await store.position(in: "e1") == .none)
         await store.close()
     }
 
@@ -251,7 +375,9 @@ struct TablesTests {
         let next = await open()
         #expect(try await next.cover("c2") == nil)
         #expect(try names(in: "covers").count == 1)
-        try await next.removeCover("c1")
+        try await next.removeCovers(except: ["c1", "c3"])
+        #expect(try await next.cover("c1") != nil)
+        try await next.removeCovers(except: [])
         #expect(try await next.cover("c1") == nil)
         #expect(try names(in: "covers") == [])
         await next.close()

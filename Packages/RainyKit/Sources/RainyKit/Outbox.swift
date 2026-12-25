@@ -27,6 +27,7 @@ public final class Outbox {
     /// What the server has since it was asked last, as far as this device knows. Each has its number in `answers`.
     private var positions: [Track.ID: (milliseconds: Int64?, number: Int)] = [:]
     private var plays: [Track.ID: Int] = [:]
+    private var stars: [Waiting.Star: (isOn: Bool, number: Int)] = [:]
 
     /// Counts what became known of the server here. Remember it before a request, to tell what the answer lacks.
     @ObservationIgnored public private(set) var answers = 0
@@ -105,13 +106,18 @@ public final class Outbox {
     /// - Returns: Whether the database took it.
     @discardableResult
     private func write(_ work: @escaping @Sendable (AccountStore) async throws -> Void) async -> Bool {
+        await enqueue(work).value
+    }
+
+    @discardableResult
+    private func enqueue(_ work: @escaping @Sendable (AccountStore) async throws -> Void) -> Task<Bool, Never> {
         let task = Task { [store, writing] in
             _ = await writing?.value
             do { try await work(store.value) } catch { return false }
             return true
         }
         writing = task
-        return await task.value
+        return task
     }
 
     // MARK: Delivery
@@ -192,6 +198,7 @@ public final class Outbox {
                 note(playOf: track)
             case .star(let type, let id, let isOn):
                 try await client.send(.star(type: type, [id], isOn), within: Self.limit)
+                note(isOn, for: Waiting.Star(type: type, id: id))
             case .position(let track, let milliseconds?):
                 _ = try await client.send(.setBookmark(track, positionMs: milliseconds), within: Self.limit)
                 note(milliseconds, in: track)
@@ -233,6 +240,8 @@ public final class Outbox {
                   date > change.occurredAt
             else { return nil }
             note(bookmark.positionMs, in: track)
+            // The listener may have gone on here in the meantime.
+            if changes.contains(where: { $0.id == change.id }) { keep([track: bookmark.positionMs]) }
             return bookmark.positionMs == milliseconds ? .taken : .outdated
         case .star:
             return nil
@@ -250,6 +259,32 @@ public final class Outbox {
 
     // MARK: What the server has
 
+    /// The server told where the listener is in episodes. Those that are downloaded need it when it is away.
+    /// - Parameters:
+    ///   - episodes: Those that were asked for. One without a bookmark has no position.
+    ///   - asked: What `answers` was before the request. What happened here since then is newer.
+    func learn(_ bookmarks: [Bookmark], about episodes: [Track.ID], asked: Int) {
+        var positions = Dictionary(episodes.map { ($0, Int64?.none) }) { first, _ in first }
+        for bookmark in bookmarks { positions.updateValue(bookmark.positionMs, forKey: bookmark.trackId) }
+        keep(positions.filter { position(in: $0.key, since: asked) == nil })
+    }
+
+    /// In the order of the changes, which are written down with their positions.
+    private func keep(_ positions: [Track.ID: Int64?]) {
+        guard !positions.isEmpty else { return }
+        enqueue { try await $0.savePositions(positions) }
+    }
+
+    /// Where the listener is in a downloaded episode, in seconds, as far as this device knows: nil when it does not,
+    /// `.some(nil)` when there is no position.
+    func lastPosition(in track: Track.ID) async -> TimeInterval?? {
+        if let position = position(in: track, since: 0) { return position }
+        // It may be about to be written.
+        _ = await writing?.value
+        let kept = try? await store.value.position(in: track)
+        return kept.map(Self.seconds)
+    }
+
     private func note(playOf track: Track.ID) {
         answers += 1
         plays[track] = answers
@@ -258,6 +293,11 @@ public final class Outbox {
     private func note(_ milliseconds: Int64?, in track: Track.ID) {
         answers += 1
         positions[track] = (milliseconds, answers)
+    }
+
+    private func note(_ isOn: Bool, for star: Waiting.Star) {
+        answers += 1
+        stars[star] = (isOn, answers)
     }
 }
 
@@ -288,6 +328,15 @@ private struct Waiting {
 extension Outbox {
     /// Whether the listener starred an item; nil when the server knows about it.
     public func star(type: String, id: String) -> Bool? { waiting.stars[Waiting.Star(type: type, id: id)] }
+
+    /// What the listener starred or not of a kind of items, and an answer from when `answers` had this number does not
+    /// tell.
+    func stars(ofType type: String, since number: Int) -> [String: Bool] {
+        var stars: [String: Bool] = [:]
+        for (star, known) in self.stars where star.type == type && known.number > number { stars[star.id] = known.isOn }
+        for (star, isOn) in waiting.stars where star.type == type { stars[star.id] = isOn }
+        return stars
+    }
 
     /// Where the listener stopped in an episode, in seconds: nil when the server knows about it, `.some(nil)` when they
     /// are done with it.

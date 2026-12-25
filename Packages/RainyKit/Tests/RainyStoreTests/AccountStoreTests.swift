@@ -61,7 +61,7 @@ struct AccountStoreTests {
     @Test(arguments: [
         "UPDATE change SET id = 'nobody'",
         "UPDATE change SET kind = 'dance'",
-        "INSERT INTO download VALUES ('t1', 'waiting', 'a.part', 0, NULL, NULL, 'no JSON', NULL, 1)",
+        "INSERT INTO download VALUES ('t1', 'waiting', 'a.part', NULL, 0, NULL, NULL, 'no JSON', 0, NULL, 1)",
         "DROP TABLE change",
     ])
     func aDatabaseNobodyCanReadIsSetAside(damage: String) async throws {
@@ -128,35 +128,40 @@ struct AccountStoreTests {
             INSERT INTO grdb_migrations VALUES ('1');
             CREATE TABLE download (
                 trackId TEXT NOT NULL UNIQUE, state TEXT NOT NULL, fileName TEXT NOT NULL UNIQUE,
-                byteCount INTEGER NOT NULL, totalByteCount INTEGER, etag TEXT, track BLOB NOT NULL, failure TEXT,
-                number INTEGER PRIMARY KEY
+                previousFileName TEXT, byteCount INTEGER NOT NULL, totalByteCount INTEGER, etag TEXT,
+                track BLOB NOT NULL, hasDetails INTEGER NOT NULL, failure TEXT, number INTEGER PRIMARY KEY
+            );
+            CREATE TABLE position (
+                trackId TEXT NOT NULL PRIMARY KEY REFERENCES download (trackId) ON DELETE CASCADE,
+                milliseconds INTEGER
             );
             CREATE TABLE collection (
-                kind TEXT NOT NULL, itemId TEXT NOT NULL, number INTEGER PRIMARY KEY, UNIQUE (kind, itemId)
+                kind TEXT NOT NULL, itemId TEXT NOT NULL, item BLOB, checkedAt INTEGER, isStopped INTEGER NOT NULL,
+                isGone INTEGER NOT NULL, number INTEGER PRIMARY KEY, UNIQUE (kind, itemId)
             );
             CREATE TABLE member (
                 collection INTEGER NOT NULL REFERENCES collection ON DELETE CASCADE, position INTEGER NOT NULL,
                 trackId TEXT NOT NULL, PRIMARY KEY (collection, position)
             ) WITHOUT ROWID;
-            CREATE INDEX memberByTrack ON member (trackId);
             CREATE TABLE change (
                 id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, object TEXT NOT NULL, value INTEGER,
                 occurredAt INTEGER NOT NULL, attemptedAt INTEGER, number INTEGER PRIMARY KEY
             );
             CREATE TABLE snapshot (
-                request TEXT NOT NULL PRIMARY KEY, content BLOB NOT NULL, savedAt INTEGER NOT NULL,
-                usedAt INTEGER NOT NULL, isPinned INTEGER NOT NULL DEFAULT 0
+                request TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, usedAt INTEGER NOT NULL,
+                isPinned INTEGER NOT NULL DEFAULT 0, content BLOB NOT NULL
             );
             CREATE TABLE cover (coverArt TEXT NOT NULL PRIMARY KEY, fileName TEXT NOT NULL UNIQUE);
             INSERT INTO download VALUES
-                ('t1', 'waiting', 'A.part', 5, 10, '"e"', '{"id":"t1","title":"Rain"}', NULL, 1);
-            INSERT INTO collection VALUES ('album', 'a1', 1);
+                ('t1', 'waiting', 'A.part', NULL, 0, 10, '"e"', '{"id":"t1","title":"Rain"}', 0, NULL, 1);
+            INSERT INTO position VALUES ('t1', 6000);
+            INSERT INTO collection VALUES ('album', 'a1', '{"id":"a1","name":"Weather"}', 7000, 1, 0, 1);
             INSERT INTO member VALUES (1, 0, 't1');
             INSERT INTO change VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FF', 'play', 't1', NULL, 1000, 2000, 1);
             INSERT INTO change VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FE', 'star.album', 'a1', 1, 3000, NULL, 2);
             INSERT INTO change VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FD', 'position', 'e1', 4500, 4000, NULL, 3);
             INSERT INTO change VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FC', 'position', 'e2', NULL, 5000, NULL, 4);
-            INSERT INTO snapshot VALUES ('home', '{}', 1000, 1000, 1);
+            INSERT INTO snapshot VALUES ('home', 1000, 1000, 1, '{}');
             """,
             on: database
         )
@@ -169,10 +174,17 @@ struct AccountStoreTests {
         ])
         #expect(changes.map(\.occurredAt.millisecondsSince1970) == [1000, 3000, 4000, 5000])
         #expect(changes[0].attemptedAt == Date(millisecondsSince1970: 2000))
-        let download = try #require(try await store.download(of: "t1"))
-        #expect(download.track.title == "Rain")
-        #expect((download.byteCount, download.totalByteCount, download.etag) == (5, 10, "\"e\""))
-        #expect(try await store.members(of: Collection(.album, "a1")) == ["t1"])
+        let (downloads, collections) = try await store.savedDownloads()
+        #expect(downloads.map(\.track.title) == ["Rain"])
+        #expect(downloads.map(\.fileName) == ["A.part"])
+        #expect(downloads.map(\.totalByteCount) == [10])
+        #expect(downloads.map(\.etag) == ["\"e\""])
+        #expect(try await store.position(in: "t1") == 6000)
+        #expect(collections.map(\.collection) == [Collection(.album, "a1")])
+        #expect(collections.map(\.album?.name) == ["Weather"])
+        #expect(collections.map(\.members) == [["t1"]])
+        #expect(collections.map(\.checkedAt) == [Date(millisecondsSince1970: 7000)])
+        #expect(collections.map(\.isStopped) == [true])
         #expect(try await store.snapshot(of: "home")?.content == Data("{}".utf8))
         await store.close()
     }

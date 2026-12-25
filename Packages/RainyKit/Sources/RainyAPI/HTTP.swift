@@ -4,6 +4,8 @@ enum HTTP {
     static let session = makeSession()
     /// The event stream keeps a connection for itself, and a session opens only a few to one server.
     static let eventSession = makeSession()
+    /// Files that take minutes do not hold up the requests of a screen.
+    static let downloadSession = makeSession()
 
     private static func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral

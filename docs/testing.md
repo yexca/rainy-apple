@@ -50,7 +50,9 @@ These tests need no server and no network:
 - `Tests/KitSupport` has what the tests of `RainyKit` and `RainyScreens` share:
   a small Rainy server with one account, an engine that makes no sound,
   credentials in memory, and a clock that only moves when the test says so
-  (`ManualTime`).
+  (`ManualTime`). The server's songs are short files that it generates. It sends
+  them with ranges and `If-Range` as Rainy does, and breaks off where a test
+  wants it to.
 - `RainyModelTests/Fixtures` holds answers recorded from Rainy v0.4.4 with a
   synthetic library.
 - A suite with `.ownDirectory` gives each test a directory (`TestDirectory`) and

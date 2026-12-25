@@ -147,9 +147,9 @@ is down.
 The player is offline when the system has no network, and when the server does
 not answer a question within 8 seconds. Only an answer of the server ends it.
 The player asks when the network changes and when the app comes to the front,
-also while paused, and while offline whenever an entry begins to play. Playback
-does not wait for these answers, and a question from before a change of the
-network is asked again.
+also while paused, and while offline whenever an entry begins to play or
+anything else in the app got an answer. Playback does not wait for these
+answers, and a question from before a change of the network is asked again.
 
 An entry *can play* when its file is downloaded, or when the player is not
 offline. For a song inside a file, that is the file it is in. A station needs a
@@ -215,6 +215,10 @@ a station.
   30 seconds it is removed instead. A position within a second of the last one
   is not sent again. One that the server does not have yet goes before the
   server's own when the bookmark is read.
+- Of a downloaded episode, the device
+  [knows a position as well](offline.md#positions-in-downloaded-episodes). That
+  one counts at once while offline, and when the server does not tell its own
+  within 3 seconds.
 - An episode with a bookmark counts as started, one without it as played once
   it has a play. A show goes on at its first episode that is not played, or at
   the first one when all are.
@@ -258,10 +262,11 @@ a station.
 - With ReplayGain on, a load's gain is `10^(gain / 20)`, at most `1 / peak`
   and at most 1. Album mode falls back to the track's tags and the other way
   around.
-- A track without tags uses the loudness the server measures. The current and
-  the next track are asked for one after the other, only while playing. A busy
-  server is asked again after the time it gives, between 1 and 60 seconds.
-  When the answer arrives, the gain moves to its value within 0.4 seconds.
+- A track without tags uses the loudness the server measures, which is kept with
+  a download. The current and the next track are asked for one after the other,
+  only while playing. A busy server is asked again after the time it gives,
+  between 1 and 60 seconds. When the answer arrives, the gain moves to its value
+  within 0.4 seconds.
 - The volume slider is squared, so its steps sound even. Moving it unmutes.
 
 ## Stop Timers

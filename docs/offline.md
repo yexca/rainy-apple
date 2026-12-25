@@ -14,7 +14,7 @@ queue.json, place.json, searches.json   the queue and the recent searches
 store.sqlite                            the database
 downloads/<uuid>.<extension>            originals that are complete
 downloads/<uuid>.part                   originals on their way
-covers/<uuid>                           covers of what was downloaded
+covers/<uuid>                           covers of what is downloaded
 ```
 
 - File names are made on the device. The server's ids are any text and never
@@ -31,9 +31,10 @@ covers/<uuid>                           covers of what was downloaded
 | Table | Holds |
 | --- | --- |
 | `change` | What the server has to be told: the kind, the item, the value, when it happened, and when it was sent last |
-| `download` | A song's original: its state, file, sizes, and `ETag`, the song's details, and why it failed |
-| `collection` | An album, a playlist, the favorites, or a song that the listener wants on the device |
+| `download` | A song's original: its state, file, sizes, and `ETag`, the file it replaces, the song's details, and why it failed |
+| `collection` | An album, a playlist, the favorites, or a song that the listener wants on the device, with its details, when it was looked at last, and whether it is stopped or gone |
 | `member` | Which songs a collection has, in their order |
+| `position` | Where the listener was last in a downloaded episode |
 | `snapshot` | An answer of the server as it came, by the path and the parameters of the request |
 | `cover` | The file of a cover |
 
@@ -48,8 +49,8 @@ covers/<uuid>                           covers of what was downloaded
 - `AccountStore.file(of:)` tells at once where a downloaded original is, from
   memory.
 
-The app fills `change`. The other tables have their rules and tests, and nothing
-fills them.
+Pinned answers are what goes with downloads and what the server said last about
+the account's permission. Nothing keeps others.
 
 ### Versions
 
@@ -72,6 +73,134 @@ downloads, and files on the disk are not touched.
 One process at a time has the database, and in it one `AccountSession`: it is
 locked from opening to `close()`. The next session of the same account opens it
 after that. When two had it, both would send the same changes.
+
+## Downloads
+
+The listener can have an album, a show, a playlist, the favorites, or a single
+song on the device. `Downloads` in `RainyKit` has these rules; it belongs to an
+`AccountSession`. It keeps everything in memory, changes that first, and then
+the database, so it answers at once for every row of a long list.
+
+- What is downloaded is the original, byte for byte. A song inside a file comes
+  with the whole file. Stations cannot be downloaded.
+- A format the device cannot play is not downloaded, because the server does not
+  tell when a converted file is complete.
+- Only an account that may download does. The server is asked at the start, when
+  the library changes, and when it refuses a file; its last answer is kept for a
+  start without it. The demo server lets nobody.
+
+### One File
+
+- Two files come at a time, in the order the songs were added, on connections of
+  their own. A song that failed twice in a row lets the others go first.
+- A file grows as `.part`. When it broke off, or the app ended, the next request
+  asks for the rest. Without an `ETag` that tells one version from any other, as
+  behind some proxies, it starts over.
+- A file is taken when it has the length the server told and its first bytes are
+  those of music. They also decide its extension: the system does not play a
+  file with the wrong one.
+- 1 GB stays free on the device.
+- Cellular networks, personal hotspots, and Low Data Mode are left alone unless
+  `usesCellular` is on. It is off unless the app says otherwise.
+
+| Answer | What happens |
+| --- | --- |
+| `206` with the piece that was asked for | It is added to what is there |
+| `200` | The file starts over: this is the first try, or the server has another version by now |
+| `416`, or another piece | The file starts over, once |
+| `401` | The session is over. Everything stops and waits for the next one of the account |
+| `403` | The server is asked whether the account may download. If not, everything stops, and the files that are here still play. If it may, the song is tried once more and then fails |
+| `404` | The server is asked about the song. If it only misses the file, the song fails until the library changes; if it does not know the song, the song is marked as gone |
+| Any other refusal | The song fails |
+| No answer, one that is not Rainy's, a redirect, something that is not an attachment, a file that breaks off, `429`, or `5xx` | What is there stays, and it [waits](#waiting-for-the-next-try) |
+
+### Waiting for the Next Try
+
+- Nothing new begins for 2 seconds, then 8, 30, 120, and from then on 300. A
+  file that arrives, or a piece of one, starts the pauses over. Any other answer
+  only does when no file is on its way or waits.
+- The wait ends early when the network changes, the app comes to the front, the
+  listener downloads or removes something, or a file arrives.
+- When nobody answered at all, any answer of the server ends it, whoever asked.
+  A picture does not count, because it may come from the cache.
+- After a `429` or `5xx` an answer to another request does not end it: that was
+  about one request, and the other says nothing about it.
+- As long as songs wait and no other reason is in the way, a file is on its way
+  or the next try is set. Whatever ends a wait goes on at once.
+
+### When Nothing Is Downloaded
+
+`Downloads.pause` says why nothing comes:
+
+| Code | Ends |
+| --- | --- |
+| `noAnswer` | When the [wait](#waiting-for-the-next-try) is over and the server answers. A file that began before may still be on its way |
+| `needsWiFi`, `lowDataMode` | When the network or the setting changes |
+| `noSpace`, `noStorage` | When something is removed, the app comes to the front, or the network changes. `noStorage` stays until the next start when the [database is in memory](#when-it-cannot-be-opened) |
+| `notAllowed` | When the server allows it |
+| `signedOut` | With the next session |
+
+### What Goes With a Song
+
+After the file come its lyrics, the songs inside it, its cover at 1,024 pixels,
+and, for an episode, the listener's position. They are kept as the server sent
+them, and are no reason for a song to fail. They come again when the details of
+the song change.
+
+Its loudness is only asked for when ReplayGain is on and the file has no tags,
+for one song at a time, and not again when the server is busy.
+
+The player and the lock screen look on the device first for the songs inside a
+file, the loudness, and the cover.
+
+### Keeping Up
+
+A download follows what it was made from. Everything is looked at after the
+start and when the library changes, but at most every 15 minutes; an album or a
+playlist also when a screen loads it, and the favorites when a star reaches the
+server.
+
+- New songs are downloaded, and the order is the server's.
+- A song is removed when it is certain that it was taken out: the server has it
+  in another album, or has the song and its file but does not list it. A song
+  that is not in an answer is asked for before that, and a playlist is read once
+  more, because its files may have come back in between.
+- **When in doubt, the file stays.** That goes for a song whose file is missing
+  on the server and for one that the server does not have any more. The second
+  one says so in `isGone`.
+- The favorites have the stars that wait in the
+  [outbox](#changes-for-the-server) on top, and those that were sent after the
+  list was asked for.
+- A playlist is only read when its date or its number of songs changed.
+- The id of an album is made from its name. When the server does not know it any
+  more, its songs tell which album they are in now, and the download goes on
+  under that one. Songs that went to other albums stay as single songs.
+- An album or a playlist that is gone keeps its songs. An album all of whose
+  songs are gone becomes single songs.
+- A song is downloaded again when its `codec`, `bitrate`, `sampleRate`,
+  `bitDepth`, or `duration` changed, and not for other tags. The old file plays
+  until the new one is complete.
+
+### Stopping and Removing
+
+- A collection that is stopped keeps the songs it has and does not follow the
+  server until the listener downloads it again.
+- Removing a collection removes the songs that no other one has. A single song
+  that an album or a list has as well is removed and stays away, until the
+  listener downloads it or adds it to something else that is downloaded.
+- A file that does not play is downloaded once more in a run of the app, under
+  another name. When that does not play either, the song fails.
+
+### What Screens Can Ask
+
+`collections`, `running`, and `waitingCount` are what there is and what is on
+its way, `byteCount` is what the complete files take, and `song(_:)` and
+`collection(_:)` give the state of one. Each song and each collection is an
+object of its own: progress is news only for who shows that song, and comes at
+most four times a second.
+
+Reasons are codes, and the app words them. `DownloadFailure` is about a song,
+`DownloadPause` about everything.
 
 ## Changes for the Server
 
@@ -127,7 +256,21 @@ Lists and numbers that the server makes do not have changes that wait: the
 favorites, the listening report, and how many episodes of a show are in
 progress.
 
-### Signing Out
+### Positions in Downloaded Episodes
 
-`AccountSession.unsentCount` is how many changes wait. Signing out sends them for
-at most 10 seconds and deletes the rest with everything else.
+The device remembers the last position it knows of every downloaded episode: one
+the listener reached here, also after it was sent, and one the server told. The
+server's comes with the download, with each look at the library, and whenever
+the player or a screen asks for it. Without the server, the episode goes on
+there.
+
+An answer never replaces a position that is newer here.
+
+## Signing In Again and Signing Out
+
+- A session that ends stops its downloads first and then closes the database.
+  Nobody waits for a file. The next session of the account goes on where each
+  file ends, with its own token.
+- `AccountSession.unsentCount` is how many changes wait. Signing out sends them
+  for at most 10 seconds and deletes the rest with the downloads and everything
+  else.

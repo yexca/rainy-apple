@@ -27,12 +27,17 @@ extension AccountStore {
         if let old { try? FileManager.default.removeItem(at: directory.covers.appending(path: old)) }
     }
 
-    public func removeCover(_ coverArt: String) async throws {
-        guard let file = try await cover(coverArt) else { return }
-        try await database.write { db in
-            try db.execute(sql: "DELETE FROM cover WHERE coverArt = ?", arguments: [coverArt])
+    /// Removes the covers that nothing on this device has.
+    public func removeCovers(except needed: Set<String>) async throws {
+        let files = try await database.write { db in
+            let unused = try Row.fetchAll(db, sql: "SELECT coverArt, fileName FROM cover")
+                .filter { !needed.contains($0["coverArt"]) }
+            for cover in unused {
+                try db.execute(sql: "DELETE FROM cover WHERE coverArt = ?", arguments: [cover["coverArt"]])
+            }
+            return unused.map { $0["fileName"] as String }
         }
-        try? FileManager.default.removeItem(at: file)
+        for name in files { try? FileManager.default.removeItem(at: directory.covers.appending(path: name)) }
     }
 
     private static func fileName(of coverArt: String, in db: Database) throws -> String? {

@@ -23,7 +23,14 @@ struct AccountServicesTests {
         let open = TestDirectory.openStore
         let store = Task { [directory = TestDirectory.url] in await open(directory) }
         let outbox = Outbox(client, store: store, now: { .now }, sleep: { try await Task.sleep(for: $0) })
-        return AccountServices(client: client, outbox: outbox)
+        let downloads = Downloads(
+            client, store: store, outbox: outbox, canPlay: { _ in true }, now: { .now },
+            sleep: { try await Task.sleep(for: $0) }
+        )
+        return AccountServices(
+            client: client, outbox: outbox, downloads: downloads,
+            connection: Connection(outbox: outbox, downloads: downloads)
+        )
     }
 
     /// Answers every request with a status.

@@ -36,9 +36,12 @@ extension AccountStore {
     /// What the server does not know yet, in the order it happened.
     public func changes() async throws -> [Change] { try await database.read(Change.all) }
 
-    /// Keeps a change in the place of those it replaces.
+    /// Keeps a change in the place of those it replaces. A position stays known after the server has it.
     public func add(_ change: Change) async throws {
         try await database.write { db in
+            if case .position(let track, let milliseconds) = change.content {
+                try Self.savePosition(milliseconds, in: track, db)
+            }
             if case .play = change.content {} else {
                 try db.execute(
                     sql: "DELETE FROM change WHERE kind = ? AND object = ?",

@@ -49,12 +49,17 @@ public struct ServerAddress: Hashable, Sendable {
 
     /// The URL of an API route. Pairs without a value are left out of the query.
     func url(_ path: [String], query: KeyValuePairs<String, String?> = [:]) -> URL {
+        // Always a URL: everything after the origin is encoded.
+        URL(string: "\(url.absoluteString)/api/\(Self.route(path, query: query))")!
+    }
+
+    /// What follows the address and `/api/`.
+    static func route(_ path: [String], query: KeyValuePairs<String, String?>) -> String {
         let path = path.map(\.urlEncoded).joined(separator: "/")
         let query = query
             .compactMap { name, value in value.map { "\(name)=\($0.urlEncoded)" } }
             .joined(separator: "&")
-        // Always a URL: everything after the origin is encoded.
-        return URL(string: "\(url.absoluteString)/api/\(path)\(query.isEmpty ? "" : "?" + query)")!
+        return query.isEmpty ? path : "\(path)?\(query)"
     }
 }
 

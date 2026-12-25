@@ -84,6 +84,13 @@ the shapes.
 - A write in demo mode answers `403 demo_read_only`. The app sends no plays,
   queue, or bookmarks there.
 
+## Songs and Albums
+
+- `/api/tracks/{id}` also has a song whose file is missing, with `missing`.
+  Lists, the songs of an album, and `/api/tracks?ids=` leave it out.
+- The id of an album is made from its name and its artist: an album with another
+  name is another one. Its songs keep their ids. An album without songs is gone.
+
 ## Playlists
 
 - The owner and administrators may change a playlist. `readonly` in
@@ -113,7 +120,14 @@ the shapes.
 - `/api/cover/{coverArt}?size=` scales to 64, 128, 256, 512, 1024, or 2048
   pixels, whichever is next. The id changes with the picture, so an answer
   marked `immutable` can be cached for good.
-- `/api/download/{id}` is only served while `mayDownload` is true.
+- `/api/download/{id}` is the original as an attachment, with byte ranges and a
+  strong ETag made from the size and the time of the file. `If-Range` with
+  another one gets the whole file. It is only served while `mayDownload` is
+  true. A file that is missing and a song that is gone both get `404`;
+  `/api/tracks/{id}` tells them apart.
+- `mayDownload` in `GET /api/auth/status` is about the session that asks.
+  Without one it is false for everybody, so it only counts when the answer has a
+  user.
 - Radio streams come from the station, never through the server.
 
 ## Events

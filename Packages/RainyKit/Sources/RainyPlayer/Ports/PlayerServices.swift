@@ -6,11 +6,11 @@ public protocol PlayerServices: Sendable {
     /// Asks the server who is signed in. Gives up after 8 seconds.
     func checkServer() async -> ServerState
 
-    /// The downloaded original of a track.
-    func localFile(for track: Track.ID) -> URL?
+    /// The downloaded original of a track. Asked for every entry of the queue, so it answers from memory.
+    @MainActor func localFile(for track: Track.ID) -> URL?
     /// A file that `localFile(for:)` gave cannot be played. The player does not use it again, so what takes its place
     /// needs another name. Called once for each file.
-    func localFileIsBroken(_ file: URL, of track: Track.ID)
+    @MainActor func localFileIsBroken(_ file: URL, of track: Track.ID)
 
     func reportNowPlaying(_ track: Track.ID) async
     /// Hands over a finished play. `startedAt` is when it began.

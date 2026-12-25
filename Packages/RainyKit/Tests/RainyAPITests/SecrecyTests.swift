@@ -1,8 +1,8 @@
 import Foundation
 import LoopbackServer
-import RainyAPI
 import RainyModel
 import Testing
+@testable import RainyAPI
 
 /// A token or an address that shows up in a printed value ends up in a log sooner or later.
 struct SecrecyTests {
@@ -18,7 +18,8 @@ struct SecrecyTests {
         let client = APIClient(try credential(at: URL(string: "https://music.example.com")!))
         let urls = [
             client.streamURL(for: "t1"), client.streamURL(for: "t1", as: .mp3, bitrate: 320),
-            client.coverURL("al-1_x", size: 512), client.downloadRequest(for: "t1").url,
+            client.coverURL("al-1_x", size: 512),
+            client.downloadRequest(for: "t1", from: 0, of: nil, usesCellular: false).url,
         ]
         for url in urls { #expect(try !#require(url).absoluteString.contains("test-token")) }
     }

@@ -14,11 +14,11 @@ public final class AccountStore: Sendable {
 
     let database: DatabaseQueue
     let directory: AccountDirectory
-    /// The files of the finished downloads, for whoever cannot wait for the database.
-    let files: Mutex<[Track.ID: String]>
+    /// The files of the downloads that can be played, for whoever cannot wait for the database.
+    let files: Mutex<[Track.ID: URL]>
 
     private init(
-        _ database: DatabaseQueue, in directory: AccountDirectory, isLasting: Bool, files: [Track.ID: String]
+        _ database: DatabaseQueue, in directory: AccountDirectory, isLasting: Bool, files: [Track.ID: URL]
     ) {
         self.database = database
         self.directory = directory

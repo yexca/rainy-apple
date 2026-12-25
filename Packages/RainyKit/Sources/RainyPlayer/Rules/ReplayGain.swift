@@ -2,13 +2,11 @@ import Foundation
 import RainyModel
 
 enum ReplayGain {
-    static func hasTags(_ track: Track) -> Bool { track.rgTrackGain != nil || track.rgAlbumGain != nil }
-
     /// Linear, 0...1. `measured` is what the server found out about a track without tags.
     static func gain(for track: Track, mode: ReplayGainMode, measured: Loudness?) -> Float {
         let (gain, peak): (Double?, Double?) = switch mode {
         case .off: (nil, nil)
-        case _ where !hasTags(track): (measured?.gain, measured?.peak)
+        case _ where !track.hasReplayGain: (measured?.gain, measured?.peak)
         case .track: (track.rgTrackGain ?? track.rgAlbumGain, track.rgTrackPeak ?? track.rgAlbumPeak)
         case .album: (track.rgAlbumGain ?? track.rgTrackGain, track.rgAlbumPeak ?? track.rgTrackPeak)
         }

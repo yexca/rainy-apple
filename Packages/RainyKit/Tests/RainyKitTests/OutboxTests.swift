@@ -280,7 +280,7 @@ struct OutboxTests {
         try await until { time.pauses.count == 9 && time.sleeperCount == 1 }
         #expect(time.pauses.last == .seconds(2))
         await run.end()
-        #expect(time.sleeperCount == 0)
+        try await until { time.sleeperCount == 0 }
     }
 
     // MARK: The last one counts

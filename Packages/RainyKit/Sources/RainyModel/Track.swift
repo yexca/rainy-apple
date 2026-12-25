@@ -68,6 +68,8 @@ public struct Track: Identifiable, Hashable, Codable, Sendable {
     public init(id: ID) { self.id = id }
 
     public var isStarred: Bool { starredAt != nil }
+    /// Whether the file says how loud it is. Of any other, the server measures it.
+    public var hasReplayGain: Bool { rgTrackGain != nil || rgAlbumGain != nil }
 }
 
 public struct ArtistRef: Hashable, Codable, Sendable {

@@ -17,6 +17,8 @@ public final class AccountSession {
     public let player: PlayerStore
     /// What the listener did and the server was not told yet.
     public let outbox: Outbox
+    /// The music on this device.
+    public let downloads: Downloads
 
     /// Goes up whenever anything in the library may have changed: what was loaded before is out of date.
     public private(set) var libraryVersion = 0
@@ -49,6 +51,7 @@ public final class AccountSession {
 
     /// It has the directory to itself, so the next session of the account waits for `close()`.
     @ObservationIgnored private let store: Task<AccountStore, Never>
+    @ObservationIgnored private let connection: Connection
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
     @ObservationIgnored private var followingEvents: Task<Void, Never>?
@@ -61,22 +64,28 @@ public final class AccountSession {
     ///   - settings: What the listener chose last time.
     ///   - storage: Keeps the queue and the database, in a directory for each account.
     ///   - caches: Keeps covers, likewise.
+    ///   - usesCellular: Whether downloads may use a cellular network. `downloads` takes changes.
     public convenience init(
         _ credential: Credential,
         in credentials: any CredentialStore,
         settings: PlayerSettings = PlayerSettings(),
         storage: URL = AccountSession.storage,
-        caches: URL = .cachesDirectory.appending(path: "Rainy")
+        caches: URL = .cachesDirectory.appending(path: "Rainy"),
+        usesCellular: Bool = false
     ) {
         let name = credential.id.uuidString
         let covers = URLCache(
             memoryCapacity: 16 << 20, diskCapacity: 256 << 20, directory: caches.appending(path: name)
         )
         let client = APIClient(credential, coverCache: covers)
+        let directory = storage.appending(path: name)
+        let store = Task { await AccountStore.open(in: directory) }
+        let source = CoverSource(client: client, store: store)
         self.init(
-            client, in: credentials, settings: settings, directory: storage.appending(path: name), covers: covers,
+            client, in: credentials, settings: settings, directory: directory, openStore: { _ in await store.value },
+            covers: covers, usesCellular: usesCellular,
             engine: QueuePlayerEngine(locate: client.address(of:)),
-            controls: SystemMediaControls { cover, size in try? await client.cover(cover, size: size) }
+            controls: SystemMediaControls { cover, size in await source.picture(cover, size: size) }
         )
     }
 
@@ -96,8 +105,10 @@ public final class AccountSession {
         archive: (any QueueArchive)? = nil,
         openStore: @escaping @Sendable (URL) async -> AccountStore = { await .open(in: $0) },
         covers: URLCache? = nil,
+        usesCellular: Bool = false,
         engine: any AudioEngine,
         controls: any MediaControls,
+        freeByteCount: @escaping @MainActor (AccountStore) -> Int64? = { $0.freeByteCount },
         now: @escaping () -> Date = { .now },
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
@@ -110,27 +121,35 @@ public final class AccountSession {
         self.store = store
         let outbox = Outbox(client, store: store, now: now, sleep: sleep)
         self.outbox = outbox
+        let downloads = Downloads(
+            client, store: store, outbox: outbox, usesCellular: usesCellular, canPlay: engine.canPlay,
+            freeByteCount: freeByteCount, now: now, sleep: sleep
+        )
+        self.downloads = downloads
+        let connection = Connection(outbox: outbox, downloads: downloads)
+        self.connection = connection
         let player = PlayerStore(
             engine: engine,
             controls: controls,
-            services: AccountServices(client: client, outbox: outbox),
+            services: AccountServices(client: client, outbox: outbox, downloads: downloads, connection: connection),
             archive: archive ?? QueueFileArchive(directory: directory),
             settings: settings
         )
         self.player = player
+        connection.player = player
         restoring = Task {
             // The queue is chosen from what is on the device, so that has to be known first.
-            _ = await store.value
+            await downloads.open()
             await player.restore()
         }
-        watchingNetwork = Task { [weak player, weak outbox] in
-            for await path in NWPathMonitor() where path.status == .satisfied {
-                player?.checkConnection()
-                outbox?.wake()
-            }
+        watchingNetwork = Task { [weak self] in
+            for await path in NWPathMonitor() { self?.networkChanged(isAvailable: path.status == .satisfied) }
         }
         outbox.onAnswer = { [weak self] in self?.hear($1, to: $0) }
         outbox.onSignedOut = { [weak self] in self?.serverEndedSession() }
+        downloads.levelsLoudness = { [weak player] in player.map { $0.settings.replayGain != .off } ?? false }
+        downloads.onAnswer = { [weak connection] in connection?.serverAnswered() }
+        downloads.onSignedOut = { [weak self] in self?.serverEndedSession() }
     }
 
     isolated deinit { stopWatching() }
@@ -140,15 +159,27 @@ public final class AccountSession {
         watchingNetwork?.cancel()
         followingEvents?.cancel()
         followingEvents = nil
+        downloads.cancel()
+    }
+
+    /// The first state counts as well: the app may start without a network.
+    func networkChanged(isAvailable: Bool) {
+        player.networkChanged(isAvailable: isAvailable)
+        guard isAvailable else { return }
+        outbox.wake()
+        downloads.wake()
     }
 
     // MARK: - What the app does
 
     /// Sends a request for a screen. When the server answers that the session is over, `isSignedOut` tells everybody.
     public func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+        let asked = outbox.answers
         do {
             let answer = try await client.send(endpoint)
-            outbox.wake()
+            connection.serverAnswered()
+            downloads.notice(answer)
+            if let bookmarks = answer as? [Bookmark] { outbox.learn(bookmarks, about: [], asked: asked) }
             return answer
         } catch {
             if error.isSignedOut { serverEndedSession() }
@@ -160,8 +191,9 @@ public final class AccountSession {
     public func enterForeground() {
         player.checkConnection()
         outbox.wake()
+        downloads.wake()
         guard followingEvents == nil, !hasEnded, !isClosed else { return }
-        if mayHaveMissedEvents { libraryVersion += 1 }
+        if mayHaveMissedEvents { libraryChanged() }
         mayHaveMissedEvents = false
         followingEvents = Task { [weak self, client] in
             for await event in client.events() { self?.receive(event) }
@@ -188,6 +220,7 @@ public final class AccountSession {
             await player.close()
             await outbox.flush()
         }
+        await downloads.close()
         await outbox.stop()
         await store.value.close()
     }
@@ -204,6 +237,7 @@ public final class AccountSession {
             await player.signOut()
             await outbox.flush()
         }
+        await downloads.close()
         await outbox.stop()
         let isOver = await endServerSession()
         covers?.removeAllCachedResponses()
@@ -215,17 +249,25 @@ public final class AccountSession {
 
     private func receive(_ event: ServerEvent) {
         switch event {
-        case .library: libraryVersion += 1
+        case .library: libraryChanged()
         case .nowPlaying(let entries): listeners = entries
         case .reconnected:
-            libraryVersion += 1
+            libraryChanged()
             player.checkConnection()
             outbox.wake()
+            downloads.wake()
         case .signedOut: serverEndedSession()
         }
     }
 
+    private func libraryChanged() {
+        libraryVersion += 1
+        downloads.libraryChanged()
+    }
+
     private func hear(_ answer: Outbox.Answer, to change: Change.Content) {
+        connection.serverAnswered()
+        if case .star(Track.annotationType, _, _) = change { downloads.favoritesChanged() }
         switch (change, answer) {
         case (.play, .taken): note(.play)
         case (.position, .taken): note(.position)
@@ -257,6 +299,7 @@ public final class AccountSession {
         guard !isClosed else { return }
         hasEnded = true
         outbox.waitForSignIn()
+        downloads.waitForSignIn()
         player.pause()
     }
 

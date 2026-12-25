@@ -37,14 +37,6 @@ extension APIClient {
         return HTTPCookie(properties: properties).map { [$0] } ?? []
     }
 
-    /// Asks for the original file, for a download task of the caller's own URL session. The server refuses while
-    /// `AuthStatus.mayDownload` is false.
-    public func downloadRequest(for track: Track.ID) -> URLRequest {
-        var request = URLRequest(url: credential.address.url(["download", track.rawValue]))
-        request.authorize(with: credential.token)
-        return request
-    }
-
     /// A picture at least `size` pixels wide where the original is, up to 2,048.
     public func coverURL(_ coverArt: String, size: Int) -> URL {
         // The server rounds up to these sizes. Doing it here gives equal pictures one URL.

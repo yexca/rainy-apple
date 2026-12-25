@@ -31,21 +31,29 @@ extension AccountStore {
     }
 
     /// Keeps an answer. When there are too many, those go that nobody looked at for the longest time.
-    public func saveSnapshot(_ content: Data, of request: String, now: Date = .now) async throws {
-        try await saveSnapshot(content, of: request, now: now, limit: SnapshotLimit())
+    /// - Parameter isPinned: Keeps it however many there are, because it belongs to something that was downloaded. One
+    ///   that was pinned before stays so.
+    public func saveSnapshot(
+        _ content: Data, of request: String, isPinned: Bool = false, now: Date = .now
+    ) async throws {
+        try await saveSnapshot(content, of: request, isPinned: isPinned, now: now, limit: SnapshotLimit())
     }
 
-    func saveSnapshot(_ content: Data, of request: String, now: Date, limit: SnapshotLimit) async throws {
+    func saveSnapshot(
+        _ content: Data, of request: String, isPinned: Bool = false, now: Date, limit: SnapshotLimit
+    ) async throws {
         try await database.write { db in
             let time = now.millisecondsSince1970
             try db.execute(
                 sql: """
-                    INSERT INTO snapshot (request, content, savedAt, usedAt) VALUES (?, ?, ?, ?)
+                    INSERT INTO snapshot (request, content, savedAt, usedAt, isPinned) VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT (request) DO UPDATE SET
-                        content = excluded.content, savedAt = excluded.savedAt, usedAt = excluded.usedAt
+                        content = excluded.content, savedAt = excluded.savedAt, usedAt = excluded.usedAt,
+                        isPinned = isPinned OR excluded.isPinned
                     """,
-                arguments: [request, content, time, time]
+                arguments: [request, content, time, time, isPinned]
             )
+            if isPinned { return }
             try db.execute(
                 sql: """
                     DELETE FROM snapshot WHERE request IN (
