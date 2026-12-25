@@ -3,8 +3,9 @@ import Foundation
 import ImageIO
 import Observation
 import RainyAPI
+import RainyKit
 
-/// Decoded covers, so that a list that scrolls back shows them at once. The files themselves are cached by the client.
+/// Decoded covers, so that a list that scrolls back shows them at once. The session finds the files themselves.
 @Observable
 final class CoverStore {
     /// The pixels on each side that views ask for.
@@ -25,16 +26,16 @@ final class CoverStore {
     /// more, and until then looks as it did before.
     func isMissing(_ cover: String) -> Bool { cover.isEmpty || missing.contains(cover) }
 
-    func load(_ cover: String, pixels: Int, from client: APIClient) async -> CGImage? {
+    func load(_ cover: String, pixels: Int, from session: AccountSession) async -> CGImage? {
         if let image = image(cover, pixels: pixels) { return image }
-        let task = Task { await fetch(cover, pixels: pixels, from: client) }
+        let task = Task { await fetch(cover, pixels: pixels, from: session) }
         loading[cover] = task
         defer { if loading[cover] == task { loading[cover] = nil } }
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
     /// The cover in any size, for its colors. What a view shows or loads will do, so this seldom sends a request.
-    func anySize(of cover: String, from client: APIClient) async -> CGImage? {
+    func anySize(of cover: String, from session: AccountSession) async -> CGImage? {
         // The view that shows the cover may ask for it in this same moment.
         await Task.yield()
         if let image = Self.sizes.lazy.compactMap({ self.image(cover, pixels: $0) }).first { return image }
@@ -43,12 +44,12 @@ final class CoverStore {
             // The view may have gone, and its request with it.
             if image != nil || !task.isCancelled { return image }
         }
-        return await load(cover, pixels: Self.sizes[0], from: client)
+        return await load(cover, pixels: Self.sizes[0], from: session)
     }
 
-    private func fetch(_ cover: String, pixels: Int, from client: APIClient) async -> CGImage? {
+    private func fetch(_ cover: String, pixels: Int, from session: AccountSession) async -> CGImage? {
         do {
-            let data = try await client.cover(cover, size: pixels)
+            let data = try await session.cover(cover, size: pixels)
             if let image = await Self.decode(data, pixels: pixels) {
                 images.setObject(image, forKey: key(cover, pixels), cost: image.bytesPerRow * image.height)
                 missing.remove(cover)

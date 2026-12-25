@@ -352,6 +352,20 @@ struct TablesTests {
         await store.close()
     }
 
+    @Test func anAnswerIsRemovedButNotTheOneAfterIt() async throws {
+        let store = await open()
+        try await store.saveSnapshot(Data("old".utf8), of: "home", now: now)
+        try await store.saveSnapshot(Data("other".utf8), of: "starred", now: now)
+        try await store.saveSnapshot(Data("new".utf8), of: "home", now: now + 1)
+        try await store.removeSnapshot(of: "home", savedAt: now)
+        #expect(try await store.snapshot(of: "home")?.content == Data("new".utf8))
+        try await store.removeSnapshot(of: "home", savedAt: now + 1)
+        #expect(try await store.snapshot(of: "home") == nil)
+        try await store.removeSnapshot(of: "starred")
+        #expect(try await store.snapshot(of: "starred") == nil)
+        await store.close()
+    }
+
     @Test func anAnswerThatWasNeverKeptIsNotThere() async throws {
         let store = await open()
         #expect(try await store.snapshot(of: "home") == nil)

@@ -15,6 +15,14 @@ public final class AlbumModel {
         /// The plays the server had taken when it answered.
         fileprivate let plays: Int
         fileprivate let asked: Int
+
+        /// - Parameter asked: What the outbox counted before the request. 0 for an answer from last time, which may
+        ///   lack everything that was done here.
+        fileprivate init(_ detail: AlbumDetail, plays: Int, asked: Int) {
+            self.detail = detail
+            show = detail.album.program ? Show(detail.tracks) : nil
+            (self.plays, self.asked) = (plays, asked)
+        }
     }
 
     fileprivate struct Positions: Sendable {
@@ -43,12 +51,15 @@ public final class AlbumModel {
     public init(_ id: Album.ID) { self.id = id }
 
     public func load(from account: Account) async {
-        await loader.update(to: account.version) { [id] () async throws(APIError) in
+        let request = Endpoint.album(id)
+        await loader.update(to: account.version, last: {
+            await account.session.lastAnswer(to: request).map {
+                Content($0, plays: account.session.progress.plays, asked: 0)
+            }
+        }, { () async throws(APIError) in
             let (plays, asked) = (account.session.progress.plays, account.session.outbox.answers)
-            let detail = try await account.send(.album(id))
-            let show = detail.album.program ? Show(detail.tracks) : nil
-            return Content(detail: detail, show: show, plays: plays, asked: asked)
-        }
+            return Content(try await account.send(request, keptAs: request), plays: plays, asked: asked)
+        })
     }
 
     public func reload(from account: Account) async {

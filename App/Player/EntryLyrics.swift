@@ -1,4 +1,3 @@
-import RainyAPI
 import RainyPlayer
 import RainyScreens
 import SwiftUI
@@ -24,8 +23,6 @@ struct EntryLyrics: View {
             }
         }
         .environment(\.roomForMascot, .none)
-        .task(id: account.version) {
-            await loader.update(to: account.version) { () throws(APIError) in try await account.lyrics(of: entry) }
-        }
+        .task(id: account.version) { await loader.load(entry, from: account) }
     }
 }

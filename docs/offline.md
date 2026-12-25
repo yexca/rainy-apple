@@ -49,8 +49,9 @@ covers/<uuid>                           covers of what is downloaded
 - `AccountStore.file(of:)` tells at once where a downloaded original is, from
   memory.
 
-Pinned answers are what goes with downloads and what the server said last about
-the account's permission. Nothing keeps others.
+Pinned answers are what goes with downloads, the pages of what is downloaded,
+and what the server said last about the account's permission. The others are the
+[pages that were open](#pages-without-the-server).
 
 ### Versions
 
@@ -73,6 +74,82 @@ downloads, and files on the disk are not touched.
 One process at a time has the database, and in it one `AccountSession`: it is
 locked from opening to `close()`. The next session of the same account opens it
 after that. When two had it, both would send the same changes.
+
+## Pages Without the Server
+
+A page that was open before shows what it had last time while the server does
+not answer. `LastAnswers` in `RainyKit` has the answers, `Loader` and
+`PagedList` in `RainyScreens` have the rules.
+
+### What Is Kept
+
+An answer is only kept when its request says so
+(`AccountSession.send(_:keptAs:)`):
+
+- The shelves of the home page, and the daily and the weekly mix.
+- The first page of the albums, the artists, and the songs, in any order and
+  with any filter but a text. The artists by letter have no pages, so all of
+  them are kept.
+- The favorites, the list of playlists, the shows, and the stations.
+- Each album, artist, and playlist that was open, and the lyrics and the songs
+  inside a file.
+
+Search, the listening report and the history, the picks of the home page, the
+look back at a month, and the genres are not kept. Nothing is when the [database
+is in memory](#when-it-cannot-be-opened).
+
+An answer is kept under a request that means the same, where the two differ: a
+random order of albums without its seed, and other albums for "Discover" as the
+home page.
+
+### When It Is Shown
+
+- A page without content asks the device and the server at the same time. The
+  request does not wait for the database. What is there first is shown, and the
+  server's answer replaces it; an old answer that comes after it is dropped.
+- A page that has content does not look back. For a long list, another order or
+  filter is another list.
+- An answer that this version cannot read is deleted and counts as none.
+
+| Then the server | What the page does |
+| --- | --- |
+| Answers | Shows that |
+| Does not answer, or not as Rainy, or with `429` or `5xx` | Keeps the old content and says that it is from last time |
+| Says `403` or `404` | Shows the error. The old content goes, and what was kept is deleted |
+| Says `401` | Ends the session, as always |
+
+- A long list ends with its first page. When the listener wants more and the
+  server is back, the first page is loaded again before the next one, because
+  the library may have changed. So nothing is missing or there twice.
+- As soon as there is a network again, all pages load again. When only the
+  server was away, they do when the stream of events is back, within half a
+  minute.
+
+### Old Content Is No News
+
+`AccountSession.lastAnswer(to:)` tells nobody else: not the stars, the outbox,
+or the downloads, and it does not count as an answer of the server. The page of
+a playlist stays open when the playlist is missing in the list from last time,
+and a mix from a day or week that is over is no suggestion.
+
+What waits for the server goes on top of it, and so does everything that the
+server took in this run of the app ([what screens show](#what-screens-show)).
+
+### Downloaded Pages
+
+The answers for a downloaded album or playlist, and for the favorites, are
+pinned, also when no page of them was ever open. They are no longer pinned when
+the download is removed.
+
+### Covers
+
+Pages and the lock screen find a cover in the same order
+(`AccountSession.cover(_:size:)`):
+
+1. The cache, in the same size.
+2. The file of a cover that was downloaded. It has 1,024 pixels, whatever size
+   is asked for.
+3. The server.
 
 ## Downloads
 
@@ -150,8 +227,8 @@ the song change.
 Its loudness is only asked for when ReplayGain is on and the file has no tags,
 for one song at a time, and not again when the server is busy.
 
-The player and the lock screen look on the device first for the songs inside a
-file, the loudness, and the cover.
+The player looks on the device first for the songs inside a file and for the
+loudness. Covers have [an order of their own](#covers).
 
 ### Keeping Up
 
@@ -250,7 +327,8 @@ episode goes on.
 
 An answer that was asked for before a change arrived does not have it. The
 outbox counts what the server took in `answers`; who remembers that number with
-a request knows which changes still go on top of its answer.
+a request knows which changes still go on top of its answer. For an answer
+[from last time](#pages-without-the-server) that number is 0.
 
 Lists and numbers that the server makes do not have changes that wait: the
 favorites, the listening report, and how many episodes of a show are in

@@ -24,8 +24,8 @@ extension CoverSeeds {
 extension Account {
     /// The colors of a cover, looked at once. nil when there is no picture.
     func seeds(of cover: String, in covers: CoverStore) async -> CoverSeeds? {
-        await coverSeeds.seeds(of: cover) { [client = session.client] in
-            guard let image = await covers.anySize(of: cover, from: client) else { return nil }
+        await coverSeeds.seeds(of: cover) { [session] in
+            guard let image = await covers.anySize(of: cover, from: session) else { return nil }
             return await CoverSeeds.seeds(of: image)
         }
     }

@@ -44,14 +44,22 @@ extension Downloads {
 
     /// A screen got an answer. When it is about something that is here, it saves asking for it.
     func notice(_ answer: some Sendable) {
+        guard has(answer) else { return }
         switch answer {
-        case let detail as AlbumDetail where targets[.album(detail.album.id)] != nil:
-            check(.album(detail), isUrgent: true)
-        case let detail as PlaylistDetail where targets[.playlist(detail.playlist.id)] != nil:
-            check(.playlist(detail), isUrgent: true)
+        case let detail as AlbumDetail: check(.album(detail), isUrgent: true)
+        case let detail as PlaylistDetail: check(.playlist(detail), isUrgent: true)
         default: return
         }
         goOn()
+    }
+
+    /// Whether an answer is the page of something that is here.
+    func has(_ answer: some Sendable) -> Bool {
+        switch answer {
+        case let detail as AlbumDetail: targets[.album(detail.album.id)] != nil
+        case let detail as PlaylistDetail: targets[.playlist(detail.playlist.id)] != nil
+        default: false
+        }
     }
 
     func check(_ check: Check, isUrgent: Bool = false) {
@@ -172,8 +180,8 @@ extension Downloads {
     private func look(at collection: CollectionDownload) async throws(Refusal) {
         do {
             switch collection.target {
-            case .album(let id): try await settle(ask(.album(id)).answer)
-            case .playlist(let id): try await settle(ask(.playlist(id)).answer)
+            case .album(let id): try await settle(askForPage(.album(id), of: collection))
+            case .playlist(let id): try await settle(askForPage(.playlist(id), of: collection))
             case .favorites: try await settleFavorites(collection)
             case .song: check(.songs)
             }
@@ -185,6 +193,15 @@ extension Downloads {
                 markAsGone(collection)
             }
         }
+    }
+
+    /// Keeps the answer, too. The page of what is downloaded opens without the server.
+    private func askForPage<Response>(
+        _ endpoint: Endpoint<Response>, of collection: CollectionDownload
+    ) async throws(Refusal) -> Response {
+        let (answer, data) = try await ask(endpoint)
+        if isCurrent(collection) { save(data, of: endpoint) }
+        return answer
     }
 
     private func isCurrent(_ collection: CollectionDownload) -> Bool {
@@ -212,7 +229,7 @@ extension Downloads {
         var (detail, out) = (detail, Set(absent.map(\.id)))
         if !out.isEmpty {
             // Their files may have been missing just a moment ago. They are there now, so the list has to have them.
-            detail = try await ask(.playlist(id)).answer
+            detail = try await askForPage(.playlist(id), of: collection)
             out.subtract(detail.tracks.map(\.id))
         }
         settle(collection, detail.tracks, without: out, alsoFound: absent) { $0.playlist = detail.playlist }
@@ -221,7 +238,7 @@ extension Downloads {
     /// The songs with a star, with what the listener changed here and the server did not know when it answered.
     private func settleFavorites(_ collection: CollectionDownload) async throws(Refusal) {
         let asked = outbox.answers
-        var tracks = try await ask(.starred).answer.tracks
+        var tracks = try await askForPage(.starred, of: collection).tracks
         var changes = outbox.stars(ofType: Track.annotationType, since: asked)
         let known = Set(tracks.map(\.id.rawValue))
         let added = changes.filter { $0.value && !known.contains($0.key) }.map { Track.ID($0.key) }

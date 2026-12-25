@@ -44,11 +44,20 @@ extension APIClient {
         return credential.address.url(["cover", coverArt], query: ["size": String(size)])
     }
 
+    /// The data of a picture that was loaded before in the same size.
+    public func cachedCover(_ coverArt: String, size: Int) -> Data? {
+        coverCache?.cachedResponse(for: cacheKey(coverArt, size))?.data
+    }
+
+    /// The cache writes requests to disk, so it only ever sees one without the session.
+    private func cacheKey(_ coverArt: String, _ size: Int) -> URLRequest {
+        URLRequest(url: coverURL(coverArt, size: size))
+    }
+
     /// The data of a picture, from the cache if it is there.
     public func cover(_ coverArt: String, size: Int) async throws(APIError) -> Data {
-        // The cache writes requests to disk, so it only ever sees one without the session.
-        let key = URLRequest(url: coverURL(coverArt, size: size))
-        if let cached = coverCache?.cachedResponse(for: key) { return cached.data }
+        if let picture = cachedCover(coverArt, size: size) { return picture }
+        let key = cacheKey(coverArt, size)
         do {
             var request = key
             request.authorize(with: credential.token)

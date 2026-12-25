@@ -11,7 +11,7 @@ struct LoadedView<Value: Sendable, Content: View, Placeholder: View>: View {
     var body: some View {
         if let value = loader.value {
             content(value)
-                .connectionBanner(loader.error) { await loader.reload() }
+                .connectionBanner(loader.note) { await loader.reload() }
         } else if let error = loader.error {
             FailureView(error: error) { await loader.reload() }
         } else {

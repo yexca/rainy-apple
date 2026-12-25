@@ -83,7 +83,7 @@ extension Downloads {
         }
     }
 
-    private func save<Response>(_ answer: Data, of endpoint: Endpoint<Response>) {
+    func save<Response>(_ answer: Data, of endpoint: Endpoint<Response>) {
         write { [key = endpoint.key] in try await $0.saveSnapshot(answer, of: key, isPinned: true) }
     }
 

@@ -1,4 +1,3 @@
-import RainyAPI
 import RainyModel
 import RainyScreens
 import SwiftUI
@@ -7,13 +6,6 @@ struct FavoritesView: View {
     @Bindable var model: FavoritesModel
     @Environment(Account.self) private var account
     @State private var loader = Loader<SearchResult>()
-
-    private struct Version: Hashable {
-        var account: Account.Version
-        var stars: Int
-    }
-
-    private var version: Version { Version(account: account.version, stars: account.stars.version) }
 
     var body: some View {
         LoadedView(loader: loader) { found in
@@ -38,8 +30,6 @@ struct FavoritesView: View {
             .padding(.vertical, 8)
         }
         .refreshable { await loader.reload() }
-        .task(id: version) {
-            await loader.update(to: version) { () throws(APIError) in try await account.send(.starred) }
-        }
+        .task(id: account.favoritesVersion) { await loader.loadFavorites(from: account) }
     }
 }

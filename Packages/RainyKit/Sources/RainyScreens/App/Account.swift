@@ -72,9 +72,12 @@ public final class Account {
     }
 
     /// Sends a request for a screen.
-    public func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+    /// - Parameter request: Keeps the answer, to show it when the server is away.
+    public func send<Response>(
+        _ endpoint: Endpoint<Response>, keptAs request: Endpoint<Response>? = nil
+    ) async throws(APIError) -> Response {
         let asked = stars.now
-        let answer = try await session.send(endpoint)
+        let answer = try await session.send(endpoint, keptAs: request)
         stars.learn(from: answer, asked: asked)
         return answer
     }
@@ -187,10 +190,12 @@ public final class Account {
     func playlistsChanged() { playlistChanges += 1 }
 
     public func loadPlaylists() async {
-        await playlists.update(to: playlistsVersion) { () async throws(APIError) in
-            try await self.send(.playlists)
-        }
+        await playlists.update(to: playlistsVersion, keeping: .playlists, from: self)
     }
+
+    /// The playlists the server has. nil as long as it did not tell: one that is missing in the list from last time may
+    /// be there all the same.
+    public var knownPlaylists: [Playlist]? { playlists.isFromLastTime ? nil : playlists.value }
 
     /// - Returns: Whether the server has them now.
     func add(_ songs: SongsToAdd, to playlist: Playlist) async -> Bool {
@@ -235,7 +240,9 @@ public final class Account {
             return say(.failed(error))
         }
         // Its pages close with this and do not ask for it once more.
-        if let all = playlists.value { playlists.replace(with: all.filter { $0.id != playlist.id }) }
+        if let all = playlists.value {
+            playlists.replace(with: all.filter { $0.id != playlist.id }, isFromLastTime: playlists.isFromLastTime)
+        }
         playlistsChanged()
         say(.playlistDeleted(name: playlist.name))
     }

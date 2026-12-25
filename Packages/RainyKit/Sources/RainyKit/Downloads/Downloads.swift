@@ -397,6 +397,13 @@ extension Downloads {
     func remove(_ collection: CollectionDownload) {
         collections.removeAll { $0 === collection }
         targets[collection.target] = nil
+        unpinPage(of: collection.target)
+    }
+
+    /// Its page is one of many now, and goes when nobody looks at it for long.
+    private func unpinPage(of target: DownloadTarget) {
+        guard let request = target.page else { return }
+        write { try await $0.setSnapshotPinned(false, of: request) }
     }
 
     /// Forgets songs, and tells the edit to remove everything about them.
@@ -509,7 +516,10 @@ extension Downloads {
         var edit = DownloadEdit()
         edit.removedCollections = collections.map(\.target.collection)
         let all = order.map(\.id)
-        for collection in collections { _ = setSongs([], of: collection) }
+        for collection in collections {
+            _ = setSongs([], of: collection)
+            unpinPage(of: collection.target)
+        }
         collections = []
         targets = [:]
         remove(all, &edit)

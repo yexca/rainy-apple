@@ -12,9 +12,7 @@ public final class SegmentsModel {
     public init(_ track: Track) { self.track = track }
 
     public func load(from account: Account) async {
-        await loader.update(to: account.version) { [track] () async throws(APIError) in
-            try await account.send(.segments(of: track.id))
-        }
+        await loader.update(to: account.version, keeping: .segments(of: track.id), from: account)
     }
 
     /// Whether the player is at this song, playing or paused.

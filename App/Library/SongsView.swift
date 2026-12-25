@@ -44,9 +44,7 @@ struct SongsView: View {
         .navigationTitle("Songs")
         .refreshable { await list.reload() }
         .task(id: Version(account: account.version(for: query), query: query)) {
-            await list.update(to: account.version(for: query), query: query) { query, offset, limit throws(APIError) in
-                try await account.send(.tracks(query, offset: offset, limit: limit))
-            }
+            await list.load(query, from: account)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

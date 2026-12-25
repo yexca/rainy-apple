@@ -16,6 +16,14 @@ public enum APIError: Error, Equatable, Sendable {
     public var isSignedOut: Bool {
         if case .server(status: 401, _, _) = self { true } else { false }
     }
+
+    /// The server does not have what was asked for, or not for this account. Any other error says nothing about it.
+    public var isRefusal: Bool {
+        switch self {
+        case .server(status: 403, _, _), .server(status: 404, _, _): true
+        default: false
+        }
+    }
 }
 
 public struct ErrorCode: OpenCode {

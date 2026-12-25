@@ -4,11 +4,6 @@ import RainyModel
 import RainyPlayer
 
 extension Account {
-    /// The stations by name.
-    public func stations() async throws(APIError) -> [RadioStation] {
-        try await send(.radios).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    }
-
     /// Whether the player is at this station, playing or paused. With another address it is another stream.
     public func isCurrent(_ station: RadioStation) -> Bool {
         guard case .station(let current) = player.current?.content else { return false }

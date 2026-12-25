@@ -1,4 +1,3 @@
-import RainyAPI
 import RainyModel
 import RainyScreens
 import SwiftUI
@@ -20,9 +19,7 @@ struct ArtistView: View {
         #endif
         .notesCover(loader.value?.artist.coverArt, of: .artist(id), error: loader.error)
         .refreshable { await loader.reload() }
-        .task(id: account.version) {
-            await loader.update(to: account.version) { () throws(APIError) in try await account.send(.artist(id)) }
-        }
+        .task(id: account.version) { await loader.load(id, from: account) }
         .toolbar {
             if let artist = loader.value?.artist {
                 ToolbarItem(placement: .primaryAction) { StarButton(item: artist).inBar() }

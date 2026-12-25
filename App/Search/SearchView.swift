@@ -23,7 +23,7 @@ struct SearchView: View {
             } else if let result = search.result {
                 if search.hasFound(in: playlists) {
                     SearchResults(result: result, playlists: search.playlists(in: playlists), keep: keep)
-                        .connectionBanner(search.error, retry: ask)
+                        .connectionBanner(search.error.map(ContentNote.failed), retry: ask)
                 } else {
                     // In the words of the system's own view, which only has a symbol.
                     BlankPage(

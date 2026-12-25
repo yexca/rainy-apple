@@ -30,7 +30,9 @@ struct LockScreenTests {
             client, in: MemoryCredentials(), directory: TestDirectory.url,
             archive: TestDirectory.archive(in: TestDirectory.url), openStore: { _ in await store.value },
             engine: engine,
-            controls: SystemMediaControls(center: center, loadCover: source.picture, placeholder: placeholder)
+            controls: SystemMediaControls(
+                center: center, loadCover: { try? await source.picture($0, size: $1) }, placeholder: placeholder
+            )
         )
     }
 

@@ -95,10 +95,20 @@ opened on top of it, for each place.
 
 - `Loader` holds one answer and `PagedList` a long list. Both load again when
   `Account.version` changes, and what is on the screen stays until the new
-  answer is there. An error never takes content away.
-- All requests go through `Account.send(_:)`. It also tells `Stars` what is
-  starred in the answer. The server does not announce a star, so a screen asks
-  `Stars` before it trusts its own copy.
+  answer is there. An error never takes away what the server said while the app
+  ran.
+- A page without content shows [what was there last
+  time](offline.md#pages-without-the-server) until the server answers. Each
+  request says whether its answer is kept for that (`LastContent.swift`, or the
+  model of the page).
+- When the last request failed, `connectionBanner` says so above the content.
+  Which words it has is decided by `ContentNote`: the reason of the failure, or
+  that the content is from last time. Of the second one there is no word while
+  the answer is on its way. `LoadedView` and `PagedView` have the banner
+  already.
+- All requests go through `Account.send(_:keptAs:)`. It also tells `Stars` what
+  is starred in the answer. The server does not announce a star, so a screen
+  asks `Stars` before it trusts its own copy.
 - Stars, plays, and positions in episodes are no requests of a screen. They
   [wait for the server](offline.md#changes-for-the-server) on the device, and
   what a screen shows already has them.
@@ -139,7 +149,8 @@ opened on top of it, for each place.
   at the clock again when the app comes back from the background.
 - When the next mix cannot be loaded, or the server's clock is behind and it
   answers with the old one, the app asks again after 5 minutes. A mix from a day
-  or week that is over is not shown while the next one fails to load.
+  or week that is over is not shown while the next one fails to load or, after
+  the start of the app, is on its way.
 - In the first 7 days of a month, a card next to the mixes looks back at the month
   before, and opens its report. Without a play in that month, or when it cannot
   be loaded, there is no card, and the mixes do not wait for it.
@@ -351,7 +362,9 @@ A picture stands for a missing cover:
   keeps the colors and symbols, which tell the stations apart.
 - A cover on its way is a plain surface. The mascot appears when there is no
   cover or it cannot be loaded, and `CoverStore` remembers that, so scrolling
-  does not make a cover flicker.
+  does not make a cover flicker. It is asked for again when the row comes back
+  to the screen and when `Account.version` changes, as it does after a time
+  without the server.
 - The lock screen shows the same picture as Now Playing. The app gives `AppModel`
   the pictures, and `AppModel` decides which one, if any.
 - `CollectionHeader` takes the picture from `placeholderArt` in the environment.

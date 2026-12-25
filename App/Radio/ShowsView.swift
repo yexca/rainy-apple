@@ -1,5 +1,3 @@
-import RainyAPI
-import RainyKit
 import RainyModel
 import RainyScreens
 import SwiftUI
@@ -8,13 +6,6 @@ import SwiftUI
 struct ShowsView: View {
     let loader: Loader<[ProgramShow]>
     @Environment(Account.self) private var account
-
-    private struct Version: Hashable {
-        var account: Account.Version
-        var progress: ListeningProgress
-    }
-
-    private var version: Version { Version(account: account.version, progress: account.session.progress) }
 
     var body: some View {
         LoadedView(loader: loader) { shows in
@@ -36,9 +27,7 @@ struct ShowsView: View {
             GridPlaceholder()
         }
         .refreshable { await loader.reload() }
-        .task(id: version) {
-            await loader.update(to: version) { () throws(APIError) in try await account.send(.programs) }
-        }
+        .task(id: account.showsVersion) { await loader.loadShows(from: account) }
     }
 }
 

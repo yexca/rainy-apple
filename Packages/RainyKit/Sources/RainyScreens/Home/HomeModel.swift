@@ -46,12 +46,14 @@ public final class HomeModel {
     public init() {}
 
     public func loadShelves(from account: Account) async {
-        await shelves.update(to: account.version) { () async throws(APIError) in try await account.send(.home()) }
+        await shelves.update(to: account.version, keeping: .home(), from: account)
     }
 
     /// Other random albums, which the server otherwise keeps for a while.
     public func reshuffle(from account: Account) async {
-        await shelves.reload { () async throws(APIError) in try await account.send(.home(reshuffle: true)) }
+        await shelves.reload { () async throws(APIError) in
+            try await account.send(.home(reshuffle: true), keptAs: .home())
+        }
     }
 
     /// Asks for everything again, as the listener wants. That also picks other songs.
@@ -69,11 +71,12 @@ public final class HomeModel {
     public func mix(_ kind: Mix.Kind) -> Loader<Mix> { mixes[kind]! }
 
     /// The mix, where the home page has something to show: one with songs, and not one from before when the next one
-    /// could not be loaded.
+    /// could not be loaded, or is not there yet after the start of the app.
     public func suggestion(_ kind: Mix.Kind) -> Mix? {
         let loader = mix(kind)
         guard let mix = loader.value, !mix.tracks.isEmpty else { return nil }
-        if loader.error != nil, let start = mix.start, let today, start < today.start(of: kind) { return nil }
+        if loader.error != nil || loader.isFromLastTime, let start = mix.start, let today,
+           start < today.start(of: kind) { return nil }
         return mix
     }
 
@@ -96,10 +99,8 @@ public final class HomeModel {
         let version = MixVersion(
             account: account.version, start: start, timeZone: today.timeZone, tries: mixTries
         )
-        await loader.update(to: version) { () async throws(APIError) in
-            try await account.mix(kind, in: today.timeZone)
-        }
-        guard let mix = loader.value, loader.error == nil else { return false }
+        await account.update(loader, to: version, with: kind, in: today.timeZone)
+        guard let mix = loader.value, loader.error == nil, !loader.isFromLastTime else { return false }
         guard let answered = mix.start, answered < start else { return true }
         // The next try asks again, although there was an answer.
         mixTries += 1

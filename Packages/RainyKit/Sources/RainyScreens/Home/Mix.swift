@@ -33,10 +33,13 @@ public struct Mix: Equatable, Sendable {
 }
 
 extension Account {
-    func mix(_ kind: Mix.Kind, in timeZone: TimeZone) async throws(APIError) -> Mix {
+    /// Loads the mix, and shows the one from last time until it is there.
+    func update(
+        _ loader: Loader<Mix>, to version: some Hashable, with kind: Mix.Kind, in timeZone: TimeZone
+    ) async {
         switch kind {
-        case .daily: Mix(try await send(.dailyMix(timeZone: timeZone)))
-        case .weekly: Mix(try await send(.weeklyMix(timeZone: timeZone)))
+        case .daily: await loader.update(to: version, keeping: .dailyMix(timeZone: timeZone), from: self) { Mix($0) }
+        case .weekly: await loader.update(to: version, keeping: .weeklyMix(timeZone: timeZone), from: self) { Mix($0) }
         }
     }
 }

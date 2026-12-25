@@ -55,12 +55,15 @@ public final class AccountSession {
 
     /// It has the directory to itself, so the next session of the account waits for `close()`.
     @ObservationIgnored private let store: Task<AccountStore, Never>
+    @ObservationIgnored private let lastAnswers: LastAnswers
+    @ObservationIgnored private let coverSource: CoverSource
     @ObservationIgnored private let connection: Connection
     @ObservationIgnored private let controls: any MediaControls
     @ObservationIgnored let restoring: Task<Void, Never>
     @ObservationIgnored private var watchingNetwork: Task<Void, Never>?
     @ObservationIgnored private var followingEvents: Task<Void, Never>?
     @ObservationIgnored private var mayHaveMissedEvents = false
+    @ObservationIgnored private var hadNoNetwork = false
     @ObservationIgnored private var isClosed = false
 
     /// Brings back the queue from last time, paused.
@@ -92,7 +95,9 @@ public final class AccountSession {
             client, in: credentials, settings: settings, directory: directory, openStore: { _ in await store.value },
             covers: covers, usesCellular: usesCellular,
             engine: QueuePlayerEngine(locate: client.address(of:)),
-            controls: SystemMediaControls(loadCover: source.picture, placeholder: placeholder)
+            controls: SystemMediaControls(
+                loadCover: { try? await source.picture($0, size: $1) }, placeholder: placeholder
+            )
         )
     }
 
@@ -126,6 +131,8 @@ public final class AccountSession {
         self.sleep = sleep
         let store = Task { await openStore(directory) }
         self.store = store
+        lastAnswers = LastAnswers(in: store)
+        coverSource = CoverSource(client: client, store: store)
         let outbox = Outbox(client, store: store, now: now, sleep: sleep)
         self.outbox = outbox
         let downloads = Downloads(
@@ -173,26 +180,50 @@ public final class AccountSession {
     /// The first state counts as well: the app may start without a network.
     func networkChanged(isAvailable: Bool) {
         player.networkChanged(isAvailable: isAvailable)
-        guard isAvailable else { return }
+        guard isAvailable else { return hadNoNetwork = true }
         outbox.wake()
         downloads.wake()
+        guard hadNoNetwork else { return }
+        hadNoNetwork = false
+        // The next try of the stream may be half a minute away, and what is on the screen waits for it.
+        guard let following = followingEvents else { return }
+        following.cancel()
+        followEvents()
+        libraryChanged()
     }
 
     // MARK: - What the app does
 
     /// Sends a request for a screen. When the server answers that the session is over, `isSignedOut` tells everybody.
-    public func send<Response>(_ endpoint: Endpoint<Response>) async throws(APIError) -> Response {
+    /// - Parameter request: Keeps the answer on this device as the last one to this request, which is the same one or
+    ///   means the same. Without it, nothing is kept.
+    public func send<Response>(
+        _ endpoint: Endpoint<Response>, keptAs request: Endpoint<Response>? = nil
+    ) async throws(APIError) -> Response {
         let asked = outbox.answers
         do {
-            let answer = try await client.send(endpoint)
+            let (answer, data) = try await client.load(endpoint)
             connection.serverAnswered()
+            if let request { lastAnswers.keep(data, to: request, isPinned: downloads.has(answer)) }
             downloads.notice(answer)
             if let bookmarks = answer as? [Bookmark] { outbox.learn(bookmarks, about: [], asked: asked) }
             return answer
         } catch {
             if error.isSignedOut { serverEndedSession() }
+            if let request, error.isRefusal { lastAnswers.remove(request) }
             throw error
         }
+    }
+
+    /// What the server said to a request the last time, if it was kept. It is old: only a screen that has nothing newer
+    /// shows it, and nothing is learned from it.
+    public func lastAnswer<Response>(to request: Endpoint<Response>) async -> Response? {
+        await lastAnswers.answer(to: request)
+    }
+
+    /// The data of a picture that is about as large as `size` pixels, or larger.
+    public func cover(_ coverArt: String, size: Int) async throws(APIError) -> Data {
+        try await coverSource.picture(coverArt, size: size)
     }
 
     /// `placeholder` gives other pictures than before, or none.
@@ -206,6 +237,10 @@ public final class AccountSession {
         guard followingEvents == nil, !hasEnded, !isClosed else { return }
         if mayHaveMissedEvents { libraryChanged() }
         mayHaveMissedEvents = false
+        followEvents()
+    }
+
+    private func followEvents() {
         followingEvents = Task { [weak self, client] in
             for await event in client.events() { self?.receive(event) }
         }
@@ -233,6 +268,7 @@ public final class AccountSession {
         }
         await downloads.close()
         await outbox.stop()
+        await lastAnswers.close()
         await store.value.close()
     }
 
@@ -250,6 +286,7 @@ public final class AccountSession {
         }
         await downloads.close()
         await outbox.stop()
+        await lastAnswers.close()
         let isOver = await endServerSession()
         covers?.removeAllCachedResponses()
         await store.value.remove()

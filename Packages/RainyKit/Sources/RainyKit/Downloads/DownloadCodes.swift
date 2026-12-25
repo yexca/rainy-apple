@@ -1,3 +1,4 @@
+import RainyAPI
 import RainyModel
 import RainyStore
 
@@ -54,6 +55,16 @@ extension DownloadTarget {
         case .playlist(let id): Collection(.playlist, id.rawValue)
         case .favorites: Collection(.favorites)
         case .song(let id): Collection(.track, id.rawValue)
+        }
+    }
+
+    /// The request whose answer is its page. A single song has none.
+    var page: String? {
+        switch self {
+        case .album(let id): Endpoint.album(id).key
+        case .playlist(let id): Endpoint.playlist(id).key
+        case .favorites: Endpoint.starred.key
+        case .song: nil
         }
     }
 

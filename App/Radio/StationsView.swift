@@ -1,4 +1,3 @@
-import RainyAPI
 import RainyModel
 import RainyScreens
 import SwiftUI
@@ -27,8 +26,6 @@ struct StationsView: View {
             RowsPlaceholder()
         }
         .refreshable { await loader.reload() }
-        .task(id: account.version) {
-            await loader.update(to: account.version) { () throws(APIError) in try await account.stations() }
-        }
+        .task(id: account.version) { await loader.loadStations(from: account) }
     }
 }

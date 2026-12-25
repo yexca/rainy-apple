@@ -3405,6 +3405,22 @@
         }
       }
     },
+    "Offline. Showing what was here last time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线，显示的是上次的内容"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインのため、前回の内容を表示しています"
+          }
+        }
+      }
+    },
     "On Repeat" : {
       "localizations" : {
         "zh-Hans" : {

@@ -61,7 +61,7 @@ struct CoverView: View {
 
     private func load() async {
         guard image == nil, !cover.isEmpty else { return }
-        let image = await covers.load(cover, pixels: pixels, from: account.session.client)
+        let image = await covers.load(cover, pixels: pixels, from: account.session)
         if !Task.isCancelled { answer = Answer(cover: cover, image: image) }
     }
 }

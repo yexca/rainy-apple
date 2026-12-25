@@ -183,4 +183,108 @@ struct PagedListTests {
         #expect(found.items.count == 10)
         #expect(found.index == 3)
     }
+
+    // MARK: From last time
+
+    /// The first page, as it was when the library had other songs.
+    private func last(_ ids: String..., total: Int) -> PagedList<Track, String>.Last {
+        { _ in Page(items: ids.map { Track(id: EntityID($0)) }, total: total) }
+    }
+
+    @Test func aListFromLastTimeGivesWayToTheAnswer() async throws {
+        let songs = Songs(15)
+        songs.meanwhile = { [list] in
+            try? await until { !list.items.isEmpty }
+            #expect(list.items.map(\.id) == ["old", "t0"])
+            #expect(list.query == "a")
+            #expect(list.isFromLastTime)
+            #expect(list.note == nil)
+        }
+        await list.update(to: 1, query: "a", last: last("old", "t0", total: 2), songs.page)
+        #expect(ids == Array(songs.ids.prefix(10)))
+        #expect(list.total == 15)
+        #expect(!list.isFromLastTime)
+    }
+
+    @Test func aListWithoutAnAnswerEndsWithItsFirstPageUntilThereIsOne() async throws {
+        let songs = Songs(25)
+        songs.error = .unreachable(.notConnectedToInternet)
+        let last = last("gone", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", total: 26)
+        await list.update(to: 1, query: "a", last: last, songs.page)
+        #expect(list.items.count == 10)
+        #expect(list.note == .fromLastTime)
+        #expect(list.hasMore)
+        await list.appeared(list.items[9])
+        await list.loadMore()
+        #expect(list.items.count == 10)
+        #expect(list.note == .fromLastTime)
+
+        // The end asks for more. That is no page of this list any more.
+        songs.error = nil
+        songs.asked = []
+        await list.loadMore()
+        #expect(ids == Array(songs.ids.prefix(20)), "Nothing is missing, and nothing is there twice")
+        #expect(songs.asked == [0..<10, 10..<20])
+        #expect(list.note == nil)
+        await list.loadMore()
+        #expect(ids == songs.ids)
+        #expect(!list.hasMore)
+    }
+
+    @Test func theEndOfTheListFromLastTimeIsNotForgotten() async {
+        let songs = Songs(25)
+        songs.meanwhile = { [list] in
+            try? await until { !list.items.isEmpty }
+            await list.appeared(list.items[1])
+        }
+        await list.update(to: 1, query: "a", last: last("t0", "t1", total: 25), songs.page)
+        #expect(ids == Array(songs.ids.prefix(20)))
+    }
+
+    @Test func anotherOrderHasItsOwnLastTime() async {
+        let songs = Songs(15)
+        await list.update(to: 1, query: "a", last: last("old", total: 1), songs.page)
+        songs.error = .unreachable(.timedOut)
+        await list.update(to: 1, query: "b", last: last("t9", total: 15), songs.page)
+        #expect(ids == ["t9"])
+        #expect(list.query == "b")
+        #expect(list.note == .fromLastTime)
+        // Nothing was kept of this one.
+        await list.update(to: 1, query: "c", last: { _ in nil }, songs.page)
+        #expect(list.query == "b")
+        #expect(ids == ["t9"])
+        songs.error = nil
+        await list.reload()
+        #expect(list.query == "c")
+        #expect(ids == Array(songs.ids.prefix(10)))
+    }
+
+    @Test func aListThatIsThereDoesNotLookBack() async {
+        let songs = Songs(15)
+        await list.update(to: 1, query: "a", songs.page)
+        songs.error = .invalidAnswer
+        await list.update(to: 2, query: "a", last: last("old", total: 1), songs.page)
+        #expect(ids == Array(songs.ids.prefix(10)))
+        #expect(list.note == .failed(.invalidAnswer))
+    }
+
+    @Test func aListThatIsRefusedIsGone() async {
+        let songs = Songs(15)
+        songs.error = .server(status: 403, code: .forbidden, retryAfter: nil)
+        await list.update(to: 1, query: "a", last: last("old", total: 1), songs.page)
+        #expect(list.items.isEmpty)
+        #expect(list.total == nil)
+        #expect(list.query == nil)
+        #expect(list.error == songs.error)
+    }
+
+    /// Whoever keeps the first page finds it again under the same request.
+    @Test func theFirstPageIsAlwaysAskedForAlone() async {
+        let songs = Songs(45)
+        await list.update(to: 1, query: "a", songs.page)
+        for _ in 1...3 { await list.loadMore() }
+        songs.asked = []
+        await list.reload()
+        #expect(songs.asked == [0..<10, 10..<40])
+    }
 }

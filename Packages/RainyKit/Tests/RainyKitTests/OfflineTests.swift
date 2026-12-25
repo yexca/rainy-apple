@@ -201,8 +201,8 @@ struct OfflineTests {
 
         let store = await AccountStore.open(in: TestDirectory.url)
         let covers = CoverSource(client: session.client, store: Task { store })
-        #expect(await covers.picture("c1", size: 256) == Data("picture".utf8))
-        #expect(await covers.picture("c2", size: 256) == nil)
+        #expect(try await covers.picture("c1", size: 256) == Data("picture".utf8))
+        await #expect(throws: APIError.self) { try await covers.picture("c2", size: 256) }
         await store.close()
     }
 

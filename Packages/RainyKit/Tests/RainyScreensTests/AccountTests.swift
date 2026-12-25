@@ -168,9 +168,10 @@ struct AccountTests {
         rainy.server.isOffline = true
         await account.setStarred(FakeRainy.tracks[0], true)
         await account.session.close()
-        rainy.server.isOffline = false
         let next = try await Account.signedIn(to: rainy, in: account.session.directory).session
         account.change(to: next)
+        // Not before, or the account that `signedIn` made could be told.
+        rainy.server.isOffline = false
         await next.outbox.flush()
         #expect(account.stars.isStarred(FakeRainy.tracks[0]))
         #expect(rainy.now.stars == ["track/t1"])

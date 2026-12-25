@@ -69,6 +69,16 @@ extension AccountStore {
         }
     }
 
+    /// - Parameter date: Removes only the answer that was saved then, and no newer one.
+    public func removeSnapshot(of request: String, savedAt date: Date? = nil) async throws {
+        try await database.write { db in
+            try db.execute(
+                sql: "DELETE FROM snapshot WHERE request = ? AND savedAt = IFNULL(?, savedAt)",
+                arguments: [request, date?.millisecondsSince1970]
+            )
+        }
+    }
+
     /// A pinned answer stays, however many there are. It belongs to something that was downloaded.
     public func setSnapshotPinned(_ isPinned: Bool, of request: String) async throws {
         try await database.write { db in

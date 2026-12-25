@@ -29,7 +29,9 @@ struct StationTests {
                 return true
             }
         }
-        #expect(try await account.stations().map(\.id) == ["c", "b", "a"])
+        let loader = Loader<[RadioStation]>()
+        await loader.loadStations(from: account)
+        #expect(loader.value?.map(\.id) == ["c", "b", "a"])
     }
 
     @Test func aStationPlaysAloneAndThenIsPausedAndGoesOn() {

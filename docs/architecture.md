@@ -56,15 +56,18 @@ updates many times a second.
 player with its engine and the lock screen, the stream of server events, the
 changes that wait for the server, the downloads, and a watch on the network. The
 player hears about every state of the network. When there is one, what waits is
-sent and downloads go on. Whoever gets an answer of the server after a time
-without one tells the others (`Connection`).
+sent and downloads go on; after a time without one, the stream of events begins
+anew and the library counts as changed. Whoever gets an answer of the server
+after a time without one tells the others (`Connection`).
 
 When the library may have changed, `libraryVersion` goes up, screens load again,
 and the downloads [catch up](offline.md#keeping-up). When the server took a
 position in an episode or a play, `progress` changes, but not in the background,
 where nobody sees it. Screens send their requests through the session: the
 server's events only tell within half a minute that it is over, a refused
-request tells at once.
+request tells at once. The session also keeps the answers that [pages show
+without the server](offline.md#pages-without-the-server), and finds covers for
+the pages and the lock screen.
 
 There is one lock screen and one audio session, so the app has one
 `AccountSession` at a time and ends it before it makes the next:

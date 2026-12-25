@@ -24,10 +24,10 @@ struct ArtistsView: View {
             switch model.content {
             case .letters(let sections)?:
                 letters(sections)
-                    .connectionBanner(model.error) { await model.reload() }
+                    .connectionBanner(model.note) { await model.reload() }
             case .list?:
                 list
-                    .connectionBanner(model.error) { await model.reload() }
+                    .connectionBanner(model.note) { await model.reload() }
             case nil:
                 if let error = model.error {
                     FailureView(error: error) { await model.reload() }

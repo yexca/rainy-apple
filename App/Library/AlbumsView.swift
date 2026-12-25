@@ -49,9 +49,7 @@ struct AlbumsView: View {
         .navigationTitle("Albums")
         .refreshable { await refresh() }
         .task(id: Version(account: account.version(for: query), query: query)) {
-            await list.update(to: account.version(for: query), query: query) { query, offset, limit throws(APIError) in
-                try await account.send(.albums(query, offset: offset, limit: limit))
-            }
+            await list.load(query, from: account)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

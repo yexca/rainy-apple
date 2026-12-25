@@ -13,7 +13,7 @@ struct PagedView<Item: Identifiable & Decodable & Sendable, Query: Hashable & Se
     var body: some View {
         if !list.items.isEmpty {
             content()
-                .connectionBanner(list.error) { await list.reload() }
+                .connectionBanner(list.note) { await list.reload() }
         } else if let error = list.error {
             FailureView(error: error) { await list.reload() }
         } else if list.total == nil {

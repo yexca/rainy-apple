@@ -87,7 +87,7 @@ struct MainView: View {
         .background(ActivityReporter { account.player.noteActivity() })
         .task(id: account.playlistsVersion) { await account.loadPlaylists() }
         .onChange(of: isNarrow, initial: true) { navigator.adapt(toNarrow: isNarrow) }
-        .onChange(of: account.playlists.value) { _, playlists in
+        .onChange(of: account.knownPlaylists) { _, playlists in
             if let playlists { navigator.playlistsChanged(to: playlists) }
         }
     }

@@ -36,9 +36,7 @@ public final class PlaylistModel {
     public var rows: [PlaylistRow] { removal?.left ?? loader.value?.rows ?? [] }
 
     public func load(from account: Account) async {
-        await loader.update(to: account.playlistsVersion) { [id] () async throws(APIError) in
-            try await account.send(.playlist(id))
-        }
+        await loader.update(to: account.playlistsVersion, keeping: .playlist(id), from: account)
     }
 
     /// Only the server knows who may change a playlist: an administrator may, too.

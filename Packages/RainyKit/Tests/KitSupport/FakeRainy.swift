@@ -60,6 +60,8 @@ final class FakeRainy: Sendable {
         /// Tracks whose file is gone.
         var missing: Set<Track.ID> = []
         var music = Music()
+        /// What is answered at a path, as in `/api/home`, before anything else.
+        var answers: [String: String] = [:]
         /// Has the first say. Returns whether it answered.
         var intercept: Handler?
         fileprivate var listeners: [UUID: AsyncStream<String>.Continuation] = [:]
@@ -123,6 +125,9 @@ final class FakeRainy: Sendable {
         if let intercept = state.now.withLock({ $0.intercept }), try await intercept(request, reply) { return }
         guard state.now.withLock({ $0.knowsSession }) else {
             return try await reply.send(401, json: #"{"error":{"code":"unauthorized","message":""}}"#)
+        }
+        if request.method == "GET", let answer = state.now.withLock({ $0.answers[request.path] }) {
+            return try await reply.send(json: answer)
         }
         let path = request.path.split(separator: "/").dropFirst().map(String.init)
         switch (request.method, path.first) {
@@ -327,7 +332,7 @@ final class FakeRainy: Sendable {
     }
 }
 
-private extension FakeRainy.SharedList {
+extension FakeRainy.SharedList {
     var playlist: Playlist {
         Playlist(
             id: id, name: name, comment: comment, ownerId: readonly ? "u2" : "u1", public: isPublic,
