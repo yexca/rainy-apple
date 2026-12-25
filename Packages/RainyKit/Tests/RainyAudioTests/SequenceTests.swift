@@ -133,7 +133,8 @@ struct SequenceTests {
         rig.load(request)
         try await rig.expect(.playing, at: 2)
         try await rig.expect(.ended, at: 3.5, within: 0.1)
-        #expect(rig.player.items().isEmpty)
+        // The player takes the item out by itself, a moment later.
+        try await rig.wait(for: "an empty queue") { rig.player.items().isEmpty }
     }
 
     @Test(arguments: [

@@ -24,7 +24,10 @@ final class SignInModelTests {
     private var servers: [LoopbackServer] = []
 
     /// A server whose account needs the password `right` and the code `123456`.
-    private func server(version: String = "v0.5.0", demo: Bool = false) async throws -> LoopbackServer {
+    /// - Parameter gate: It answers a sign-in only when this has ended.
+    private func server(
+        version: String = "v0.5.0", demo: Bool = false, gate: AsyncStream<Never>? = nil
+    ) async throws -> LoopbackServer {
         let server = try await LoopbackServer { request, reply in
             if request.path == "/api/auth/status" {
                 let user = demo ? #"{"id": "d1", "username": "demo"}"# : "null"
@@ -32,6 +35,7 @@ final class SignInModelTests {
                 {"initialized": true, "version": "\(version)", "demo": \(demo), "user": \(user)}
                 """)
             }
+            if let gate { for await _ in gate {} }
             let login = try JSONDecoder().decode([String: String?].self, from: request.body)
             let refusal: String? = if login["password"] != "right" {
                 "unauthorized"
@@ -117,12 +121,15 @@ final class SignInModelTests {
     }
 
     @Test func thereIsNoWayBackWhileTheServerAnswers() async throws {
-        let model = try await model(at: server())
+        let (gate, answer) = AsyncStream<Never>.makeStream()
+        defer { answer.finish() }
+        let model = try await model(at: server(gate: gate))
         await model.submit()
         (model.username, model.password) = ("listener", "right")
         let signingIn = Task { await model.submit() }
         try await until { model.isWorking }
         model.goBack()
+        answer.finish()
         await signingIn.value
         #expect(model.step == .code)
         #expect(model.server != nil)

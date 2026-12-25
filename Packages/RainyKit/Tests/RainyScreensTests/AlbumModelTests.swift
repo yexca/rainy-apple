@@ -173,6 +173,8 @@ struct AlbumModelTests {
         #expect(playing == "e3")
         #expect(account.session.progress == ListeningProgress(), "The server does not know")
 
+        // A try that began without the server would be the one the next line waits for.
+        await account.session.outbox.flush()
         rainy.server.isOffline = false
         await account.session.outbox.flush()
         #expect(progress == expected)
