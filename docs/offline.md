@@ -252,8 +252,9 @@ server.
 - The id of an album is made from its name. When the server does not know it any
   more, its songs tell which album they are in now, and the download goes on
   under that one. Songs that went to other albums stay as single songs.
-- An album or a playlist that is gone keeps its songs. An album all of whose
-  songs are gone becomes single songs.
+- An album or a playlist that is gone keeps its songs and says so in `isGone`.
+  That goes for an album that the server hides because its files are missing,
+  too. An album all of whose songs are gone becomes single songs.
 - A song is downloaded again when its `codec`, `bitrate`, `sampleRate`,
   `bitDepth`, or `duration` changed, and not for other tags. The old file plays
   until the new one is complete.
@@ -275,6 +276,18 @@ its way, `byteCount` is what the complete files take, and `song(_:)` and
 `collection(_:)` give the state of one. Each song and each collection is an
 object of its own: progress is news only for who shows that song, and comes at
 most four times a second.
+
+- `progress` is about everything that is on its way, from the moment something
+  was. It starts over when nothing is. A song that broke off counts with the part
+  that is here.
+- `progress(of:)` is about one collection. A song that cannot be had counts as
+  done, because nobody waits for it.
+- `retry(_:)` tries the songs of one collection again that failed, and
+  `retry()` everything that waits for a reason.
+- A song says in `isStopped` that it waits only because everything that has it
+  was stopped.
+
+What the app makes of it is in [the app](app.md#downloads).
 
 Reasons are codes, and the app words them. `DownloadFailure` is about a song,
 `DownloadPause` about everything.

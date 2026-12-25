@@ -121,7 +121,7 @@ public final class AlbumModel {
 
     /// Plays the show in its order, from the first episode that is not finished.
     public func continueShow(with account: Account) {
-        let episodes = show?.episodes.filter { !$0.missing } ?? []
+        let episodes = show?.episodes.filter { !account.isLost($0) } ?? []
         let latest = episodes.map { self.latest(of: $0, for: account) }
         let bookmarks = Dictionary(latest.map { ($0.episode.id, $0.bookmark) }) { first, _ in first }
         let next = EpisodeProgress.indexToContinue(latest.map(\.episode), bookmarks: bookmarks.compactMapValues { $0 })

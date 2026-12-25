@@ -63,7 +63,8 @@ private struct HistoryRow: View {
 
     var body: some View {
         PlayedSongRow(
-            track: play.playable, title: play.title, artist: artistAndAlbum, placeholder: play.placeholder
+            track: account.songToPlay(play.track), title: play.title, artist: artistAndAlbum,
+            placeholder: play.placeholder
         ) {
             VStack(alignment: textSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                 if let time = play.playedAt { Text(time, format: .dateTime.hour().minute()) }
@@ -75,7 +76,7 @@ private struct HistoryRow: View {
             }
         } play: {
             // The list is not something to listen to in this order.
-            if let track = play.playable { account.play([track]) }
+            if let track = account.songToPlay(play.track) { account.play([track]) }
         }
         .listRowInsets(.vertical, 2)
     }

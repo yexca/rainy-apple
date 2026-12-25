@@ -169,8 +169,8 @@ back.
   it was not heard yet, and 10 seconds after it broke off when it was. What is
   buffered plays before that. An entry that is played again after a pause is
   asked about first, because the last answer may be old.
-- The player tells which entry gave way or was passed over, once until there is
-  sound again. This is no failure and does not count as one.
+- The player tells which entry gave way or was passed over, once until the
+  server answers again. This is no failure and does not count as one.
 - While paused, nothing gives way and nothing is told.
 - Once the server answers, everything is as usual. The player does not go back
   to what it passed over.

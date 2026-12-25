@@ -55,24 +55,16 @@ public struct ListeningOverview: Sendable {
     /// The bar a moment is in.
     public func interval(at moment: Date) -> Interval? { timeline.last { $0.start <= moment } ?? timeline.first }
 
-    /// The most played songs that can still be played, in their order.
-    private var playable: [Track] { report.topTracks.compactMap(\.playable) }
-
     /// Plays the most played songs from one of them.
     @MainActor
     public func play(_ entry: ListeningReport.TopEntry, with account: Account) {
-        let songs = playable
-        guard let chosen = entry.playable, let index = songs.firstIndex(where: { $0.id == chosen.id }) else { return }
+        let songs = report.topTracks.compactMap { account.songToPlay($0.track) }
+        guard let chosen = entry.track, let index = songs.firstIndex(where: { $0.id == chosen.id }) else { return }
         account.play(songs, from: index)
     }
 }
 
-extension ListeningReport.TopEntry {
-    /// nil for a song that is gone.
-    public var playable: Track? { track.flatMap { $0.missing ? nil : $0 } }
-}
-
-extension Play {
-    /// nil for a song that is gone.
-    public var playable: Track? { track.flatMap { $0.missing ? nil : $0 } }
+extension Account {
+    /// The song of a play or of a report; nil when it is gone.
+    public func songToPlay(_ track: Track?) -> Track? { track.flatMap { isLost($0) ? nil : $0 } }
 }

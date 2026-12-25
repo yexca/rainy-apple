@@ -35,12 +35,13 @@ extension Downloads {
 
     private func end(_ song: SongDownload) {
         running.removeAll { $0 === song }
+        defer { startOverWhenDone() }
         guard isCurrent(song) else {
             song.transfer = nil
             return goOn()
         }
         update(song) { $0.transfer = nil }
-        if song.record.state == .waiting { rebuildQueue() }
+        if song.record.state == .waiting { rebuildQueue() } else { countEnd() }
         goOn()
     }
 

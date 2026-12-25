@@ -53,7 +53,7 @@ struct PlayerState {
     var brokenFiles: Set<URL> = []
     /// Where episodes were left, for when the server cannot tell.
     var episodePositions: [Track.ID: TimeInterval] = [:]
-    /// The listener knows that entries are passed over, and there was no sound since.
+    /// The listener knows that entries are passed over, and the server has not answered since.
     var hasToldOfSkip = false
 
     // MARK: Everything else that outlives an entry

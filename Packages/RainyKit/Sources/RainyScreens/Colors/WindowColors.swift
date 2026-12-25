@@ -66,7 +66,7 @@ public final class WindowColors {
 private extension Destination {
     var hasCover: Bool {
         switch self {
-        case .album, .artist, .playlist: true
+        case .album, .artist, .playlist, .download: true
         case .section, .mix, .recap: false
         }
     }

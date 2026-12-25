@@ -163,7 +163,12 @@ struct DownloadChecksTests {
         }
         try await look(run)
         #expect(ids(of: .album("a1"), run) == ["s1", "s2", "s3"])
+        #expect(run.downloads.collection(.album("a1"))?.isGone == true, "Its page has nothing to show")
         #expect(run.fileNames.count == 3)
+
+        rainy.change { ($0.missing, $0.intercept) = ([], nil) }
+        try await look(run)
+        #expect(run.downloads.collection(.album("a1"))?.isGone == false)
         await run.end()
     }
 

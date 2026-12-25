@@ -12,6 +12,7 @@ struct FavoriteSongs: View {
         } else {
             PageList {
                 PlayButtons { account.play(tracks, shuffled: $0) }
+                    .disabled(!account.canPlay(tracks))
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
                 ForEach(tracks) { track in

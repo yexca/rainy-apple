@@ -17,6 +17,9 @@ struct StationRow: View {
 
     private var isCurrent: Bool { account.isCurrent(station) }
 
+    /// The one the player is at can always be paused.
+    private var canPlay: Bool { account.player.hasNetwork || isCurrent }
+
     var body: some View {
         HStack(spacing: 12) {
             Button { account.toggle(station) } label: {
@@ -45,6 +48,8 @@ struct StationRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .disabled(!canPlay)
+            .opacity(canPlay ? 1 : 0.4)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
             if let homepage = station.homepage {
                 Menu("More", systemImage: "ellipsis") { StationActions(homepage: homepage) }

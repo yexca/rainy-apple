@@ -241,7 +241,6 @@ extension PlayerState {
         startClock(at: position)
         droppedPreloads = []
         failuresInARow = 0
-        hasToldOfSkip = false
         busyTries = 0
         bookmark?.play()
         if report.startedAt == nil {

@@ -11,6 +11,7 @@ the package, where it is tested without a screen.
 | `App/Shell` | The window, its places and pages, the menu bar, starting and ending |
 | `App/SignIn`, `Home`, `Library`, `Listening`, `Radio`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
 | `App/Segments` | The songs inside one file |
+| `App/Downloads` | The page of what is on this device, the buttons, marks, and words of downloads |
 | `App/Player` | The player at the bottom, Now Playing, queue, and lyrics |
 | `App/Mascot` | The pictures of the mascot, pages with nothing to show, and the companion in the corner |
 | `App/Colors` | The colors of covers: reading the pixels, backgrounds, text and accent colors |
@@ -23,6 +24,7 @@ the package, where it is tested without a screen.
 | `RainyScreens/Listening` | Periods, the listening report, and the history |
 | `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, songs inside a file, lyrics |
 | `RainyScreens/Playlists` | Changing a playlist |
+| `RainyScreens/Downloads` | What can be done with a download, what can play now, and the page of what is on this device |
 | `RainyScreens/Mascot` | Which picture stands for a missing cover, what the companion does and says, and the two switches |
 | `RainyScreens/Colors` | Colors out of a cover, their contrast, and which cover counts |
 
@@ -113,6 +115,8 @@ opened on top of it, for each place.
   [wait for the server](offline.md#changes-for-the-server) on the device, and
   what a screen shows already has them.
 - Playing one song of a list queues the list around it, up to 1000 songs.
+  Without the server, those that are not downloaded are queued, too, and passed
+  over.
 - Songs may have to be loaded before they play. The listener's latest choice
   counts: what an earlier one asked for changes nothing when it arrives.
 - What cannot be done is not offered: a demo server refuses changes, so there
@@ -185,7 +189,7 @@ opened on top of it, for each place.
 - Tapping one of the top songs plays all of them from there. In the history, it
   plays the one song.
 - What is gone from the library keeps the name it had, is dimmed, and leads
-  nowhere. A song whose file is missing counts as gone.
+  nowhere. A song whose file is missing counts as gone, unless it is downloaded.
 - A month or year of the calendar begins with a recap of what the report says.
 - In the grid of days and hours, an hour with more plays is darker and larger.
   The colors follow the root of the plays, because one busy hour would make all
@@ -258,6 +262,60 @@ opened on top of it, for each place.
 - That they were not added is also said when the session is over, because the
   sheet of Now Playing is gone then.
 - Deleting asks first. The queue plays on.
+
+### Downloads
+
+What a button does is decided by `DownloadControl`, and `Account.perform` and
+`Navigator.perform` do it:
+
+| The download of an album, a playlist, or the favorites | The button in the bar | The menus have |
+| --- | --- | --- |
+| Is not there | Downloads | Download |
+| Is on its way | Shows how far, and stops it | Stop, Remove |
+| Was stopped | Shows how far, and goes on | Resume, Remove |
+| Is complete | Removes it | Remove, and Try Again when a song could not be had |
+
+- Removing asks first and says that the songs stay on the server. When the
+  server does not have them any more, it says that they cannot be downloaded
+  again. A song from its own menu is removed without a question.
+- Downloading is offered where `canDownload` is true. Without it, what is here
+  can still be stopped and removed. A demo server gives no downloads.
+- An artist, a mix, a station, and a song inside a file have no download of
+  their own.
+- The download of the favorites holds the songs with a star, so its button is in
+  the column of the songs only.
+- A row has a mark for a song that is here, and a small circle for one that is
+  coming. Each mark is a view of its own that reads the state of its song, so a
+  long list does not draw its rows again while songs arrive.
+
+The section "Downloaded" is there when the account may download, when there are
+downloads, and as long as the listener is on it. The page needs no server:
+
+- At the top, it says how far everything is, or why nothing moves. "Try Again"
+  is there for the reasons that trying can change; waiting for another network
+  is none of them.
+- Albums, shows, playlists, and the favorites are one row each, the latest
+  first, and open their usual page. Songs that were downloaded one by one stand
+  below.
+- What the server does not have any more is marked. The usual page of such an
+  album or playlist would be empty, so `DownloadedCollectionView` shows it from
+  what is on the device.
+
+### Without the Server
+
+- While the player is [offline](playback.md#offline), a song that is not
+  downloaded is dimmed in its row and cannot be tapped. Its menu still puts it
+  into the queue. `Account.canPlay` decides that, and not whether the content is
+  from last time.
+- In the queue, what cannot play now is dimmed and can still be tapped.
+- A station is dimmed only without a network.
+- A play button is disabled when no song of its page can play.
+- A song whose file is missing on the server plays when it is downloaded.
+- A menu that plays or queues an album, an artist, or a playlist without its
+  page asks the server for the songs. When the player is offline or the server
+  does not answer, it takes those that are downloaded, or else what the server
+  said last time. A refusal is an error, as always. Adding to a playlist needs
+  the server.
 
 ## The Player
 

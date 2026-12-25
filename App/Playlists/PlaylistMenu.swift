@@ -9,7 +9,9 @@ struct PlaylistMenu: View {
 
     var body: some View {
         Menu("More", systemImage: "ellipsis") {
-            CollectionActions(collection: .playlist(model.id))
+            CollectionActions(
+                collection: .playlist(model.id), download: model.loader.value.map { .playlist($0.playlist) }
+            )
             if model.canChange(with: account) {
                 Divider()
                 Button("Edit Details…", systemImage: "pencil") { navigator.form = model.makeForm() }

@@ -62,6 +62,7 @@ struct SegmentsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             layout {
                 PlayButton(title: "Play All") { model.playAll(with: account) }
+                    .disabled(!account.canPlay(model.track))
                 Button { model.addToQueue(with: account) } label: {
                     Label("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
                         .labelStyle(.titleAndIcon)

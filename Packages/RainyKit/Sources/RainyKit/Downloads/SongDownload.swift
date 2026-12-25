@@ -18,6 +18,8 @@ public final class SongDownload: Identifiable {
     public internal(set) var progress = 0.0
     /// The song is on this device, and the server does not have it any more.
     public private(set) var isGone = false
+    /// It waits, but the listener stopped everything that has it.
+    public internal(set) var isStopped = false
 
     @ObservationIgnored var record: Download
     /// The transfer, while it runs.
@@ -37,11 +39,11 @@ public final class SongDownload: Identifiable {
         set { record.failure = newValue?.rawValue }
     }
 
-    /// How much of it is in the size of all downloads.
-    @ObservationIgnored var countedByteCount: Int64 = 0
+    /// How much of it is in the size of all downloads. Nil when it is not among those that are complete.
+    @ObservationIgnored var countedByteCount: Int64?
 
-    /// How much a complete file takes; 0 for any other.
-    var fileByteCount: Int64 { record.state == .finished ? record.byteCount : 0 }
+    /// How much a complete file takes; nil for any other.
+    var fileByteCount: Int64? { record.state == .finished ? record.byteCount : nil }
 
     /// Shows what became of the song. Observation tells nobody of a value that stays the same.
     func publish() {

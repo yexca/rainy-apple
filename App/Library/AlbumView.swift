@@ -30,10 +30,13 @@ struct AlbumView: View {
         .task(id: account.version) { await model.load(from: account) }
         .toolbar {
             if let album {
+                if account.downloadControl(for: .album(album)) != nil {
+                    ToolbarItem(placement: .primaryAction) { DownloadButton(item: .album(album)) }
+                }
                 ToolbarItem(placement: .primaryAction) { StarButton(item: album).inBar() }
                 ToolbarItem(placement: .primaryAction) {
                     Menu("More", systemImage: "ellipsis") {
-                        CollectionActions(collection: .album(album.id))
+                        CollectionActions(collection: .album(album.id), download: .album(album))
                         Divider()
                         ArtistLinks(artists: album.artists, fallback: album.artistId, page: .album(album.id))
                     }

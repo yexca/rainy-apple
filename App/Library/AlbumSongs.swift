@@ -39,6 +39,7 @@ struct AlbumSongs: View {
             .foregroundStyle(.quiet)
         } buttons: {
             PlayButtons { account.play(detail.tracks, shuffled: $0) }
+                .disabled(!account.canPlay(detail.tracks))
         }
         .padding(.vertical, 8)
         .environment(\.placeholderArt, detail.album.placeholder)

@@ -16,7 +16,7 @@ struct SongActions: View {
     @Environment(SegmentsRequest.self) private var segments
 
     var body: some View {
-        if !track.missing {
+        if !account.isLost(track) {
             Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { account.playNext([track]) }
             Button("Add to Queue", systemImage: "text.line.last.and.arrowtriangle.forward") {
                 account.addToQueue([track])
@@ -29,6 +29,7 @@ struct SongActions: View {
             Button("Add to Playlist…", systemImage: "text.badge.plus") { request.songs = SongsToAdd([track]) }
             StarButton(item: track)
         }
+        SongDownloadActions(track: track)
         Divider()
         if let album = track.albumId, page != .album(album) {
             Button("Go to Album", systemImage: "square.stack") { openPage(.album(album)) }

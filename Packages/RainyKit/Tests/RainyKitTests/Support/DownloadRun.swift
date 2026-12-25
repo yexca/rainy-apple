@@ -95,20 +95,6 @@ extension Downloads {
 }
 
 extension FakeRainy {
-    /// An album with songs of this server.
-    static func album(_ id: Album.ID, _ ids: [Track.ID], _ change: (inout Track) -> Void = { _ in }) -> SharedAlbum {
-        var album = Album(id: id)
-        album.name = "Album \(id)"
-        let tracks = ids.map { trackId in
-            var track = Track(id: trackId)
-            (track.title, track.albumId, track.suffix, track.duration) = ("Song \(trackId)", id, "wav", 2)
-            (track.codec, track.size) = ("wav/pcm", fileSize)
-            change(&track)
-            return track
-        }
-        return SharedAlbum(album: album, tracks: tracks)
-    }
-
     /// The `Range` headers of a track's downloads, "" for one without.
     func ranges(of track: Track.ID) -> [String] {
         server.requests.filter { $0.path == "/api/download/\(track)" }.map { $0.headers["range"] ?? "" }

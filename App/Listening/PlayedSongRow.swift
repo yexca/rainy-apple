@@ -26,6 +26,7 @@ struct PlayedSongRow<Detail: View>: View {
     private static var menuSize: Double { 32 }
     #endif
 
+    private var canPlay: Bool { track.map(account.canPlay) ?? false }
     private var isCurrent: Bool { track != nil && account.player.current?.track?.id == track?.id }
 
     var body: some View {
@@ -57,7 +58,9 @@ struct PlayedSongRow<Detail: View>: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(track == nil)
+            .disabled(!canPlay)
+            // One that is gone says so in words.
+            .opacity(canPlay || track == nil ? 1 : 0.4)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
             if let track {
                 Menu("More", systemImage: "ellipsis") { SongActions(track: track) }

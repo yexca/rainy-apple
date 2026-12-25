@@ -49,6 +49,7 @@ struct PlaylistSongs: View {
         } buttons: {
             if !rows.isEmpty {
                 PlayButtons { account.play(tracks, shuffled: $0) }
+                    .disabled(!account.canPlay(tracks))
             }
         }
         .padding(.vertical, 8)

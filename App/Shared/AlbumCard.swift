@@ -41,7 +41,7 @@ struct AlbumCard: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            CollectionActions(collection: .album(album.id))
+            CollectionActions(collection: .album(album.id), download: .album(album))
             StarButton(item: album)
             Divider()
             ArtistLinks(artists: album.artists, fallback: album.artistId, page: nil)

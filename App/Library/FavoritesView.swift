@@ -29,6 +29,12 @@ struct FavoritesView: View {
             .pageMargins(.horizontal)
             .padding(.vertical, 8)
         }
+        .toolbar {
+            // Only the songs are downloaded, not the albums and artists.
+            if model.column == .songs, account.downloadControl(for: .favorites) != nil {
+                ToolbarItem(placement: .primaryAction) { DownloadButton(item: .favorites) }
+            }
+        }
         .refreshable { await loader.reload() }
         .task(id: account.favoritesVersion) { await loader.loadFavorites(from: account) }
     }

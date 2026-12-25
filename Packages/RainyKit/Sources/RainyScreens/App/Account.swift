@@ -100,10 +100,10 @@ public final class Account {
     public func play(_ tracks: [Track], from index: Int? = nil, shuffled: Bool? = nil) {
         choices += 1
         let chosen = index.map { tracks[$0].id }
-        let playable = tracks.filter { !$0.missing }
+        let playable = tracks.filter { !isLost($0) }
         guard !playable.isEmpty else { return say(.nothingToPlay) }
         // The same song can be in a list twice, so the chosen one is found by its place.
-        let place = index.map { tracks[..<$0].count { !$0.missing } }
+        let place = index.map { tracks[..<$0].count { !isLost($0) } }
         if let place, playable.indices.contains(place), playable[place].id == chosen {
             player.play(playable, startingAt: place, shuffled: shuffled)
         } else {
@@ -159,14 +159,14 @@ public final class Account {
     public func addToQueue(_ collection: SongCollection) async { await withTracks(of: collection, addToQueue) }
 
     private func playable(_ tracks: [Track]) -> [Track]? {
-        let tracks = tracks.filter { !$0.missing }
+        let tracks = tracks.filter { !isLost($0) }
         if tracks.isEmpty { say(.nothingToPlay) }
         return tracks.isEmpty ? nil : tracks
     }
 
     private func withTracks(of collection: SongCollection, _ action: ([Track]) -> Void) async {
         do {
-            action(try await collection.tracks(from: self))
+            action(try await collection.tracksToPlay(from: self))
         } catch {
             say(.failed(error))
         }

@@ -35,6 +35,7 @@ struct PickRow: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    SongDownloadMark(track: track.id)
                 }
                 .font(.subheadline)
                 .padding(.vertical, 4)
@@ -42,8 +43,8 @@ struct PickRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(track.missing)
-            .opacity(track.missing ? 0.4 : 1)
+            .disabled(!account.canPlay(track))
+            .opacity(account.canPlay(track) ? 1 : 0.4)
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
             Menu("More", systemImage: "ellipsis") { SongActions(track: track) }
                 .menuStyle(.button)

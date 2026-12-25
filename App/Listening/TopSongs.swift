@@ -14,8 +14,8 @@ struct TopSongs: View {
             ForEach(entries.indices, id: \.self) { index in
                 let entry = entries[index]
                 PlayedSongRow(
-                    track: entry.playable, title: entry.name, artist: entry.artist, cover: entry.coverArt,
-                    placeholder: entry.placeholder, rank: index + 1
+                    track: account.songToPlay(entry.track), title: entry.name, artist: entry.artist,
+                    cover: entry.coverArt, placeholder: entry.placeholder, rank: index + 1
                 ) {
                     Text("\(entry.plays) plays")
                 } play: {

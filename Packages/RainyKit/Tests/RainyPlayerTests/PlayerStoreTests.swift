@@ -91,8 +91,10 @@ struct PlayerStoreTests {
         }
         let store = store()
         #expect(!store.isOffline)
+        #expect(store.hasNetwork)
         store.networkChanged(isAvailable: false)
         #expect(store.isOffline)
+        #expect(!store.hasNetwork)
         await until { services.answered == [.check] }
         store.play([track("a"), track("b")])
         #expect(engine.calls == [.setVolume(1), .load(.file(URL(filePath: "/b.mp3")), start: 0)])
@@ -101,6 +103,7 @@ struct PlayerStoreTests {
         services.answer { $0.state = .reachable }
         store.networkChanged(isAvailable: true)
         #expect(store.isOffline)
+        #expect(store.hasNetwork, "A station does not need the server")
         await until { !store.isOffline }
     }
 

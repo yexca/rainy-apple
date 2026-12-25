@@ -22,6 +22,7 @@ public final class Navigator {
     /// What the playlists page creates.
     public let newPlaylist = NewPlaylist()
     public let deletion = PlaylistDeletion()
+    public let downloadRemoval = DownloadRemoval()
 
     private var paths: [Place: [Destination]] = [:]
     /// What the listener did on the pages that are open. The views of a page come and go with the width of the window.
@@ -51,6 +52,16 @@ public final class Navigator {
     public func search() {
         show([], in: .search)
         wantsToType = true
+    }
+
+    /// Closes a page wherever it is open.
+    func close(_ page: Destination) {
+        for place in paths.keys where self[path: place].contains(page) { self[path: place].removeAll { $0 == page } }
+    }
+
+    /// The sections the library has. The one of the downloads comes and goes, but never while the listener is there.
+    public func sections(for account: Account) -> [LibrarySection] {
+        LibrarySection.allCases.filter { $0 != .downloads || account.hasDownloads || place == .section(.downloads) }
     }
 
     // MARK: What a page keeps while it is open

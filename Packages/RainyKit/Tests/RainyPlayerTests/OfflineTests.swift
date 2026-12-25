@@ -224,7 +224,6 @@ struct OfflineTests {
         #expect(player.failure == .needsConnection(list[2]), "The one whose turn it was")
         player.signal(.playing(at: 0))
         #expect(player.send(.previous).loads.map(\.source) == [file("b")])
-        #expect(player.failure == .needsConnection(list[3]))
         player.send(.next)
         player.signal(.playing(at: 0))
         player.wait(180)
@@ -359,7 +358,7 @@ struct OfflineTests {
 
     // MARK: What the listener hears of it
 
-    @Test func severalSkipsInARowAreOneNotice() throws {
+    @Test func theListenerHearsOfItOnceUntilTheServerAnswers() throws {
         let player = player("a", "d", "f", "h")
         player.start(songs("a", "b", "c", "d", "e", "f", "g", "h"))
         player.goOffline()
@@ -373,7 +372,25 @@ struct OfflineTests {
         player.send(.dismiss(.failure))
         player.signal(.playing(at: 0))
         player.send(.next)
-        #expect(player.failure == .needsConnection(player.state.queue.entries[6]), "Something was heard since")
+        #expect(player.current == "h")
+        player.send(.pause)
+        player.send(.play)
+        player.send(.jump(to: player.state.queue.entries[1].id))
+        #expect(player.current == "d")
+        // The network alone is no answer.
+        player.send(.networkChanged(isAvailable: true))
+        player.answer(.unreachable)
+        player.send(.next)
+        #expect(player.current == "f")
+        #expect(player.failure == nil)
+
+        player.send(.connectionMayBeBack)
+        player.answer(.reachable)
+        player.signal(.playing(at: 0))
+        player.goOffline()
+        player.send(.next)
+        #expect(player.current == "h")
+        #expect(player.failure == .needsConnection(player.state.queue.entries[6]), "Another outage")
     }
 
     @Test func skipsAreNoFailures() {
@@ -384,7 +401,6 @@ struct OfflineTests {
         for index in 1...6 {
             player.send(.jump(to: list[index].id))
             #expect(player.current == "h")
-            #expect(player.failure == .needsConnection(list[index]))
             #expect(player.phase == .loading)
         }
         // The first two of three.

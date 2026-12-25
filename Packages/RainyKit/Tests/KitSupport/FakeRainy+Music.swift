@@ -35,6 +35,40 @@ extension FakeRainy {
             + Data("data".utf8) + bytes(UInt32(size)) + sound.prefix(size)
     }
 
+    /// An album with songs of this server.
+    static func album(_ id: Album.ID, _ ids: [Track.ID], _ change: (inout Track) -> Void = { _ in }) -> SharedAlbum {
+        var album = Album(id: id)
+        album.name = "Album \(id)"
+        let tracks = ids.map { trackId in
+            var track = Track(id: trackId)
+            (track.title, track.albumId, track.suffix, track.duration) = ("Song \(trackId)", id, "wav", 2)
+            (track.codec, track.size) = ("wav/pcm", fileSize)
+            change(&track)
+            return track
+        }
+        return SharedAlbum(album: album, tracks: tracks)
+    }
+
+    /// Holds back answers after the first bytes of the files, until somebody finishes what is returned.
+    func hold(_ ids: Set<Track.ID>) -> AsyncStream<Never>.Continuation {
+        let (gate, open) = AsyncStream<Never>.makeStream()
+        change {
+            $0.intercept = { request, reply in
+                let id = Track.ID(String(request.path.split(separator: "/").last ?? ""))
+                guard request.path.hasPrefix("/api/download/"), ids.contains(id), request.headers["range"] == nil
+                else { return false }
+                let file = Self.file(of: id)
+                let headers = ["Content-Disposition": "attachment", "ETag": "\"\(file.count)-1\""]
+                try await reply.begin(headers: headers, length: file.count)
+                try await reply.write(file.prefix(10_000))
+                for await _ in gate {}
+                try await reply.write(file.dropFirst(10_000))
+                return true
+            }
+        }
+        return open
+    }
+
     static func answerAboutMusic(
         _ request: LoopbackServer.Request, _ path: [String], _ reply: LoopbackServer.Reply, _ state: Store
     ) async throws {

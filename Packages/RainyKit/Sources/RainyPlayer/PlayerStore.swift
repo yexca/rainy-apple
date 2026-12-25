@@ -23,6 +23,8 @@ public final class PlayerStore {
     /// The server does not answer, or there is no network. Songs play only when they are on this device, and it lasts
     /// until the server answers.
     public private(set) var isOffline = false
+    /// What the system says. A station needs no more than this.
+    public private(set) var hasNetwork = true
 
     public private(set) var isShuffled = false
     public private(set) var repeatMode: RepeatMode
@@ -171,6 +173,13 @@ extension PlayerStore {
     public func dismiss(_ notice: PlayerNotices.Kind) { send(.dismiss(notice)) }
 }
 
+// MARK: - Questions
+
+extension PlayerStore {
+    /// Whether a song plays from a file on this device. Observation tells nobody when that changes.
+    public func hasFile(_ track: Track) -> Bool { state.file(of: track) != nil }
+}
+
 // MARK: - What the app tells the player
 
 extension PlayerStore {
@@ -263,6 +272,7 @@ extension PlayerStore {
         phase = state.phase
         clock = state.clock
         isOffline = state.isServerAway
+        hasNetwork = state.hasNetwork
         isShuffled = state.queue.isShuffled
         repeatMode = state.settings.repeatMode
         isInfinite = state.settings.isInfinite

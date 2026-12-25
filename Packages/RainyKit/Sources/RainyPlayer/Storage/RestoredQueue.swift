@@ -13,13 +13,16 @@ struct RestoredQueue {
 
 extension RestoredQueue {
     /// `segments` are those of every track that a segment is queued of. Nil for an empty queue.
-    init?(_ server: ServerQueue, segments: [Track.ID: [TrackSegment]]) {
+    /// - Parameter isHere: Whether this device has the file of a song that the server lost.
+    init?(
+        _ server: ServerQueue, segments: [Track.ID: [TrackSegment]], isHere: (Track.ID) -> Bool = { _ in false }
+    ) {
         let tracks = Dictionary(server.tracks.map { ($0.id, $0) }) { first, _ in first }
         let savedIndex = server.savedIndex
         entries = []
         var current: Int?
         for (index, id) in server.trackIds.enumerated() {
-            guard let track = tracks[id], !track.missing else { continue }
+            guard let track = tracks[id], !track.missing || isHere(id) else { continue }
             let position = index < server.segments.count ? server.segments[index] : 0
             let entry: QueueEntry
             if position > 0 {

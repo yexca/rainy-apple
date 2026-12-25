@@ -131,6 +131,7 @@ extension PlayerState {
         guard number == question else { return }
         question = nil
         isServerAway = server == .unreachable
+        if !isServerAway { hasToldOfSkip = false }
         guard server != .signedOut else { return endSession() }
         guard case .recovering(let recovery) = stage, let entry = queue.current else {
             if isServerAway, isPlaying, report.startedAt == nil, isCutOff { replaceCurrent() }

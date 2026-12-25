@@ -18,8 +18,11 @@ public final class Downloads {
     public internal(set) var running: [SongDownload] = []
     /// How many songs come after those.
     public internal(set) var waitingCount = 0
-    /// How much the files take that are complete.
-    public internal(set) var byteCount: Int64 = 0
+    /// Those that wait, or were stopped, with a part of the file.
+    private var interrupted: [SongDownload] = []
+    /// How many songs are complete, and how much their files take.
+    public private(set) var finishedCount = 0
+    public private(set) var byteCount: Int64 = 0
     /// Why nothing is downloaded. It can also be set while nothing waits.
     public internal(set) var pause: DownloadPause?
     /// Also allows personal hotspots, and any network in Low Data Mode. The app stores it.
@@ -35,6 +38,8 @@ public final class Downloads {
     var isReady = false
     var songs: [Track.ID: SongDownload] = [:]
     var targets: [DownloadTarget: CollectionDownload] = [:]
+    /// Songs that came to an end since nothing was on its way.
+    private var endedCount = 0
 
     /// Answers at once, also for every row of a long list. Nil for a song that is not wanted here.
     public func song(_ id: Track.ID) -> SongDownload? { songs[id] }
@@ -44,6 +49,28 @@ public final class Downloads {
     public func tracks(of target: DownloadTarget) -> [Track] {
         targets[target]?.songs.compactMap { songs[$0]?.track } ?? []
     }
+
+    /// Every song that is complete, in the order they were added. Observation tells nobody when they change.
+    public var finishedTracks: [Track] { order.lazy.filter { $0.state == .finished }.map(\.track) }
+
+    /// How far everything is that came since nothing was on its way, 0...1. Nil when nothing is.
+    public var progress: Double? {
+        let left = running.count + waitingCount
+        guard left > 0 else { return nil }
+        let parts = begun.reduce(0) { $0 + ($1.isStopped ? 0 : $1.progress) }
+        return (Double(endedCount) + parts) / Double(endedCount + left)
+    }
+
+    /// How much of a collection is here, 0...1. What cannot be had does not count as missing.
+    public func progress(of target: DownloadTarget) -> Double {
+        guard let collection = targets[target], collection.songCount > 0 else { return 0 }
+        let ended = collection.finishedCount + collection.failures.values.reduce(0, +)
+        let parts = begun.reduce(0) { $0 + (claims[$1.id]?.contains(target) == true ? $1.progress : 0) }
+        return min((Double(ended) + parts) / Double(collection.songCount), 1)
+    }
+
+    /// Songs of which a part is here, on its way or not.
+    private var begun: [SongDownload] { running + interrupted.filter { $0.state == .waiting } }
 
     // MARK: -
 
@@ -366,11 +393,15 @@ extension Downloads {
         for target in claims[song.id] ?? [] { targets[target]?.recount(from: state, to: song.state) }
     }
 
-    private func count(_ song: SongDownload) {
-        let difference = song.fileByteCount - song.countedByteCount
-        guard difference != 0 else { return }
-        byteCount += difference
-        song.countedByteCount += difference
+    private func count(_ song: SongDownload) { count(song, as: song.fileByteCount) }
+
+    /// - Parameter size: How much its file takes; nil for a song that is not complete.
+    private func count(_ song: SongDownload, as size: Int64?) {
+        let old = song.countedByteCount
+        guard size != old else { return }
+        song.countedByteCount = size
+        byteCount += (size ?? 0) - (old ?? 0)
+        if (size == nil) != (old == nil) { finishedCount += size == nil ? -1 : 1 }
     }
 
     /// Gives a collection other songs. Those that are new to this device have to be added after this.
@@ -413,7 +444,7 @@ extension Downloads {
         for id in removed {
             guard let song = songs[id] else { continue }
             song.transfer?.cancel()
-            byteCount -= song.countedByteCount
+            count(song, as: nil)
             edit.removedTracks.append(id)
             edit.removedSnapshots += Self.snapshots(of: id)
         }
@@ -432,8 +463,24 @@ extension Downloads {
 
     func rebuildQueue() {
         for song in running where !isWanted(song) { song.transfer?.cancel() }
-        queue = order.filter { $0.record.state == .waiting && $0.transfer == nil && isWanted($0) }
+        queue = order.filter { song in
+            let isWaiting = song.record.state == .waiting
+            let isStopped = isWaiting && !isWanted(song)
+            if song.isStopped != isStopped { song.isStopped = isStopped }
+            return isWaiting && !isStopped && song.transfer == nil
+        }
         if waitingCount != queue.count { waitingCount = queue.count }
+        let interrupted = order.filter { $0.state == .waiting && $0.progress > 0 }
+        if !interrupted.isEmpty || !self.interrupted.isEmpty { self.interrupted = interrupted }
+        startOverWhenDone()
+    }
+
+    /// Nobody waits for this song any more.
+    func countEnd() { endedCount += 1 }
+
+    /// What is added from now on has a progress of its own.
+    func startOverWhenDone() {
+        if running.isEmpty, queue.isEmpty, endedCount != 0 { endedCount = 0 }
     }
 
     /// The pictures of everything that is here.
@@ -539,6 +586,9 @@ extension Downloads {
     public func retry() {
         tryAgain(order.map(\.id), alsoRemoved: false)
     }
+
+    /// The same for the songs of one collection.
+    public func retry(_ target: DownloadTarget) { tryAgain(targets[target]?.songs ?? [], alsoRemoved: false) }
 
     private func tryAgain(_ ids: [Track.ID], alsoRemoved: Bool) {
         var changed: [Download] = []

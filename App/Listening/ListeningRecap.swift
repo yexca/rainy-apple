@@ -18,6 +18,7 @@ extension ListeningPeriod {
 /// What a month or a year was like, above its numbers.
 struct ListeningRecap: View {
     let overview: ListeningOverview
+    @Environment(Account.self) private var account
     let kind: RecapKind
     @ScaledMetric(relativeTo: .body) private var minimum = 220
 
@@ -78,7 +79,7 @@ struct ListeningRecap: View {
             RecapFact(
                 title: "Top Song", value: song.name.isEmpty ? String(localized: "Unknown Song") : song.name,
                 detail: song.artist.isEmpty ? plays : String(localized: "\(song.artist) · \(plays)"),
-                page: song.playable?.albumId.map(Destination.album)
+                page: account.songToPlay(song.track)?.albumId.map(Destination.album)
             ) {
                 CoverView(cover: song.coverArt, width: 44, cornerRadius: 6, placeholder: song.placeholder)
             }

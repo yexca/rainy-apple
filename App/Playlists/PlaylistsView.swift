@@ -17,7 +17,9 @@ struct PlaylistsView: View {
                 PageList {
                     ForEach(playlists) { playlist in
                         NavigationLink(value: Destination.playlist(playlist.id)) { PlaylistLabel(playlist: playlist) }
-                            .contextMenu { CollectionActions(collection: .playlist(playlist.id)) }
+                            .contextMenu {
+                                CollectionActions(collection: .playlist(playlist.id), download: .playlist(playlist))
+                            }
                     }
                     CompanionRoom()
                 }

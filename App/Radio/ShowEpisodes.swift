@@ -44,7 +44,7 @@ struct ShowEpisodes: View {
         } buttons: {
             PlayButton(title: model.isStarted(for: account) ? "Continue" : "Play") { model.continueShow(with: account) }
                 .controlSize(.large)
-                .disabled(!model.canContinue)
+                .disabled(!model.canContinue || !account.canPlay(show.episodes))
         }
         .padding(.vertical, 8)
         .environment(\.placeholderArt, album.placeholder)

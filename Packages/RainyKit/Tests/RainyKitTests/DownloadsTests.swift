@@ -29,26 +29,6 @@ struct DownloadsTests {
         return run
     }
 
-    /// Holds back answers after the first bytes of the files, for as long as a test wants.
-    private func hold(_ ids: Set<Track.ID>) -> AsyncStream<Never>.Continuation {
-        let (gate, open) = AsyncStream<Never>.makeStream()
-        rainy.change {
-            $0.intercept = { request, reply in
-                let id = Track.ID(String(request.path.split(separator: "/").last ?? ""))
-                guard request.path.hasPrefix("/api/download/"), ids.contains(id), request.headers["range"] == nil
-                else { return false }
-                let file = FakeRainy.file(of: id)
-                let headers = ["Content-Disposition": "attachment", "ETag": "\"\(file.count)-1\""]
-                try await reply.begin(headers: headers, length: file.count)
-                try await reply.write(file.prefix(10_000))
-                for await _ in gate {}
-                try await reply.write(file.dropFirst(10_000))
-                return true
-            }
-        }
-        return open
-    }
-
     /// Whether the first bytes of these came. A request that is stopped before that does not go on, but starts over.
     private func isPartlyThere(_ ids: [Track.ID], _ run: DownloadRun) -> Bool {
         ids.allSatisfy { run.downloads.song($0)?.progress ?? 0 > 0.3 }
@@ -104,7 +84,7 @@ struct DownloadsTests {
     }
 
     @Test func twoComeAtATimeInOrder() async throws {
-        let open = hold(["s1", "s2", "s3"])
+        let open = rainy.hold(["s1", "s2", "s3"])
         let run = try await started()
         run.downloads.download(album)
         try await until { run.downloads.running.count == 2 && rainy.count("GET /api/download/s2") == 1 }
@@ -142,7 +122,7 @@ struct DownloadsTests {
 
     /// The listener closes the app, or signs in again. Nobody waits for the file.
     @Test func theNextRunGoesOnWhereTheAppEnded() async throws {
-        let open = hold(["s1"])
+        let open = rainy.hold(["s1"])
         defer { open.finish() }
         let first = try await started()
         first.downloads.download(album)
@@ -439,7 +419,7 @@ struct DownloadsTests {
 
     @Test(arguments: [DownloadPause.needsWiFi, .lowDataMode])
     func aNetworkThatIsNotAllowedStopsUntilThereIsAnother(pause: DownloadPause) async throws {
-        let open = hold(["s1", "s2"])
+        let open = rainy.hold(["s1", "s2"])
         defer { open.finish() }
         let run = try await started()
         run.downloads.download(album)
@@ -454,7 +434,7 @@ struct DownloadsTests {
     }
 
     @Test func aNewRuleForNetworksCountsAtOnce() async throws {
-        let open = hold(["s1", "s2"])
+        let open = rainy.hold(["s1", "s2"])
         defer { open.finish() }
         let run = try await started()
         #expect(!run.downloads.usesCellular)
@@ -536,7 +516,7 @@ struct DownloadsTests {
     }
 
     @Test func removingEndsADownloadThatRuns() async throws {
-        let open = hold(["s1", "s2"])
+        let open = rainy.hold(["s1", "s2"])
         defer { open.finish() }
         let run = try await started()
         run.downloads.download(album)
@@ -581,7 +561,7 @@ struct DownloadsTests {
     }
 
     @Test func aSongThatIsRemovedWhileItComesStaysAway() async throws {
-        let open = hold(["s1"])
+        let open = rainy.hold(["s1"])
         defer { open.finish() }
         let run = try await started()
         run.downloads.download(album)
@@ -594,7 +574,7 @@ struct DownloadsTests {
     }
 
     @Test func aStoppedAlbumKeepsWhatIsThere() async throws {
-        let open = hold(["s2", "s3"])
+        let open = rainy.hold(["s2", "s3"])
         defer { open.finish() }
         let run = try await started()
         run.downloads.download(album)
@@ -603,12 +583,15 @@ struct DownloadsTests {
         try await until { run.downloads.running.isEmpty }
         #expect(run.downloads.collection(.album("a1"))?.state == .stopped)
         #expect(run.downloads.waitingCount == 0)
+        #expect(run.downloads.song("s1")?.isStopped == false)
+        #expect(run.downloads.song("s2")?.isStopped == true)
         await run.end()
 
         let next = try await started()
         try await next.finish()
         #expect(next.downloads.collection(.album("a1"))?.state == .stopped)
         #expect(next.state("s2") == .waiting)
+        #expect(next.downloads.song("s2")?.isStopped == true)
         #expect(next.content("s1") != nil)
         next.downloads.download(album)
         try await next.finish()
@@ -627,7 +610,7 @@ struct DownloadsTests {
         #expect(run.fileNames.count == 5)
         run.downloads.removeAll()
         #expect(run.downloads.collections.isEmpty)
-        #expect(run.downloads.byteCount == 0)
+        #expect((run.downloads.finishedCount, run.downloads.byteCount) == (0, 0))
         #expect(run.downloads.song("s1") == nil)
         await run.end()
         #expect(run.fileNames.isEmpty)
@@ -681,12 +664,74 @@ struct DownloadsTests {
 
     // MARK: What screens see
 
+    /// What was finished long ago says nothing about what is on its way now.
+    @Test func theProgressIsAboutWhatIsOnItsWay() async throws {
+        rainy.change { $0.albums.append(FakeRainy.album("a2", ["n1", "n2", "n3"])) }
+        let run = try await started()
+        #expect(run.downloads.progress == nil)
+        run.downloads.download(album)
+        try await run.finish()
+        #expect(run.downloads.progress == nil)
+        #expect(run.downloads.progress(of: .album("a1")) == 1)
+        #expect((run.downloads.finishedCount, run.downloads.byteCount) == (3, 3 * Self.size))
+        #expect(run.downloads.finishedTracks.map(\.id) == ["s1", "s2", "s3"])
+
+        let open = rainy.hold(["n2", "n3"])
+        defer { open.finish() }
+        run.downloads.download(Album(id: "a2"))
+        #expect(run.downloads.progress(of: .album("a2")) == 0)
+        try await until { run.state("n1") == .finished && isPartlyThere(["n2", "n3"], run) }
+        let part = 10_000 / Double(Self.size)
+        #expect(try abs(#require(run.downloads.progress) - (1 + 2 * part) / 3) < 0.001)
+        #expect(abs(run.downloads.progress(of: .album("a2")) - (1 + 2 * part) / 3) < 0.001)
+        #expect(run.downloads.progress(of: .album("a1")) == 1)
+        #expect(run.downloads.finishedCount == 4)
+
+        run.downloads.stop(.album("a2"))
+        try await until { run.downloads.running.isEmpty }
+        #expect(run.downloads.progress == nil)
+        #expect(abs(run.downloads.progress(of: .album("a2")) - (1 + 2 * part) / 3) < 0.001, "What came stays")
+        await run.end()
+        let next = try await started()
+        #expect(abs(next.downloads.progress(of: .album("a2")) - (1 + 2 * part) / 3) < 0.001)
+        next.downloads.download(Album(id: "a2"))
+        #expect(try abs(#require(next.downloads.progress) - part) < 0.001, "Before anything new came")
+        open.finish()
+        try await next.finish()
+        #expect(next.downloads.progress == nil)
+        next.downloads.remove(.song("n1"))
+        #expect((next.downloads.finishedCount, next.downloads.byteCount) == (5, 5 * Self.size))
+        await next.end()
+    }
+
+    @Test func onlyTheSongsOfOneCollectionAreTriedAgain() async throws {
+        rainy.change {
+            $0.playlists = [
+                .init(id: "p1", name: "Rain", trackIds: ["s1", "s2"]), .init(id: "p2", name: "Snow", trackIds: ["n1"]),
+            ]
+            $0.albums.append(FakeRainy.album("a2", ["n1"]))
+            $0.music.files = ["s1": Data("noise".utf8), "n1": Data("noise".utf8)]
+        }
+        let run = try await started()
+        run.downloads.download(Playlist(id: "p1"))
+        run.downloads.download(Playlist(id: "p2"))
+        try await run.finish()
+        #expect(run.state("s1") == .failed(.unrecognized))
+        #expect(run.downloads.progress(of: .playlist("p1")) == 1, "What cannot be had is not waited for")
+        rainy.change { $0.music.files = [:] }
+        run.downloads.retry(.playlist("p1"))
+        try await run.finish()
+        #expect(run.state("s1") == .finished)
+        #expect(run.state("n1") == .failed(.unrecognized))
+        await run.end()
+    }
+
     @Test func progressIsOnlyNewsForItsOwnSong() async throws {
         let run = try await started()
         run.downloads.download(album)
         try await run.finish()
         run.downloads.remove(.song("s1"))
-        let open = hold(["s1"])
+        let open = rainy.hold(["s1"])
         run.downloads.download(FakeRainy.album("a1", ["s1"]).tracks[0])
         try await until { isPartlyThere(["s1"], run) }
 

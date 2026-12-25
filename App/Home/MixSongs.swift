@@ -32,6 +32,7 @@ struct MixSongs: View {
             .foregroundStyle(.quiet)
         } buttons: {
             PlayButtons { account.play(mix.tracks, shuffled: $0) }
+                .disabled(!account.canPlay(mix.tracks))
         }
         .padding(.vertical, 8)
     }

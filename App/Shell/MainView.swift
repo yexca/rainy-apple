@@ -40,7 +40,7 @@ struct MainView: View {
             Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) { PageStack(place: .search) }
             if !isNarrow {
                 TabSection("Library") {
-                    ForEach(LibrarySection.allCases, id: \.self) { section in
+                    ForEach(navigator.sections(for: account), id: \.self) { section in
                         Tab(section.title, systemImage: section.symbol, value: Place.section(section)) {
                             PageStack(place: .section(section))
                         }
@@ -70,6 +70,7 @@ struct MainView: View {
         .sheet(item: $navigator.genreChoice) { GenreChooser(choice: $0) }
         .namesPlaylist(navigator.newPlaylist) { Task { await navigator.newPlaylist.create(for: account) } }
         .deletesPlaylist(navigator.deletion)
+        .removesDownloads(navigator)
         .signsInAgain()
         .dismissesNotices()
         .opensSearchWithKeys()

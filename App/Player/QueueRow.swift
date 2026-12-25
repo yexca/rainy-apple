@@ -11,6 +11,8 @@ struct QueueRow: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @ScaledMetric(relativeTo: .subheadline) private var coverWidth = 40
 
+    private var canPlay: Bool { account.canPlay(entry) }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
@@ -39,5 +41,8 @@ struct QueueRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .opacity(canPlay ? 1 : 0.4)
+        // It can still be chosen, and then waits for the connection or gives way to another one.
+        .accessibilityHint(canPlay ? Text(verbatim: "") : Text("Needs a connection"))
     }
 }

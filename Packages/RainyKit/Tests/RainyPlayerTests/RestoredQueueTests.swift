@@ -17,6 +17,15 @@ struct RestoredQueueTests {
         #expect(restored.position == 12.5)
     }
 
+    @Test func aSongThatOnlyTheServerLostStays() throws {
+        let lost = track("lost") { $0.missing = true }
+        let queue = serverQueue([a, lost, b], current: 1, position: 12.5)
+        let restored = try #require(RestoredQueue(queue, segments: [:]) { $0 == "lost" })
+        #expect(restored.entries.names == ["a", "lost", "b"])
+        #expect(restored.currentIndex == 1)
+        #expect(restored.position == 12.5)
+    }
+
     @Test(arguments: [-1, 1, 9])
     func anIndexThatDoesNotFitFallsBackToTheFirstCopy(index: Int) throws {
         var queue = serverQueue([a, b, a], position: 7)

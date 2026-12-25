@@ -401,7 +401,9 @@ extension Downloads {
         var edit = DownloadEdit()
         guard let new = largest?.key else {
             // As long as one of them may come back, the album may, too.
-            guard found.isEmpty, !ids.contains(where: { songs[$0]?.failure == .missing }) else { return }
+            guard found.isEmpty, !ids.contains(where: { songs[$0]?.failure == .missing }) else {
+                return markAsGone(collection)
+            }
             keepAsSingles(ids, &edit)
             return replace(collection, &edit)
         }

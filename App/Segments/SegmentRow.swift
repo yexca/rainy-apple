@@ -11,6 +11,8 @@ struct SegmentRow: View {
     @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 28
 
     private var isCurrent: Bool { model.isCurrent(segment, in: account.player) }
+    /// The one the player is at can always be paused.
+    private var canPlay: Bool { account.canPlay(model.track) || isCurrent }
     private var artist: String { segment.artist.isEmpty ? model.track.artist : segment.artist }
     private var length: TimeInterval { segment.end - segment.start }
 
@@ -50,6 +52,8 @@ struct SegmentRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .disabled(!canPlay)
+        .opacity(canPlay ? 1 : 0.4)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .listRowInsets(.vertical, 6)
     }

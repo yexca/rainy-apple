@@ -87,7 +87,6 @@ extension PlayerState {
         guard !isPlaying, queue.current != nil else { return }
         isPlaying = true
         awaitsSongs = false
-        hasToldOfSkip = false
         notices.failure = nil
         notices.stop = nil
         sync.change(at: now.uptime)
@@ -167,7 +166,6 @@ extension PlayerState {
     private mutating func startPlaying() {
         resumesAfterInterruption = false
         isPlaying = true
-        hasToldOfSkip = false
         notices.failure = nil
         notices.stop = nil
         begin()
@@ -393,7 +391,7 @@ extension PlayerState {
 
     private mutating func receive(_ content: ServerQueueContent?) {
         sync.isEnabled = true
-        guard let content, let saved = RestoredQueue(content.queue, segments: content.segments) else { return }
+        guard let content, let saved = restored(content) else { return }
         let mark = QueueMark(content.queue)
         if queue.revision == 0 {
             sync.marks = [mark]
@@ -409,10 +407,14 @@ extension PlayerState {
         )
     }
 
+    private func restored(_ content: ServerQueueContent) -> RestoredQueue? {
+        RestoredQueue(content.queue, segments: content.segments) { localFile($0) != nil }
+    }
+
     private mutating func takeServerQueue() {
         guard let content = offeredQueue else { return }
         dismiss(.serverQueue)
-        guard let saved = RestoredQueue(content.queue, segments: content.segments) else { return }
+        guard let saved = restored(content) else { return }
         sync.marks = [QueueMark(content.queue)]
         restore(saved)
     }

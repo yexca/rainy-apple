@@ -64,6 +64,10 @@ public struct Playlist: Identifiable, Hashable, Codable, Sendable {
     public var updatedAt: Date?
 }
 
+extension Playlist {
+    public init(id: ID) { self.init(id: id, name: "") }
+}
+
 public struct PlaylistDetail: Hashable, Decodable, Sendable {
     public var playlist: Playlist
     public var tracks: [Track]

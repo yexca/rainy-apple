@@ -42,6 +42,10 @@ struct PlaylistView: View {
                         .confirmsInCover()
                 }
             } else {
+                if let playlist = model.loader.value?.playlist,
+                   account.downloadControl(for: .playlist(playlist)) != nil {
+                    ToolbarItem(placement: .primaryAction) { DownloadButton(item: .playlist(playlist)) }
+                }
                 ToolbarItem(placement: .primaryAction) { PlaylistMenu(model: model) }
             }
         }
