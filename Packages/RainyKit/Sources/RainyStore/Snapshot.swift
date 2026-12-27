@@ -17,17 +17,20 @@ extension AccountStore {
     /// The last answer to a request.
     /// - Parameter request: Its path and parameters. The server's address is not part of it.
     public func snapshot(of request: String, now: Date = .now) async throws -> Snapshot? {
-        try await database.write { db in
-            let row = try Row.fetchOne(
+        let snapshot = try await database.read { db in
+            try Row.fetchOne(
                 db, sql: "SELECT content, savedAt FROM snapshot WHERE request = ?", arguments: [request]
-            )
-            guard let row else { return nil }
+            ).map { Snapshot(content: $0["content"], savedAt: Date(millisecondsSince1970: $0["savedAt"])) }
+        }
+        guard let snapshot else { return nil }
+        // It only decides which ones go first. Reading also works with a full disk.
+        try? await database.write { db in
             try db.execute(
                 sql: "UPDATE snapshot SET usedAt = ? WHERE request = ?",
                 arguments: [now.millisecondsSince1970, request]
             )
-            return Snapshot(content: row["content"], savedAt: Date(millisecondsSince1970: row["savedAt"]))
         }
+        return snapshot
     }
 
     /// Keeps an answer. When there are too many, those go that nobody looked at for the longest time.

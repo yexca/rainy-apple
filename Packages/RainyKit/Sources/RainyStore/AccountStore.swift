@@ -138,6 +138,9 @@ public final class AccountStore: Sendable {
         try? database.close()
     }
 
+    /// Lets `finishRemovals(in:)` remove the directory when the app ends before `remove()`. Until then it can be used.
+    public func markForRemoval() { directory.markForRemoval() }
+
     /// Closes, and removes the directory with everything in it, also what others keep there.
     @concurrent
     public func remove() async {
@@ -145,7 +148,7 @@ public final class AccountStore: Sendable {
         directory.remove()
     }
 
-    /// Removes the directories that `remove()` did not get to the end of.
+    /// Removes the directories that nobody wants any more and that `remove()` did not get to, or not to the end of.
     /// - Parameter storage: Where the directories of the accounts are.
     @concurrent
     public static func finishRemovals(in storage: URL) async {

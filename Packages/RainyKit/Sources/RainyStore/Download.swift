@@ -61,6 +61,10 @@ public struct Download: Equatable, Sendable {
         return old
     }
 
+    /// Whether this is the file from before, because a newer one could not be had. Only of one that arrived here is it
+    /// known what the server said about its length.
+    public var isRestored: Bool { state == .finished && totalByteCount == nil }
+
     var playableFileName: String? { state == .finished ? fileName : previousFileName }
     var fileNames: Set<String> { Set([fileName, previousFileName].compactMap(\.self)) }
 }

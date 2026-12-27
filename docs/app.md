@@ -59,9 +59,10 @@ Without anything to lose, the new account takes the place of the old one at once
 
 Signing out removes everything the device keeps for the account. It asks first,
 also on the sheet for the password. The question says so when there are
-downloads, and it says how many changes the server does not have
-(`Account.loss`): what cannot be sent then is lost. If the credential cannot be
-removed, the account stays signed in and the app says so.
+downloads, and when the server could not send some of them again. It also says
+how many changes the server does not have (`Account.loss`): what cannot be sent
+then is lost. If the credential cannot be removed, the account stays signed in
+and the app says so. As long as an account signs out, nobody can sign in.
 
 ## Places and Pages
 

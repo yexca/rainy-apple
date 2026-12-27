@@ -11,6 +11,7 @@ credential id:
 
 ```text
 queue.json, place.json, searches.json   the queue and the recent searches
+signed-out                              only there while the account signs out
 store.sqlite                            the database
 downloads/<uuid>.<extension>            originals that are complete
 downloads/<uuid>.part                   originals on their way
@@ -23,8 +24,10 @@ covers/<uuid>                           covers of what is downloaded
   alone, and an old backup would bring back plays that were sent long ago.
 - Files can be read and written while the device is locked, once it was
   unlocked after its start.
-- Signing out renames the directory to `<id>-<uuid>.removed` and then deletes
-  it. When the app ends in between, it deletes the rest at its next start.
+- Signing out puts `signed-out` into the directory as soon as the credential is
+  gone. At the end it renames the directory to `<id>-<uuid>.removed` and deletes
+  it. When the app ends in between, it deletes what has the file or the name at
+  its next start.
 
 ## The Database
 
@@ -195,13 +198,18 @@ the database, so it answers at once for every row of a long list.
 
 - Nothing new begins for 2 seconds, then 8, 30, 120, and from then on 300. A
   file that arrives, or a piece of one, starts the pauses over. Any other answer
-  only does when no file is on its way or waits.
+  only does when no file is on its way or waits. That a file begins to arrive
+  is no answer yet: it may break off.
 - The wait ends early when the network changes, the app comes to the front, the
   listener downloads or removes something, or a file arrives.
 - When nobody answered at all, any answer of the server ends it, whoever asked.
   A picture does not count, because it may come from the cache.
 - After a `429` or `5xx` an answer to another request does not end it: that was
   about one request, and the other says nothing about it.
+- A server may say that about one request for ever. What goes with a song, a
+  cover, or a look at an album or a list goes behind the others then, and after
+  three times it is left out until everything is looked at again. The first look
+  at a new download is never left out.
 - As long as songs wait and no other reason is in the way, a file is on its way
   or the next try is set. Whatever ends a wait goes on at once.
 
@@ -259,9 +267,14 @@ server.
   in another album, or has the song and its file but does not list it. A song
   that is not in an answer is asked for before that, and a playlist is read once
   more, because its files may have come back in between.
+- A song that moved to an album that is downloaded, too, becomes a part of that
+  one at once, also when that one is stopped. Its file stays.
 - **When in doubt, the file stays.** That goes for a song whose file is missing
   on the server and for one that the server does not have any more. The second
-  one says so in `isGone`.
+  one says so in `isGone`. It also goes for a song without a star, and for one
+  that waits for a newer file: it has the one from before again.
+- Songs that the server did not have are asked for again one by one, at most 100
+  each time: a whole disk may be away.
 - The favorites have the stars that wait in the
   [outbox](#changes-for-the-server) on top, and those that were sent after the
   list was asked for.
@@ -274,7 +287,8 @@ server.
   too. An album all of whose songs are gone becomes single songs.
 - A song is downloaded again when its `codec`, `bitrate`, `sampleRate`,
   `bitDepth`, or `duration` changed, and not for other tags. The old file plays
-  until the new one is complete.
+  until the new one is complete. When that one is away at first, it comes once
+  the server has it.
 
 ### Stopping and Removing
 
@@ -339,7 +353,7 @@ What is checked before a change is sent:
 | --- | --- |
 | A play | When it was sent before and nobody knows how that ended, the listening history of the second it started in is asked. If it is there, it is done |
 | A star | None |
-| A position | When it is older than a minute, the server's own is asked for. If that was set later, another device went on, and this one is given up |
+| A position | When it is older than a minute, the server's own is asked for. If that was set later, another device went on, and this one is given up. A position that was sent from here in this run of the app is not another device's, whatever its date |
 
 What an answer means:
 
@@ -350,8 +364,13 @@ What an answer means:
 | `401` | The session is over. The changes wait for the next one of the account |
 | Any other refusal | The change is given up. A star is undone, and a notice says why |
 
-A play that cannot be marked as being sent, because the disk is full, waits:
-nobody could tell later that it arrived.
+With a full disk, all of this still goes on, from memory:
+
+- A play that cannot be marked as being sent waits, because nobody could tell
+  later that it arrived. What comes after it is sent.
+- A change that has its answer is removed from the database when that can be
+  written again, together with older ones of the same item that it could not
+  replace there.
 
 ### What Screens Show
 
@@ -384,6 +403,9 @@ An answer never replaces a position that is newer here.
 - A session that ends stops its downloads first and then closes the database.
   Nobody waits for a file. The next session of the account goes on where each
   file ends, with its own token.
+- Signing in waits until signing out is done: the same account has the same
+  directory.
 - `AccountSession.unsentCount` is how many changes wait. Signing out sends them
   for at most 10 seconds and deletes the rest with the downloads and everything
-  else. The app [says so before](app.md#signing-in).
+  else. The app [says so before](app.md#signing-in), also when the server could
+  not send some of the songs again.

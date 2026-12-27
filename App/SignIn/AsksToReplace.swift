@@ -26,6 +26,7 @@ private struct AsksToReplace: ViewModifier {
         of the old account is removed from this device.
         """)]
         if loss.hasDownloads { parts.append(String(localized: "Your downloads are removed, too.")) }
+        if loss.hasOnlyCopies { parts.append(String(localized: DownloadLoss.some.text)) }
         if loss.unsentCount > 0 {
             parts.append(String(localized: """
             \(loss.unsentCount) plays, favorites, or positions that your server doesn’t have yet are lost.

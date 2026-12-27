@@ -132,6 +132,115 @@ struct DownloadChecksTests {
         await next.end()
     }
 
+    /// The other one does not follow the server while it is stopped, so nobody would get the songs again.
+    @Test(arguments: [false, true])
+    func twoAlbumsThatBecomeOneKeepTheirFiles(isOtherStopped: Bool) async throws {
+        rainy.change { $0.albums.append(FakeRainy.album("a2", ["s4", "s5"])) }
+        let run = try await started()
+        run.downloads.download(album)
+        run.downloads.download(Album(id: "a2"))
+        try await run.finish()
+        if isOtherStopped { run.downloads.stop(.album("a2")) }
+        rainy.change { $0.albums = [FakeRainy.album("a2", ["s1", "s2", "s3", "s4", "s5"])] }
+        try await look(run)
+        #expect(run.downloads.collections.map(\.target) == [.album("a2")])
+        #expect(Set(ids(of: .album("a2"), run) ?? []) == ["s1", "s2", "s3", "s4", "s5"])
+        for id in ["s1", "s2", "s3", "s4", "s5"] as [Track.ID] {
+            #expect(run.content(id) == FakeRainy.file(of: id))
+            #expect(rainy.ranges(of: id) == [""], "It was here all the time")
+        }
+        await run.end()
+
+        let next = try await started()
+        #expect(next.downloads.finishedCount == 5)
+        #expect(next.fileNames.count == 5)
+        await next.end()
+    }
+
+    @Test func aSongThatMovesToAnotherDownloadKeepsItsFile() async throws {
+        rainy.change { $0.albums.append(FakeRainy.album("a2", ["s4"])) }
+        let run = try await started()
+        run.downloads.download(album)
+        run.downloads.download(Album(id: "a2"))
+        try await run.finish()
+        rainy.change { $0.move("s2", to: "a2") }
+        try await look(run)
+        #expect(ids(of: .album("a1"), run) == ["s1", "s3"])
+        #expect(Set(ids(of: .album("a2"), run) ?? []) == ["s2", "s4"])
+        #expect(rainy.ranges(of: "s2") == [""])
+        await run.end()
+    }
+
+    /// The server fails with one page every time.
+    @Test func aPageThatNeverComesHoldsUpNoOther() async throws {
+        rainy.change { $0.albums.append(FakeRainy.album("a2", ["s4"])) }
+        let run = try await started()
+        run.downloads.download(album)
+        run.downloads.download(Album(id: "a2"))
+        try await run.finish()
+        rainy.change {
+            $0.albums[1] = FakeRainy.album("a2", ["s4", "s5"])
+            $0.intercept = { request, reply in
+                guard request.path == "/api/albums/a1" else { return false }
+                try await reply.send(500)
+                return true
+            }
+        }
+        let count = rainy.count("GET /api/albums/a1")
+        run.time.pass(900)
+        run.downloads.libraryChanged()
+        try await run.tryAgain { run.state("s5") == .finished && run.downloads.isDone }
+        #expect(rainy.count("GET /api/albums/a1") == count + 3)
+        #expect(ids(of: .album("a1"), run) == ["s1", "s2", "s3"])
+
+        rainy.change { $0.intercept = nil }
+        try await run.tryAgain { !run.downloads.isWaiting }
+        try await look(run)
+        #expect(rainy.count("GET /api/albums/a1") == count + 4, "The next round tries again")
+        await run.end()
+    }
+
+    /// Without it, nobody knows what to download.
+    @Test func thePageOfANewDownloadIsNeverLeftOut() async throws {
+        rainy.change {
+            $0.intercept = { request, reply in
+                guard request.path == "/api/albums/a1" else { return false }
+                try await reply.send(500)
+                return true
+            }
+        }
+        let run = try await started()
+        run.downloads.download(album)
+        try await run.tryAgain { rainy.count("GET /api/albums/a1") >= 6 }
+        #expect(run.downloads.isUnderWay)
+        rainy.change { $0.intercept = nil }
+        try await run.tryAgain { run.downloads.isDone }
+        #expect(run.downloads.finishedCount == 3)
+        await run.end()
+    }
+
+    /// A disk that is away is one thing to know, and not one for each song in every round.
+    @Test func manyMissingFilesAreNotAskedForAgainAndAgain() async throws {
+        let many = (0..<150).map { Track.ID("m\($0)") }
+        rainy.change { $0.albums = [FakeRainy.album("a1", many)] }
+        let run = try await started()
+        run.downloads.download(album)
+        try await run.finish()
+        rainy.change { $0.missing = Set(many) }
+        try await look(run)
+        #expect(run.downloads.onlyCopies.count == 150)
+        #expect(run.fileNames.count == 150)
+        func count() -> Int { rainy.requests.count { $0.hasPrefix("GET /api/tracks/m") } }
+        let before = count()
+        try await look(run)
+        #expect(count() - before == 100)
+        rainy.change { $0.missing = [] }
+        try await look(run)
+        #expect(run.downloads.onlyCopies.isEmpty)
+        #expect(rainy.ranges(of: "m0") == [""])
+        await run.end()
+    }
+
     @Test func theSongsOfAnAlbumThatIsGoneStay() async throws {
         let run = try await started()
         run.downloads.download(album)
@@ -299,6 +408,30 @@ struct DownloadChecksTests {
         await run.end()
     }
 
+    /// The listener meant the star. That the server lost the file is something else, and nobody said so yet.
+    @Test(arguments: [false, true])
+    func aStarThatIsTakenBackDoesNotTakeTheLastCopy(isKnown: Bool) async throws {
+        rainy.change { $0.stars = ["track/s1", "track/s2"] }
+        let run = try await started()
+        run.downloads.downloadFavorites()
+        try await run.finish()
+        rainy.change { $0.missing = ["s1"] }
+        if isKnown { try await look(run) }
+        rainy.change {
+            $0.intercept = { request, reply in
+                guard request.path == "/api/star" else { return false }
+                try await reply.send(503)
+                return true
+            }
+        }
+        for id in ["s1", "s2"] as [Track.ID] { await run.outbox.setStar(id, false) }
+        try await look(run)
+        #expect(run.content("s1") == FakeRainy.file(of: "s1"))
+        #expect(run.downloads.onlyCopies.map(\.id) == ["s1"])
+        #expect(run.downloads.song("s2") == nil)
+        await run.end()
+    }
+
     @Test func aStarBringsTheSongWithoutWaitingForARound() async throws {
         let run = try await started()
         run.downloads.downloadFavorites()
@@ -396,6 +529,56 @@ struct DownloadChecksTests {
         #expect(rainy.ranges(of: "s2") == [""])
         #expect(run.fileNames.count == 3)
         await run.end()
+    }
+
+    /// The old file plays, and the new one cannot come. Then the server loses the song.
+    @Test func theLastCopyIsKnownWhileAnotherFileWaits() async throws {
+        let run = try await started()
+        run.downloads.download(album)
+        try await run.finish()
+        rainy.change { $0.albums[0].tracks[0].bitrate = 900 }
+        run.freeByteCount = 0
+        run.time.pass(900)
+        run.downloads.libraryChanged()
+        try await until { run.downloads.pause == .noSpace && run.state("s1") == .waiting && run.downloads.isIdle }
+        #expect(run.downloads.onlyCopies.isEmpty)
+        rainy.change { $0.gone = ["s1"] }
+        run.time.pass(900)
+        run.downloads.libraryChanged()
+        try await until { run.downloads.onlyCopies.map(\.id) == ["s1"] }
+        #expect(run.state("s1") == .finished)
+        #expect(run.downloads.hasOnlyCopies(.album("a1")))
+        #expect(run.content("s1") == FakeRainy.file(of: "s1"))
+        await run.end()
+    }
+
+    /// Somebody replaces the file, and the server looks for it in the moment in between.
+    @Test func aNewFileThatWasAwayForAMomentStillComes() async throws {
+        let run = try await started()
+        run.downloads.download(album)
+        try await run.finish()
+        rainy.change {
+            $0.albums[0].tracks[0].bitrate = 900
+            $0.music.files = ["s1": FakeRainy.file(of: "better")]
+            $0.music.versions = ["s1": 2]
+            $0.intercept = { request, reply in
+                guard request.path == "/api/download/s1" else { return false }
+                try await FakeRainy.notFound(reply)
+                return true
+            }
+        }
+        try await look(run)
+        #expect(run.content("s1") == FakeRainy.file(of: "s1"))
+        await run.end()
+
+        rainy.change { $0.intercept = nil }
+        let next = try await started()
+        try await next.finish()
+        #expect(next.content("s1") == FakeRainy.file(of: "better"))
+        let count = rainy.ranges(of: "s1").count
+        try await look(next)
+        #expect(rainy.ranges(of: "s1").count == count, "Once is enough")
+        await next.end()
     }
 
     // MARK: Long lists

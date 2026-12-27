@@ -9,6 +9,8 @@ struct AccountDirectory: Sendable {
     var covers: URL { url.appending(path: "covers", directoryHint: .isDirectory) }
 
     func prepare() throws {
+        // Somebody has it again.
+        try? FileManager.default.removeItem(at: removalMark)
         for directory in [url, downloads, covers] {
             // New files take over the protection of their directory. Music plays on while the device is locked.
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -39,6 +41,10 @@ struct AccountDirectory: Sendable {
     // MARK: Removing
 
     private static let removedExtension = "removed"
+    private var removalMark: URL { url.appending(path: "signed-out") }
+
+    /// Says that nobody wants the directory any more, while something in it is still in use.
+    func markForRemoval() { try? Data().write(to: removalMark) }
 
     /// Takes the directory out of its place first, so that no half of it is ever found there.
     func remove() {
@@ -55,8 +61,11 @@ struct AccountDirectory: Sendable {
     /// Removes what the app did not get to remove before it ended.
     static func finishRemovals(in storage: URL) {
         let found = try? FileManager.default.contentsOfDirectory(at: storage, includingPropertiesForKeys: nil)
-        for directory in found ?? [] where directory.pathExtension == removedExtension {
-            try? FileManager.default.removeItem(at: directory)
+        for url in found ?? [] {
+            let mark = AccountDirectory(url: url).removalMark
+            guard url.pathExtension == removedExtension || FileManager.default.fileExists(atPath: path(of: mark))
+            else { continue }
+            try? FileManager.default.removeItem(at: url)
         }
     }
 

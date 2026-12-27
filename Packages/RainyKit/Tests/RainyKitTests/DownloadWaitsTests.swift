@@ -136,6 +136,38 @@ struct DownloadWaitsTests {
     }
 
     /// One song is refused, and the server has a problem with another at the same time.
+    /// The server can read no file, and only finds out after it began to answer.
+    @Test func filesThatBreakOffDoNotEndEachOthersWait() async throws {
+        let (gate, open) = AsyncStream<Never>.makeStream()
+        rainy.change {
+            $0.intercept = { request, reply in
+                guard request.path.hasPrefix("/api/download/") else { return false }
+                if request.path == "/api/download/s2" { for await _ in gate {} }
+                let headers = ["Content-Disposition": "attachment", "ETag": "\"1\"", "Content-Type": "audio/wav"]
+                try await reply.begin(headers: headers, length: 32_044)
+                try await Task.sleep(for: .milliseconds(20))
+                reply.cut()
+                return true
+            }
+        }
+        let run = try await started()
+        run.downloads.download(Album(id: "a1"))
+        try await until("the first one broke off") { run.downloads.running.map(\.id) == ["s2"] }
+        try await until("the wait") { run.time.sleeperCount > 0 }
+        open.finish()
+        try await until("the second one broke off") { run.isPausing }
+        #expect(run.downloads.song("s2")?.record.totalByteCount == 32_044, "Its answer began")
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(rainy.ranges(of: "s1").count == 1)
+        #expect(rainy.ranges(of: "s2").count == 1)
+        #expect(run.time.pauses.last == .seconds(2))
+
+        rainy.change { $0.intercept = nil }
+        run.time.pass(2)
+        try await run.finish()
+        await run.end()
+    }
+
     @Test func aRefusalCountsWhileAnotherSongWaits() async throws {
         rainy.change {
             $0.intercept = { request, reply in

@@ -68,9 +68,18 @@ extension AccountStore {
         }
     }
 
-    public func remove(_ change: Change.ID) async throws {
+    /// Removes a change, and older ones of the same item: a full disk may have kept `add(_:)` from replacing them.
+    /// - Parameter newer: A later change of the same item. It stays.
+    public func remove(_ change: Change, keeping newer: Change.ID? = nil) async throws {
         try await database.write { db in
-            try db.execute(sql: "DELETE FROM change WHERE id = ?", arguments: [change.uuidString])
+            if case .play = change.content {
+                try db.execute(sql: "DELETE FROM change WHERE id = ?", arguments: [change.id.uuidString])
+            } else {
+                try db.execute(
+                    sql: "DELETE FROM change WHERE kind = ? AND object = ? AND id IS NOT ?",
+                    arguments: [change.content.kind, change.content.object, newer?.uuidString]
+                )
+            }
         }
     }
 }

@@ -22,6 +22,8 @@ extension Downloads {
 
     /// Ids are part of the URL, whose length proxies limit.
     static let batch = 100
+    /// How many songs a round asks for one by one that the server did not have before. A whole disk may be away.
+    private static let missingLimit = 100
     private static let roundInterval: TimeInterval = 15 * 60
 
     // MARK: When to look
@@ -91,6 +93,8 @@ extension Downloads {
         roundBegan = now()
         roundAlarm?.cancel()
         roundAlarm = nil
+        busyChecks = []
+        wantLeftOutDetails()
         check(.permission)
         guard !collections.isEmpty else { return }
         check(.playlists)
@@ -113,15 +117,28 @@ extension Downloads {
             checks.removeAll { $0 == next }
             do throws(Refusal) {
                 try await perform(next)
-            } catch .later {
-                // It is still to be done, unless somebody asked for it again.
-                if !checks.contains(next) { checks.insert(next, at: 0) }
-                return
             } catch {
-                // The server does not want to tell. The next round asks again.
+                // Otherwise the server does not want to tell. The next round asks again.
+                if error.isOpen { return putBack(next, isBusy: error == .busy) }
             }
             beginRound()
         }
+    }
+
+    /// It is still to be done, unless somebody asked for it again.
+    private func putBack(_ check: Check, isBusy: Bool) {
+        guard !checks.contains(check) else { return }
+        // Without the permission, nothing goes on.
+        guard isBusy, check != .permission else { return checks.insert(check, at: 0) }
+        busyChecks.append(check)
+        // The others go first, and at the limit it is left out.
+        if isFirstLook(check) || busyChecks.count(where: { $0 == check }) < Self.busyLimit { checks.append(check) }
+    }
+
+    /// Nobody knows yet which songs to download.
+    private func isFirstLook(_ check: Check) -> Bool {
+        guard case .collection(let target) = check, let collection = targets[target] else { return false }
+        return collection.record.checkedAt == nil
     }
 
     private func perform(_ check: Check) async throws(Refusal) {
@@ -219,6 +236,11 @@ extension Downloads {
         guard let collection = targets[.album(id)], isCurrent(collection) else { return }
         let absent = try await look(for: Self.absent(from: detail.tracks, in: collection))
         let out = absent.filter { $0.albumId != nil && $0.albumId != id }
+        if isCurrent(collection) {
+            var edit = DownloadEdit()
+            for (album, songs) in Dictionary(grouping: out, by: \.albumId) { hand(songs, to: album, &edit) }
+            if !edit.members.isEmpty { write { [edit] in try await $0.apply(edit) } }
+        }
         settle(collection, detail.tracks, without: Set(out.map(\.id)), alsoFound: absent) { $0.album = detail.album }
     }
 
@@ -245,10 +267,10 @@ extension Downloads {
         for some in Self.batches(added) { tracks = try await ask(.tracks(ids: some)).answer.items + tracks }
         changes = outbox.stars(ofType: Track.annotationType, since: asked)
         tracks.removeAll { changes[$0.id.rawValue] == false }
-        // The listener said so, whatever became of the file.
-        let removed = Set(collection.songs.filter { changes[$0.rawValue] == false })
+        // Nothing is lost with those. The others may be the last copy, and the server is asked first.
+        let removed = Set(collection.songs.filter { changes[$0.rawValue] == false && file(of: $0) == nil })
         let absent = try await look(for: Self.absent(from: tracks, in: collection).filter { !removed.contains($0) })
-        let out = absent.filter { $0.starredAt == nil && changes[$0.id.rawValue] != true }
+        let out = absent.filter { !(changes[$0.id.rawValue] ?? ($0.starredAt != nil)) }
         settle(collection, tracks, without: removed.union(out.map(\.id)), alsoFound: absent) { _ in }
     }
 
@@ -269,31 +291,43 @@ extension Downloads {
         var found: [Track] = []
         for some in Self.batches(ids) { found += try await ask(.tracks(ids: some)).answer.items }
         let present = Set(found.map(\.id))
-        for id in ids where !present.contains(id) {
-            let failure = songs[id]?.failure
-            if failure == .gone || failure == .missing && !asksAgain { continue }
+        let absent = ids.filter { !present.contains($0) && songs[$0]?.failure != .gone }
+        let known = absent.filter { songs[$0]?.failure == .missing }
+        // Other ones each time, so that all of them have their turn.
+        let again = asksAgain ? Set(known.shuffled().prefix(Self.missingLimit)) : []
+        let skipped = Set(known).subtracting(again)
+        var failures: [Track.ID: DownloadFailure] = [:]
+        // Also when the server goes away in the middle.
+        defer { mark(failures) }
+        for id in absent where !skipped.contains(id) {
             do {
                 let track = try await ask(.track(id)).answer
                 // One that is there after all came back just now, and nobody knows what that means for a list.
-                if track.missing { mark(id, .missing) }
+                if track.missing { failures[id] = .missing }
             } catch .notFound {
-                mark(id, .gone)
-            } catch .later {
-                throw .later
+                failures[id] = .gone
             } catch {
+                if error.isOpen { throw error }
                 // It stays as it is.
             }
         }
         return found
     }
 
-    /// The server does not have a song, or not its file. What is here stays.
-    private func mark(_ id: Track.ID, _ failure: DownloadFailure) {
-        // A transfer finds out by itself.
-        guard let song = songs[id], song.transfer == nil, song.failure != .removed, song.failure != failure
-        else { return }
-        update(song) { $0.failure = failure }
-        save([song.record])
+    /// The server does not have some songs, or not their files. What is here stays.
+    private func mark(_ failures: [Track.ID: DownloadFailure]) {
+        let changed = order.filter { song in
+            // A transfer finds out by itself.
+            guard let failure = failures[song.id], song.transfer == nil else { return false }
+            return song.failure != .removed && song.failure != failure
+        }
+        guard !changed.isEmpty else { return }
+        update(changed) {
+            // While a newer file waits, the one from before is the only copy.
+            _ = restore($0)
+            $0.failure = failures[$0.id]
+        }
+        save(changed.map(\.record))
         rebuildQueue()
     }
 
@@ -362,12 +396,15 @@ extension Downloads {
         for track in tracks {
             guard let song = songs[track.id] else { continue }
             var record = song.record
-            let isOther = track.soundsDifferent(from: record.track)
+            var isOther = track.soundsDifferent(from: record.track)
             let isDescribed = track.isDescribed(like: record.track)
             record.track = track
             if !isDescribed { record.hasDetails = false }
             switch song.failure {
-            case .missing, .gone: record.failure = nil
+            case .missing, .gone:
+                record.failure = nil
+                // Its details are already those of the file that was away.
+                if record.isRestored { isOther = true }
             case .unsupported: if canPlay(track) { record.failure = nil }
             case .unrecognized, .unplayable, .refused: if isOther { record.failure = nil }
             case .removed, nil: break
@@ -420,12 +457,23 @@ extension Downloads {
             edit.collections.append(record)
             edit.members[record.collection] = rest
         } else {
-            // It gets the others from the server.
             let present = Set(found.map(\.id))
+            hand(found.filter { !elsewhere.contains($0.id) }, to: new, &edit)
             keepAsSingles(rest.filter { !present.contains($0) }, &edit)
         }
         check(.collection(.album(new)), isUrgent: true)
         replace(collection, &edit)
+    }
+
+    /// Gives songs to the album that the server has them in now, when that one is here, too. Otherwise their files would
+    /// go before that album is looked at.
+    private func hand(_ tracks: [Track], to album: Album.ID?, _ edit: inout DownloadEdit) {
+        guard let album, let collection = targets[.album(album)] else { return }
+        let own = Set(collection.songs)
+        let members = collection.songs + tracks.map(\.id).filter { !own.contains($0) }
+        guard members != collection.songs else { return }
+        _ = setSongs(members, of: collection)
+        edit.members[collection.record.collection] = members
     }
 
     /// Lets go of a collection whose songs have other ones now.

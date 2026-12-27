@@ -79,8 +79,21 @@ struct TablesTests {
         try await store.noteAttempt(of: changes[0].id, at: now + 200)
         changes[0].attemptedAt = now + 200
         #expect(try await store.changes() == changes)
-        try await store.remove(changes[0].id)
+        try await store.remove(changes[0])
         #expect(try await store.changes() == [changes[1]])
+        await store.close()
+    }
+
+    /// A full disk may have kept the later one from being written.
+    @Test func aChangeGoesWithTheOlderOnesOfItsItem() async throws {
+        let store = await open()
+        func star(_ id: String, _ isOn: Bool) -> Change { Change(.star(type: "track", id: id, isOn: isOn), at: now) }
+        let (old, other, play) = (star("1", true), star("2", true), Change(.play("1"), at: now))
+        for change in [old, other, play] { try await store.add(change) }
+        try await store.remove(star("1", false), keeping: old.id)
+        #expect(try await store.changes() == [old, other, play])
+        try await store.remove(star("1", false))
+        #expect(try await store.changes() == [other, play])
         await store.close()
     }
 
@@ -363,6 +376,18 @@ struct TablesTests {
         #expect(try await store.snapshot(of: "home") == nil)
         try await store.removeSnapshot(of: "starred")
         #expect(try await store.snapshot(of: "starred") == nil)
+        await store.close()
+    }
+
+    @Test func anAnswerCanBeReadWhenNothingCanBeWritten() async throws {
+        let store = await open()
+        try await store.saveSnapshot(Data("kept".utf8), of: "home", now: now)
+        try await store.database.write {
+            try $0.execute(sql: """
+                CREATE TRIGGER full BEFORE UPDATE ON snapshot BEGIN SELECT RAISE(ABORT, 'full'); END
+                """)
+        }
+        #expect(try await store.snapshot(of: "home", now: now + 1)?.content == Data("kept".utf8))
         await store.close()
     }
 

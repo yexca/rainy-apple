@@ -255,6 +255,20 @@ struct AppModelTests {
         await app.signOut()
     }
 
+    @Test func signingOutTellsOfTheLastCopy() async throws {
+        rainy.change { $0.albums = [FakeRainy.album("a1", ["s1", "s2"])] }
+        let (app, account) = try await signedIn()
+        try await until("the permission") { account.session.downloads.canDownload }
+        account.perform(.download, on: .album(Album(id: "a1")))
+        try await until("the album") { account.downloadedCount == 2 }
+        #expect(account.loss == AccountLoss(hasDownloads: true, unsentCount: 0))
+        rainy.change { $0.missing = ["s1"] }
+        _ = try await account.send(.album("a1"))
+        try await until("the look at the album") { account.lossWithDownloads == .some }
+        #expect(account.loss == AccountLoss(hasDownloads: true, hasOnlyCopies: true, unsentCount: 0))
+        await app.signOut()
+    }
+
     @Test func signingOutRemovesWhatWasKept() async throws {
         let (app, account) = try await signedIn()
         account.searches.add("rain")
@@ -265,6 +279,50 @@ struct AppModelTests {
         // The search screen adds what was searched for when it closes, which is after this.
         account.searches.add("snow")
         #expect(!FileManager.default.fileExists(atPath: account.session.directory.path()))
+    }
+
+    /// Lets nobody end a session on the server until the gate opens.
+    private func holdLogout() -> AsyncStream<Never>.Continuation {
+        let (gate, open) = AsyncStream<Never>.makeStream()
+        rainy.change {
+            $0.intercept = { request, _ in
+                if request.path == "/api/auth/logout" { for await _ in gate {} }
+                return false
+            }
+        }
+        return open
+    }
+
+    @Test func whatIsLeftOfASignOutGoesWithTheNextStart() async throws {
+        let (app, account) = try await signedIn()
+        await account.session.restoring.value
+        let open = holdLogout()
+        let signingOut = Task { await app.signOut() }
+        try await until { rainy.count("POST /api/auth/logout") == 1 }
+        // The app ends here. The next one does this first.
+        #expect(try credentials.credentials().isEmpty)
+        await AccountSession.finishRemovals(in: TestDirectory.url)
+        #expect(!FileManager.default.fileExists(atPath: account.session.directory.path()))
+        open.finish()
+        await signingOut.value
+    }
+
+    /// The same account has the same directory, and signing out takes it away at the end.
+    @Test func signingInWaitsForSigningOut() async throws {
+        let (app, account) = try await signedIn()
+        let open = holdLogout()
+        let signingOut = Task { await app.signOut() }
+        try await until { rainy.count("POST /api/auth/logout") == 1 }
+        let signingIn = Task { try await app.signIn(rainy.credential(id: account.credential.id)) }
+        open.finish()
+        await signingOut.value
+        #expect(try await signingIn.value)
+        let new = try #require(app.account)
+        #expect(new !== account)
+        #expect(try credentials.credentials() == [new.credential])
+        await new.session.restoring.value
+        #expect(FileManager.default.fileExists(atPath: new.session.directory.path()))
+        await app.quit()
     }
 
     @Test func anAccountThatCannotBeRemovedStays() async throws {

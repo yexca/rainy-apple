@@ -281,6 +281,8 @@ public final class AccountSession {
     public func signOut() async throws(CredentialStoreError) -> Bool {
         try credentials.remove(client.credential.id)
         stopWatching()
+        // Saving and sending may take long, and when the app ends meanwhile, nobody else knows of the directory.
+        await store.value.markForRemoval()
         await wait { [player, outbox] in
             await player.signOut()
             await outbox.flush()

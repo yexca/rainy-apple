@@ -293,4 +293,21 @@ struct AccountStoreTests {
         #expect(exists(database))
         await AccountStore.finishRemovals(in: TestDirectory.url.appending(path: "nowhere"))
     }
+
+    @Test func aDirectoryNobodyWantsAnyMoreIsRemovedLater() async throws {
+        let store = await AccountStore.open(in: directory)
+        store.markForRemoval()
+        try await store.add(play)
+        await store.close()
+        // Somebody has it again, and closes it.
+        await AccountStore.open(in: directory).close()
+        await AccountStore.finishRemovals(in: TestDirectory.url)
+        #expect(exists(database))
+
+        let last = await AccountStore.open(in: directory)
+        last.markForRemoval()
+        await last.close()
+        await AccountStore.finishRemovals(in: TestDirectory.url)
+        #expect(try names(in: TestDirectory.url) == [])
+    }
 }

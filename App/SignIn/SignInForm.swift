@@ -30,7 +30,7 @@ struct SignInForm: View {
             .tint(Color(.prominentFill))
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
-            .disabled(!model.canSubmit || model.isWorking)
+            .disabled(!model.canSubmit || model.isWorking || app.account?.isSigningOut == true)
             otherWay
                 .disabled(model.isWorking)
         }

@@ -77,6 +77,32 @@ struct DownloadDetailsTests {
         await run.end()
     }
 
+    /// The server fails with one picture every time.
+    @Test func aPictureThatNeverComesHoldsUpNothing() async throws {
+        rainy.change {
+            $0.intercept = { request, reply in
+                guard request.path == "/api/cover/c-s1" else { return false }
+                try await reply.send(500)
+                return true
+            }
+        }
+        let run = try await started()
+        run.downloads.download(Album(id: "a1"))
+        try await run.tryAgain { run.downloads.isDone }
+        #expect(rainy.count("GET /api/cover/c-s1") == 3)
+        #expect(await run.downloads.kept(.lyrics(of: "s1"), for: "s1")?.raw == "Rain")
+        #expect(await run.downloads.kept(.lyrics(of: "s2"), for: "s2")?.raw == "Sun")
+        for id in ["s2", "album"] { #expect(await picture("c-\(id)", run) != nil) }
+
+        rainy.change { $0.intercept = nil }
+        try await run.tryAgain { !run.downloads.isWaiting }
+        run.time.pass(900)
+        run.downloads.libraryChanged()
+        try await run.finish()
+        #expect(await picture("c-s1", run) == Data("picture s1".utf8), "The next round tries again")
+        await run.end()
+    }
+
     @Test func aLostConnectionOnlyDelaysThem() async throws {
         rainy.change {
             $0.intercept = { request, reply in

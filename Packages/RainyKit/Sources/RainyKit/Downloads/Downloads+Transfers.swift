@@ -90,7 +90,8 @@ extension Downloads {
     /// ever puts pieces of two versions together.
     private func begin(_ song: SongDownload, _ old: Download, _ version: FileVersion) async -> Bool {
         guard isWanted(song, old), let store else { return false }
-        answered()
+        // It may still break off. Only a file that arrives ends a wait, or two that break off would do that for each other.
+        if !isWaiting { answered() }
         // What the file says about itself is right, and what the library says may be old.
         guard hasRoom(for: (version.byteCount ?? song.track.size) - store.byteCount(of: song.record)) else {
             hold(.noSpace)
@@ -150,7 +151,7 @@ extension Downloads {
             switch refusal(error) {
             case .notFound: await explain(song, record)
             case .refused: fail(song, .refused)
-            case .later: break
+            case .later, .busy: break
             }
         }
     }
@@ -165,17 +166,15 @@ extension Downloads {
             switch error {
             case .notFound: fail(song, .gone)
             case .refused: fail(song, .refused)
-            case .later: break
+            case .later, .busy: break
             }
         }
     }
 
     private func fail(_ song: SongDownload, _ failure: DownloadFailure) {
-        guard let store else { return }
         update(song) {
-            if let old = $0.record.restored(byteCount: store.previousByteCount(of: $0.record)) {
+            if restore($0) {
                 // There still is the one from before.
-                $0.record = old
             } else if failure != .missing {
                 // Nothing goes on from what is there.
                 $0.record = $0.record.startedOver(keepsFile: false)
@@ -183,6 +182,14 @@ extension Downloads {
             $0.failure = failure
         }
         save([song.record])
+    }
+
+    /// Goes back to the file from before, when there is one.
+    func restore(_ song: SongDownload) -> Bool {
+        guard let store, let old = song.record.restored(byteCount: store.previousByteCount(of: song.record))
+        else { return false }
+        song.record = old
+        return true
     }
 
     // MARK: A file that does not play

@@ -30,10 +30,20 @@ extension Downloads {
         do throws(Refusal) {
             while !isClosed {
                 if let song = withoutDetails.first {
-                    try await findDetails(of: song)
+                    do {
+                        try await findDetails(of: song)
+                    } catch .busy {
+                        withoutDetails = putBack(song, in: withoutDetails, as: song.id) { $0 === song }
+                        throw .busy
+                    }
                     withoutDetails.removeAll { $0 === song }
                 } else if let cover = missingCovers.first {
-                    try await keepCover(cover)
+                    do {
+                        try await keepCover(cover)
+                    } catch .busy {
+                        missingCovers = putBack(cover, in: missingCovers, as: cover) { $0 == cover }
+                        throw .busy
+                    }
                     if !missingCovers.contains(cover) { removeUnusedCovers() }
                     missingCovers.removeAll { $0 == cover }
                 } else {
@@ -41,8 +51,30 @@ extension Downloads {
                 }
             }
         } catch {
-            // The next try goes on with the same song.
+            // The next try goes on with what is first then.
         }
+    }
+
+    /// The others go first, and at the limit it is left out.
+    private func putBack<Item>(
+        _ item: Item, in items: [Item], as key: AnyHashable, _ isSame: (Item) -> Bool
+    ) -> [Item] {
+        busyDetails.append(key)
+        // It may have been removed in the meantime.
+        guard items.contains(where: isSame) else { return items }
+        let others = items.filter { !isSame($0) }
+        return busyDetails.count { $0 == key } < Self.busyLimit ? others + [item] : others
+    }
+
+    /// What was left out gets another chance.
+    func wantLeftOutDetails() {
+        guard !busyDetails.isEmpty else { return }
+        busyDetails = []
+        let known = Set(withoutDetails.map(\.id))
+        withoutDetails += order.filter {
+            $0.record.state == .finished && !$0.record.hasDetails && !known.contains($0.id)
+        }
+        missingCovers += Set(collections.compactMap(\.coverArt)).subtracting(missingCovers)
     }
 
     private func findDetails(of song: SongDownload) async throws(Refusal) {
@@ -81,9 +113,8 @@ extension Downloads {
         do {
             let data = try await ask(endpoint).data
             if isHere(song) { save(data, of: endpoint) }
-        } catch .later {
-            throw .later
         } catch {
+            if error.isOpen { throw error }
             // The server has none.
         }
     }
@@ -99,7 +130,8 @@ extension Downloads {
             let picture = try await client.cover(coverArt, size: CoverSource.size)
             write { try await $0.saveCover(picture, as: coverArt) }
         } catch {
-            if case .later = refusal(error) { throw .later }
+            let refusal = refusal(error)
+            if refusal.isOpen { throw refusal }
         }
     }
 

@@ -145,6 +145,9 @@ public final class Downloads {
 
     @ObservationIgnored var checkWork: Task<Void, Never>?
     @ObservationIgnored var checks: [Check] = []
+    /// What the server answered with `429` or `5xx` since the last round, once for each time.
+    @ObservationIgnored var busyChecks: [Check] = []
+    @ObservationIgnored var busyDetails: [AnyHashable] = []
     @ObservationIgnored var isRoundWanted = false
     @ObservationIgnored var roundBegan: Date?
     @ObservationIgnored var roundAlarm: Task<Void, Never>?
@@ -375,7 +378,7 @@ public final class Downloads {
             return .later
         case .server(status: 429, _, _), .server(status: 500..., _, _):
             hold(.noAnswer, isAway: false)
-            return .later
+            return .busy
         case .server(status: 401, _, _):
             waitForSignIn()
             onSignedOut()
@@ -389,7 +392,15 @@ public final class Downloads {
         case notFound, refused
         /// The answer is not about the request, so it is to be asked again.
         case later
+        /// The same, but the server did answer: `429` or `5xx`. It may say that about this one request for ever.
+        case busy
+
+        /// Whether nobody knows yet what the server says.
+        var isOpen: Bool { self == .later || self == .busy }
     }
+
+    /// How often something is asked for that the server is always too busy for. After that, the next round tries again.
+    static let busyLimit = 3
 }
 
 // MARK: - What is here
@@ -425,14 +436,21 @@ extension Downloads {
     }
 
     /// Changes a song, and what depends on it.
-    func update(_ song: SongDownload, _ change: (SongDownload) -> Void) {
-        let (state, isOnlyCopy) = (song.state, song.isOnlyCopy)
-        change(song)
-        song.publish()
-        count(song)
-        if song.isOnlyCopy != isOnlyCopy { findOnlyCopies() }
-        guard song.state != state else { return }
-        for target in claims[song.id] ?? [] { targets[target]?.recount(from: state, to: song.state) }
+    func update(_ song: SongDownload, _ change: (SongDownload) -> Void) { update([song], change) }
+
+    /// The same for many at once. What depends on all songs is only found out once.
+    func update(_ songs: [SongDownload], _ change: (SongDownload) -> Void) {
+        var changesOnlyCopies = false
+        for song in songs {
+            let (state, isOnlyCopy) = (song.state, song.isOnlyCopy)
+            change(song)
+            song.publish()
+            count(song)
+            if song.isOnlyCopy != isOnlyCopy { changesOnlyCopies = true }
+            guard song.state != state else { continue }
+            for target in claims[song.id] ?? [] { targets[target]?.recount(from: state, to: song.state) }
+        }
+        if changesOnlyCopies { findOnlyCopies() }
     }
 
     private func findOnlyCopies() {

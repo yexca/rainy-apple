@@ -61,6 +61,8 @@ public final class AppModel {
         didSet { continued?.isInFront = isInFront }
     }
     @ObservationIgnored private var savingSettings: Task<Void, Never>?
+    /// The last time the listener signed out. It may still be going on.
+    @ObservationIgnored private var signingOut: Task<Void, Never>?
 
     /// - Parameters:
     ///   - service: Names the app's items in the Keychain.
@@ -131,6 +133,7 @@ public final class AppModel {
     /// The app is about to end. Returns when everything is saved.
     public func quit() async {
         continued?.end()
+        await signingOut?.value
         await account?.session.close()
     }
 
@@ -140,6 +143,8 @@ public final class AppModel {
     /// - Returns: False when the listener would rather keep the account that is here. It still needs its password.
     @discardableResult
     public func signIn(_ credential: Credential) async throws(CredentialStoreError) -> Bool {
+        // It would take away the directory of the same account.
+        await signingOut?.value
         let known = account?.credential
         if let account, let known, known.id == credential.id, known.userId != credential.userId {
             // The server was set up anew. What this device keeps for the old account is not for this one.
@@ -195,6 +200,12 @@ public final class AppModel {
         guard let account, !account.isSigningOut else { return }
         account.isSigningOut = true
         answerReplacement(false)
+        let task = Task { await leave(account) }
+        signingOut = task
+        await task.value
+    }
+
+    private func leave(_ account: Account) async {
         defer { account.isSigningOut = false }
         // Also when the account stays after all: its downloads go on without the task.
         continued?.end()

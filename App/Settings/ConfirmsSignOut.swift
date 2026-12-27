@@ -29,11 +29,14 @@ private struct ConfirmsSignOut: ViewModifier {
         } else {
             "The queue, covers, and recent searches on this device are removed."
         }
-        guard loss.unsentCount > 0 else { return String(localized: removed) }
-        let unsent = String(localized: """
-        \(loss.unsentCount) plays, favorites, or positions haven’t reached your server yet. What can’t be sent now is \
-        lost.
-        """)
-        return [String(localized: removed), unsent].joined(separator: "\n\n")
+        var parts = [String(localized: removed)]
+        if loss.hasOnlyCopies { parts.append(String(localized: DownloadLoss.some.text)) }
+        if loss.unsentCount > 0 {
+            parts.append(String(localized: """
+            \(loss.unsentCount) plays, favorites, or positions haven’t reached your server yet. What can’t be sent now \
+            is lost.
+            """))
+        }
+        return parts.joined(separator: "\n\n")
     }
 }

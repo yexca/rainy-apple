@@ -421,6 +421,29 @@ struct OutboxTests {
         await run.end()
     }
 
+    /// What the server has is newer by its date, and still from this device: it was long on its way, or the server's
+    /// clock is ahead.
+    @Test(arguments: [45_000, nil] as [Int64?], [1, 90] as [TimeInterval])
+    func anOwnPositionIsNotThatOfAnotherDevice(milliseconds: Int64?, isAhead: TimeInterval) async throws {
+        intercept("/api/bookmarks/e1", times: 1) { [rainy, time] _, reply in
+            let date = (time.now + isAhead).millisecondsSince1970
+            rainy.change { ($0.bookmarks["e1"], $0.bookmarkDates["e1"]) = (30_000, date) }
+            rainy.server.isOffline = true
+            reply.cut()
+        }
+        let run = try start()
+        await run.outbox.add(.position("e1", milliseconds: 30_000))
+        try await until { rainy.now.bookmarks["e1"] != nil }
+        await run.outbox.add(.position("e1", milliseconds: milliseconds))
+        await run.outbox.flush()
+        time.pass(120)
+        rainy.server.isOffline = false
+        await run.outbox.flush()
+        #expect(rainy.now.bookmarks["e1"] == milliseconds)
+        #expect(run.answers == [.taken])
+        await run.end()
+    }
+
     @Test func aFreshPositionIsSentWithoutAQuestion() async throws {
         let date = (time.now + 1000).millisecondsSince1970
         rainy.change { ($0.bookmarks["e1"], $0.bookmarkDates["e1"]) = (90_000, date) }
@@ -487,10 +510,33 @@ struct OutboxTests {
         rainy.server.isOffline = false
         await run.outbox.flush()
         #expect(plays().isEmpty)
+        // It is in nobody's way: what comes now is only in memory, and would be lost.
+        await run.outbox.add(.play("t2"))
+        await run.outbox.flush()
+        #expect(plays() == ["t2"])
+        #expect(rainy.now.stars == ["track/t1"])
         try await store.makeRoom()
         await run.outbox.flush()
-        #expect(plays() == ["t1"])
+        #expect(plays() == ["t2", "t1"])
         await run.end()
+    }
+
+    /// The disk was full when the listener thought better of it, so the database still has what was before.
+    @Test func whatWasTakenBackWithAFullDiskDoesNotReturn() async throws {
+        rainy.server.isOffline = true
+        let first = try start()
+        await first.outbox.setStar("t1" as Track.ID, true)
+        await first.outbox.add(.position("e1", milliseconds: 45_000))
+        let store = await first.store.value
+        try await store.fill()
+        await first.outbox.setStar("t1" as Track.ID, false)
+        await first.outbox.add(.position("e1", milliseconds: nil))
+        rainy.server.isOffline = false
+        await first.outbox.flush()
+        #expect(first.outbox.changes.isEmpty)
+        try await store.makeRoom()
+        await first.end()
+        #expect(await kept().isEmpty)
     }
 
     // MARK: A demo

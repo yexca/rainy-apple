@@ -46,6 +46,10 @@ public final class Outbox {
     @ObservationIgnored private var writing: Task<Bool, Never>?
     /// Changes the database did not take. They are sent all the same, and lost when the app ends before.
     @ObservationIgnored private var unsaved: Set<Change.ID> = []
+    /// Changes with an answer that the database still has. The next start of the app would send them again.
+    @ObservationIgnored private var answered: [Change] = []
+    /// The last position that was sent from here, whether or not an answer came.
+    @ObservationIgnored private var sentPositions: [Track.ID: Int64] = [:]
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var isSignedOut = false
     @ObservationIgnored private var isStopped = false
@@ -141,6 +145,7 @@ public final class Outbox {
         retry?.cancel()
         delivery?.cancel()
         await delivery?.value
+        await putAnsweredAway()
         _ = await writing?.value
     }
 
@@ -151,7 +156,8 @@ public final class Outbox {
     }
 
     private func deliver() {
-        guard isLoaded, !isSignedOut, !isStopped, delivery == nil, !changes.isEmpty else { return }
+        guard isLoaded, !isSignedOut, !isStopped, delivery == nil, !changes.isEmpty || !answered.isEmpty
+        else { return }
         retry?.cancel()
         delivery = Task {
             let isDone = await sendAll()
@@ -171,26 +177,50 @@ public final class Outbox {
         }
     }
 
-    /// - Returns: False when the server is away.
+    /// - Returns: False when something is left to do: the server is away, or the disk is full.
     private func sendAll() async -> Bool {
-        while !isSignedOut, !isStopped, let change = changes.first {
-            guard let answer = await send(change) else { return false }
-            failures = 0
-            // The listener may have changed it once more in the meantime. Then the newer one says how it ends.
-            let isLatest = changes.contains { $0.id == change.id }
-            changes.removeAll { $0.id == change.id }
-            if isLatest || answer == .taken { onAnswer(change.content, answer) }
-            await write { try await $0.remove(change.id) }
+        await putAnsweredAway()
+        // What waits for room on the disk is in nobody's way.
+        var held: Set<Change.ID> = []
+        while !isSignedOut, !isStopped, let change = changes.first(where: { !held.contains($0.id) }) {
+            switch await send(change) {
+            case .away: return false
+            case .held: held.insert(change.id)
+            case .answered(let answer):
+                failures = 0
+                // The listener may have changed it once more in the meantime. Then the newer one says how it ends.
+                let isLatest = changes.contains { $0.id == change.id }
+                changes.removeAll { $0.id == change.id }
+                if isLatest || answer == .taken { onAnswer(change.content, answer) }
+                answered.append(change)
+                await putAnsweredAway()
+            }
         }
-        return true
+        return held.isEmpty && answered.isEmpty
     }
 
-    /// - Returns: Nil when the server is away.
-    private func send(_ change: Change) async -> Answer? {
+    /// Only the delivery does this, and `stop()` after it.
+    private func putAnsweredAway() async {
+        guard !answered.isEmpty else { return }
+        let done = answered.map { old in (change: old, newer: changes.first { $0.replaces(old) }?.id) }
+        let isDone = await write { store in
+            for (change, newer) in done { try await store.remove(change, keeping: newer) }
+        }
+        if isDone { answered = [] }
+    }
+
+    private enum Outcome {
+        case answered(Answer)
+        case away
+        /// It cannot be written down that it is being sent.
+        case held
+    }
+
+    private func send(_ change: Change) async -> Outcome {
         do throws(APIError) {
-            if let answer = try await answerFromBefore(to: change) { return answer }
+            if let answer = try await answerFromBefore(to: change) { return .answered(answer) }
             // Without this, a play that arrived just before the app ended would be sent again.
-            guard await noteAttempt(of: change) else { return nil }
+            guard await noteAttempt(of: change) else { return .held }
             switch change.content {
             case .play(let track):
                 let name = AccountServices.name
@@ -200,23 +230,24 @@ public final class Outbox {
                 try await client.send(.star(type: type, [id], isOn), within: Self.limit)
                 note(isOn, for: Waiting.Star(type: type, id: id))
             case .position(let track, let milliseconds?):
+                sentPositions[track] = milliseconds
                 _ = try await client.send(.setBookmark(track, positionMs: milliseconds), within: Self.limit)
                 note(milliseconds, in: track)
             case .position(let track, nil):
                 try await client.send(.removeBookmark(track), within: Self.limit)
                 note(nil, in: track)
             }
-            return .taken
+            return .answered(.taken)
         } catch {
             switch error {
             case .canceled, .unreachable, .invalidAnswer, .server(status: 429, _, _), .server(status: 500..., _, _):
-                return nil
+                return .away
             case .server(status: 401, _, _):
                 waitForSignIn()
                 onSignedOut()
-                return nil
+                return .away
             case .server:
-                return .refused(error)
+                return .answered(.refused(error))
             }
         }
     }
@@ -239,6 +270,8 @@ public final class Outbox {
             guard let bookmark = bookmarks.first(where: { $0.trackId == track }), let date = bookmark.updatedAt,
                   date > change.occurredAt
             else { return nil }
+            // One that was sent from here may have arrived late, or the server's clock is ahead.
+            guard bookmark.positionMs == milliseconds || bookmark.positionMs != sentPositions[track] else { return nil }
             note(bookmark.positionMs, in: track)
             // The listener may have gone on here in the meantime.
             if changes.contains(where: { $0.id == change.id }) { keep([track: bookmark.positionMs]) }
