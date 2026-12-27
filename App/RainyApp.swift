@@ -6,7 +6,11 @@ struct RainyApp: App {
     #if os(macOS)
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     #endif
+    #if os(iOS)
+    @State private var app = AppModel(service: "com.yexca.rainy", continuedTask: DownloadTask.shared) { $0.image }
+    #else
     @State private var app = AppModel(service: "com.yexca.rainy") { $0.image }
+    #endif
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {

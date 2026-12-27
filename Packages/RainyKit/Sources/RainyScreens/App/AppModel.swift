@@ -55,18 +55,24 @@ public final class AppModel {
     @ObservationIgnored private let makeSession: MakeSession
     /// Gives a picture of the mascot, which only the app has.
     @ObservationIgnored private let picture: @MainActor (PlaceholderArt) -> AccountSession.Picture?
-    @ObservationIgnored private var isInFront = false
+    /// nil where the system has no such task.
+    @ObservationIgnored private let continued: ContinuedDownloads?
+    @ObservationIgnored private var isInFront = false {
+        didSet { continued?.isInFront = isInFront }
+    }
     @ObservationIgnored private var savingSettings: Task<Void, Never>?
 
     /// - Parameters:
     ///   - service: Names the app's items in the Keychain.
+    ///   - continuedTask: Lets downloads go on in the background, on a system that has something for it.
     ///   - picture: Gives a picture of the mascot for the lock screen.
     public convenience init(
-        service: String, picture: @escaping @MainActor (PlaceholderArt) -> AccountSession.Picture?
+        service: String, continuedTask: (any ContinuedTask)? = nil,
+        picture: @escaping @MainActor (PlaceholderArt) -> AccountSession.Picture?
     ) {
         Task { await AccountSession.finishRemovals() }
         let credentials = KeychainCredentialStore(service: service)
-        self.init(credentials: credentials, defaults: .standard, picture: picture) {
+        self.init(credentials: credentials, defaults: .standard, continuedTask: continuedTask, picture: picture) {
             AccountSession($0, in: credentials, settings: $1, usesCellular: $2, placeholder: $3)
         }
     }
@@ -74,6 +80,7 @@ public final class AppModel {
     init(
         credentials: any CredentialStore,
         defaults: UserDefaults,
+        continuedTask: (any ContinuedTask)? = nil,
         picture: @escaping @MainActor (PlaceholderArt) -> AccountSession.Picture? = { _ in nil },
         makeSession: @escaping MakeSession
     ) {
@@ -84,6 +91,7 @@ public final class AppModel {
         downloads = settings.downloads
         self.picture = picture
         self.makeSession = makeSession
+        continued = continuedTask.map { ContinuedDownloads($0) }
     }
 
     // MARK: The app's life
@@ -121,7 +129,10 @@ public final class AppModel {
     }
 
     /// The app is about to end. Returns when everything is saved.
-    public func quit() async { await account?.session.close() }
+    public func quit() async {
+        continued?.end()
+        await account?.session.close()
+    }
 
     // MARK: Signing in and out
 
@@ -145,6 +156,7 @@ public final class AppModel {
             throw error
         }
         storeError = nil
+        continued?.end()
         if let account, known?.id == credential.id {
             await account.session.close()
             account.change(to: session(for: credential))
@@ -184,6 +196,8 @@ public final class AppModel {
         account.isSigningOut = true
         answerReplacement(false)
         defer { account.isSigningOut = false }
+        // Also when the account stays after all: its downloads go on without the task.
+        continued?.end()
         do {
             try await account.signOut()
             savingSettings?.cancel()
@@ -194,7 +208,11 @@ public final class AppModel {
     }
 
     private func open(_ credential: Credential) {
-        stage = .signedIn(Account(session(for: credential)))
+        let account = Account(session(for: credential))
+        account.onDownloadRequest = { [weak account, continued] in
+            if let account { continued?.request(for: account) }
+        }
+        stage = .signedIn(account)
     }
 
     private func session(for credential: Credential) -> AccountSession {

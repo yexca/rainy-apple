@@ -2,9 +2,13 @@
 import AppKit
 import RainyScreens
 
-/// Lets music go on without a window, and saves before the app ends.
+/// Lets music and downloads go on without a window, and saves before the app ends.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    weak var app: AppModel?
+    // Every window that opens sets it.
+    weak var app: AppModel? {
+        didSet { if let app, app !== oldValue { wakefulness.follow(app) } }
+    }
+    private let wakefulness = Wakefulness()
 
     func applicationDidFinishLaunching(_ notification: Notification) { MenuKeys.watch() }
 

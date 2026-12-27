@@ -12,7 +12,9 @@ extension Downloads {
     }
 
     func startDetails() {
+        guard !isResting else { return }
         if detailWork == nil, !withoutDetails.isEmpty || !missingCovers.isEmpty {
+            isFindingDetails = true
             detailWork = Task { [weak self] in await self?.findDetails() }
         }
         if loudnessWork == nil, !unmeasured.isEmpty {
@@ -21,7 +23,10 @@ extension Downloads {
     }
 
     private func findDetails() async {
-        defer { detailWork = nil }
+        defer {
+            detailWork = nil
+            isFindingDetails = false
+        }
         do throws(Refusal) {
             while !isClosed {
                 if let song = withoutDetails.first {

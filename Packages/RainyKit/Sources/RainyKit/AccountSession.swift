@@ -233,6 +233,7 @@ public final class AccountSession {
     public func enterForeground() {
         player.checkConnection()
         outbox.wake()
+        downloads.endRest()
         downloads.wake()
         guard followingEvents == nil, !hasEnded, !isClosed else { return }
         if mayHaveMissedEvents { libraryChanged() }

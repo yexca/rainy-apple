@@ -38,6 +38,8 @@ public final class Downloads {
     /// Whether the account may, as the server said last; nil when it was never asked.
     public internal(set) var mayDownload: Bool?
     var isReady = false
+    /// Whether what goes with the songs is on its way.
+    var isFindingDetails = false
     var songs: [Track.ID: SongDownload] = [:]
     var targets: [DownloadTarget: CollectionDownload] = [:]
     /// Songs that came to an end since nothing was on its way.
@@ -63,11 +65,20 @@ public final class Downloads {
     public var finishedTracks: [Track] { order.lazy.filter { $0.state == .finished }.map(\.track) }
 
     /// How far everything is that came since nothing was on its way, 0...1. Nil when nothing is.
-    public var progress: Double? {
+    public var progress: Double? { tally?.progress }
+
+    /// The same in songs.
+    public var tally: DownloadTally? {
         let left = running.count + waitingCount
         guard left > 0 else { return nil }
         let parts = begun.reduce(0) { $0 + ($1.isStopped ? 0 : $1.progress) }
-        return (Double(endedCount) + parts) / Double(endedCount + left)
+        return DownloadTally(songCount: endedCount + left, endedCount: endedCount, done: Double(endedCount) + parts)
+    }
+
+    /// Whether there is anything to do. Other than `progress`, this counts an album or a list whose songs the server
+    /// did not tell yet, and what goes with songs that are complete.
+    public var isUnderWay: Bool {
+        running.count + waitingCount > 0 || isFindingDetails || collections.contains { $0.state == .running }
     }
 
     /// How much of a collection is here, 0...1. What cannot be had does not count as missing.
@@ -105,6 +116,8 @@ public final class Downloads {
     /// The last thing that was given to the database.
     @ObservationIgnored private var writing: Task<Bool, Never>?
     @ObservationIgnored private(set) var isClosed = false
+    /// Whether nothing may begin, because the app is about to be suspended.
+    @ObservationIgnored private(set) var isResting = false
 
     /// Every song, in the order they were added.
     @ObservationIgnored var order: [SongDownload] = []
@@ -206,6 +219,24 @@ public final class Downloads {
         _ = await writing?.value
     }
 
+    /// The app may not go on in the background any more. Stops everything where it is and begins nothing, whatever
+    /// happens to the network or the server: music may still play, and the app hears of both. Only `endRest()` and
+    /// the listener's next download end this.
+    /// - Returns: When all that came is written.
+    public func rest() async {
+        guard !isClosed else { return }
+        isResting = true
+        let work = work
+        for task in work { task.cancel() }
+        for task in work { await task.value }
+        _ = await writing?.value
+        // If the listener came back in the meantime, some of it was still ending when everything went on.
+        if !isResting { goOn() }
+    }
+
+    /// The app is in front. `wake()` goes on.
+    func endRest() { isResting = false }
+
     private var work: [Task<Void, Never>] {
         running.compactMap(\.transfer) + [detailWork, loudnessWork, checkWork].compactMap(\.self)
     }
@@ -233,7 +264,7 @@ public final class Downloads {
 
     /// Starts whatever can be done now.
     func goOn() {
-        guard isReady, !isClosed, !isWaiting, pause != .signedOut else { return }
+        guard isReady, !isClosed, !isResting, !isWaiting, pause != .signedOut else { return }
         startChecks()
         guard pause == nil || pause == .noAnswer else { return }
         startTransfers()
@@ -617,6 +648,7 @@ extension Downloads {
         }
         save(changed)
         rebuildQueue()
+        endRest()
         wake()
     }
 

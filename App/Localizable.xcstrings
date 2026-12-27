@@ -2219,6 +2219,22 @@
         }
       }
     },
+    "Downloading Music" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载音乐"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽をダウンロード中"
+          }
+        }
+      }
+    },
     "Downloads" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5917,6 +5933,22 @@
         }
       }
     },
+    "Song %lld of %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 首，共 %2$lld 首"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 曲中 %1$lld 曲目"
+          }
+        }
+      }
+    },
     "Songs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7243,6 +7275,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "待機中"
+          }
+        }
+      }
+    },
+    "Waiting for a connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待连接"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続を待っています"
           }
         }
       }

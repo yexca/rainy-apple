@@ -48,6 +48,18 @@ public enum DownloadPause: Sendable {
     case signedOut
 }
 
+/// What came, and what is still to come, since nothing was on its way.
+public struct DownloadTally: Equatable, Sendable {
+    public let songCount: Int
+    /// The songs that nobody waits for any more: they are here, or cannot be had.
+    public let endedCount: Int
+    /// The same with what is here of the others: 1.5 when the second song is half here.
+    public let done: Double
+
+    /// 0...1.
+    public var progress: Double { done / Double(songCount) }
+}
+
 extension DownloadTarget {
     var collection: Collection {
         switch self {

@@ -105,6 +105,9 @@ plays from the device ([downloads](offline.md#downloads)).
 | Calls `player.noteActivity()` when the listener does something | The timer "when you're away" measures the time since |
 | Creates no `AVPlayer` before its first session | See [Signals](audio-engine.md#signals) |
 | Has the background mode `audio` on iOS | Playback would stop with the app |
+| Passes `AppModel` a `ContinuedTask` on iOS, and lists its name in `BGTaskSchedulerPermittedIdentifiers` | [Downloads go on](app.md#downloads-in-the-background) when the listener leaves the app. The package does not know the system's tasks, so that it is tested without them |
+| Registers that name once, before its first request | The system ends an app that does it twice |
+| Tells a Mac that it works while `Account.isDownloading` | The system slows down an app without a window and without sound |
 | Has a Keychain access group on macOS | The Keychain that works as on iOS is only open to signed apps with one |
 | Explains its use of the local network (`NSLocalNetworkUsageDescription`) | The system asks the user before the first connection to a server at home |
 | Lists in `NSExceptionDomains` where plain HTTP is allowed, and never sets `NSAllowsArbitraryLoads` | See below |

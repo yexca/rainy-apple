@@ -30,6 +30,8 @@ public final class Account {
     /// The latest one. A screen shows it for a while and dismisses it.
     public private(set) var notice: Notice?
     public internal(set) var isSigningOut = false
+    /// Hears that the listener wants something on this device, and not that the app keeps up with the server.
+    @ObservationIgnored var onDownloadRequest: () -> Void = {}
 
     private var sessionCount = 0
     /// Goes up whenever the listener wants to hear something else.

@@ -100,6 +100,10 @@ extension Account {
         case .retry: downloads.retry(item.target)
         case .remove: downloads.remove(item.target)
         }
+        switch action {
+        case .download, .resume, .retry: onDownloadRequest()
+        case .stop, .remove: break
+        }
     }
 
     /// What the menu of a song does. No question comes before this: it is one song. Where it would be lost

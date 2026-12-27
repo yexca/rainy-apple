@@ -114,6 +114,12 @@ extension Account {
         )
     }
 
+    /// The same as a `downloadActivity` without a pause, but only news when it changes, and not with every piece.
+    public var isDownloading: Bool {
+        let downloads = session.downloads
+        return !downloads.running.isEmpty || downloads.waitingCount > 0 && downloads.pause == nil
+    }
+
     /// The albums, shows, and lists that are downloaded as a whole, the latest one first.
     public var downloadedCollections: [CollectionDownload] {
         session.downloads.collections.reversed().filter { $0.songOfItsOwn == nil }
@@ -136,7 +142,10 @@ extension Account {
     /// Plays everything that is on this device.
     public func playDownloads(shuffled: Bool) { play(session.downloads.finishedTracks, shuffled: shuffled) }
 
-    public func retryDownloads() { session.downloads.retry() }
+    public func retryDownloads() {
+        session.downloads.retry()
+        onDownloadRequest()
+    }
 
     /// What is on this device.
     public var downloadedCount: Int { session.downloads.finishedCount }

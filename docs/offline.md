@@ -205,6 +205,23 @@ the database, so it answers at once for every row of a long list.
 - As long as songs wait and no other reason is in the way, a file is on its way
   or the next try is set. Whatever ends a wait goes on at once.
 
+### In the Background
+
+Downloads are ordinary requests of the app. They go on as long as the system lets
+it run: while it plays music, or with a [task for
+them](app.md#downloads-in-the-background). Otherwise it is suspended, and the
+connections break. In front again, each file goes on where it ends.
+
+When the task is taken away, `Downloads.rest()` stops everything where it is. It
+returns when all that came is written, so that the app can be suspended.
+
+- After that nothing begins, neither files nor small requests. The app may still
+  play music and hear of the network, the server, and the library. None of that
+  ends the rest.
+- It ends when the app comes to the front (`enterForeground()`), and when the
+  listener downloads something, goes on with it, or tries again.
+- It is not stored. The next start of the app downloads as always.
+
 ### When Nothing Is Downloaded
 
 `Downloads.pause` says why nothing comes:
@@ -280,6 +297,8 @@ most four times a second.
 - `progress` is about everything that is on its way, from the moment something
   was. It starts over when nothing is. A song that broke off counts with the part
   that is here.
+- `tally` is the same in songs. `isUnderWay` also counts a collection whose songs
+  the server did not tell yet, and the lyrics and covers of songs that are here.
 - `progress(of:)` is about one collection. A song that cannot be had counts as
   done, because nobody waits for it.
 - `retry(_:)` tries the songs of one collection again that failed, and

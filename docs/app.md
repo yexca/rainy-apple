@@ -11,7 +11,7 @@ the package, where it is tested without a screen.
 | `App/Shell` | The window, its places and pages, the menu bar, starting and ending |
 | `App/SignIn`, `Home`, `Library`, `Listening`, `Radio`, `Playlists`, `Search`, `Settings` | One folder for each part of the app |
 | `App/Segments` | The songs inside one file |
-| `App/Downloads` | The page of what is on this device, the buttons, marks, and words of downloads |
+| `App/Downloads` | The page of what is on this device, the buttons, marks, and words of downloads, and the system's task for them |
 | `App/Player` | The player at the bottom, Now Playing, queue, and lyrics |
 | `App/Mascot` | The pictures of the mascot, pages with nothing to show, and the companion in the corner |
 | `App/Colors` | The colors of covers: reading the pixels, backgrounds, text and accent colors |
@@ -24,7 +24,7 @@ the package, where it is tested without a screen.
 | `RainyScreens/Listening` | Periods, the listening report, and the history |
 | `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, songs inside a file, lyrics |
 | `RainyScreens/Playlists` | Changing a playlist |
-| `RainyScreens/Downloads` | What can be done with a download, what can play now, and the page of what is on this device |
+| `RainyScreens/Downloads` | What can be done with a download, what can play now, the page of what is on this device, and when downloads go on in the background |
 | `RainyScreens/Mascot` | Which picture stands for a missing cover, what the companion does and says, and the two switches |
 | `RainyScreens/Colors` | Colors out of a cover, their contrast, and which cover counts |
 
@@ -323,6 +323,54 @@ downloads, and as long as the listener is on it. The page needs no server:
   not have them. They stand on this page by themselves, under "Only on This
   Device" (`Account.songsOnlyHere`).
 
+### Downloads in the Background
+
+On an iPhone and an iPad, a download that the listener asked for goes on when they
+leave the app. The system gives a task for that (`BGContinuedProcessingTask`),
+shows on the lock screen how far it is, and has a button there to cancel it.
+`ContinuedDownloads` decides, and `DownloadTask` in the app passes it on to the
+system.
+
+When there is a task:
+
+- Only downloading, going on, and trying again ask for one, wherever the listener
+  does it. A download that follows the server or goes on by itself does not: the
+  system takes only what somebody started.
+- There is one at a time. Another download gives it more to do.
+- While they wait for another network, there is none: the listener is told on the
+  screen.
+- It runs at once or not at all, so the system never starts the app for it. When
+  there is none, nothing is said: the app downloads while it is in front or plays
+  music, and the next tap asks again. When the system does not answer at all, a
+  tap after 10 seconds does.
+
+What it shows:
+
+- "Downloading Music", and which song of how many comes, or that it waits for a
+  connection. Anybody can read a lock screen, so there is no name of a song and
+  nothing about the server.
+- The bar never goes back, and every piece of a file moves it: the system ends a
+  task that does not get on. What comes is a part of what is left at that moment
+  (`ContinuedProgress`), so songs that are added make the bar slower, not shorter.
+
+| What happens | The task | The downloads |
+| --- | --- | --- |
+| Everything is here, with its lyrics and covers, or nothing is wanted any more | Ends as done | |
+| They wait for room, for a permission, or for the password | Ends | Go on when that is over |
+| Nothing came for 60 seconds, because the server or a network that may be used is away | Ends | Go on trying as long as the app runs |
+| The account signs out or changes, or gets a new session | Ends | End, or go on with the new session |
+| The listener cancels it, or the system takes it back, in the background | Ends as soon as everything is written | [Rest](offline.md#in-the-background) until the listener is back in the app |
+| The same while the app is in front | Ends | Go on, because they need no task there |
+
+The system does not tell whether it was the listener who canceled. So the downloads
+go on in both cases when the listener opens the app. To stop one for longer, there
+is its own button.
+
+A Mac has no such task, and an app without a window goes on there. The system
+would slow it down when it makes no sound, so `Wakefulness` tells it about the
+work while something is downloaded, and no longer when that waits. The Mac still
+goes to sleep.
+
 ### Without the Server
 
 - While the player is [offline](playback.md#offline), a song that is not
@@ -579,6 +627,10 @@ second at most, without any work of the app.
 
   A bundle identifier belongs to one team, so another team sets
   `PRODUCT_BUNDLE_IDENTIFIER` there, too.
+- `App/Info.plist` names the task of the
+  [downloads](#downloads-in-the-background) after the bundle identifier, which the
+  system demands. `DownloadTask` makes the same name while the app runs, so
+  another bundle identifier needs no other change.
 - Warnings are errors in Swift code.
 - The Mac app is sandboxed and may open connections, nothing else.
 - What the system needs to know is in `App/Info.plist`; the reasons are in

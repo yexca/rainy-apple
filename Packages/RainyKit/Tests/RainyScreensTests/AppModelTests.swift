@@ -20,8 +20,10 @@ struct AppModelTests {
         rainy = try await FakeRainy()
     }
 
-    private func app() -> AppModel {
-        AppModel(credentials: credentials, defaults: defaults) { [credentials] credential, settings, usesCellular, _ in
+    private func app(_ task: StubTask? = nil) -> AppModel {
+        AppModel(
+            credentials: credentials, defaults: defaults, continuedTask: task
+        ) { [credentials] credential, settings, usesCellular, _ in
             let directory = TestDirectory.url.appending(path: credential.id.uuidString)
             return AccountSession(
                 APIClient(credential), in: credentials, settings: settings, directory: directory,
@@ -86,6 +88,61 @@ struct AppModelTests {
         #expect(app.account?.credential.id != old.id)
         #expect(app.account?.searches.texts == [])
         #expect(try credentials.credentials().map(\.userId) == ["u9"])
+    }
+
+    // MARK: Downloads in the background
+
+    enum End: CaseIterable, Sendable { case signOut, sameAccount, anotherAccount, serverEndsIt, quit }
+
+    /// The task belongs to the account and the session that download.
+    @Test(arguments: End.allCases)
+    func theTaskOfTheDownloadsEndsWithTheSession(_ end: End) async throws {
+        rainy.change { $0.albums = [FakeRainy.album("a1", ["s1", "s2"])] }
+        let open = rainy.hold(["s1", "s2"])
+        defer { open.finish() }
+        let task = StubTask()
+        let app = app(task)
+        app.enterForeground()
+        try await app.signIn(rainy.credential())
+        let account = try #require(app.account)
+        try await until("the permission") { account.session.downloads.canDownload }
+        account.perform(.download, on: .album(Album(id: "a1")))
+        try await until { task.shown.last?.completedUnitCount ?? 0 > 0 }
+
+        switch end {
+        case .signOut: await app.signOut()
+        case .sameAccount: try await app.signIn(rainy.credential(id: account.credential.id))
+        case .anotherAccount: try await app.signIn(rainy.credential())
+        case .serverEndsIt:
+            rainy.change { $0.knowsSession = false }
+            await #expect(throws: APIError.self) { try await account.send(.playlists) }
+            try await until { !task.isRunning }
+        case .quit: await app.quit()
+        }
+        #expect(task.ends == [false])
+        #expect(task.requests.count == 1)
+    }
+
+    /// Only the app knows whether it is on the screen.
+    @Test func aTaskThatIsTakenAwayStopsTheDownloadsInTheBackgroundOnly() async throws {
+        rainy.change { $0.albums = [FakeRainy.album("a1", ["s1", "s2"])] }
+        let open = rainy.hold(["s1", "s2"])
+        defer { open.finish() }
+        let task = StubTask()
+        let app = app(task)
+        app.enterForeground()
+        try await app.signIn(rainy.credential())
+        let account = try #require(app.account)
+        try await until("the permission") { account.session.downloads.canDownload }
+        account.perform(.download, on: .album(Album(id: "a1")))
+        try await until { account.downloadActivity?.progress ?? 0 > 0.3 && task.isRunning }
+        await app.enterBackground()
+        #expect(task.isRunning)
+        task.onExpiration()
+        try await until { !task.isRunning }
+        #expect(account.session.downloads.running.isEmpty)
+        app.enterForeground()
+        try await until { account.downloadedCount == 2 }
     }
 
     // MARK: Signing in as somebody else

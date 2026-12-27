@@ -143,5 +143,6 @@ A [release](release.md) needs a run that passed for its commit.
 ## By Hand
 
 No test covers the lock screen, calls, unplugged headphones, AirPlay, and
-playback in the background, which need a device. Nor does one cover the Keychain
-of the signed Mac app, VoiceOver, and the shortcuts of the menu bar.
+playback and [downloads in the background](app.md#downloads-in-the-background),
+which need a device: a simulator gives no task for downloads. Nor does one cover
+the Keychain of the signed Mac app, VoiceOver, and the shortcuts of the menu bar.
