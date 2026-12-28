@@ -16,9 +16,9 @@ struct QueueView: View {
         let upcoming = upcoming
         List {
             if let current = player.current {
-                Section {
+                PageSection {
                     QueueRow(entry: current, isCurrent: true) { player.togglePlayPause() }
-                } header: {
+                } title: {
                     Text("Now Playing").foregroundStyle(.sectionTitle)
                 }
                 .listRowBackground(Color.clear)
@@ -27,7 +27,7 @@ struct QueueView: View {
                 .listSectionSeparator(.hidden)
                 #endif
             }
-            Section {
+            PageSection {
                 ForEach(upcoming) { entry in
                     QueueRow(entry: entry, isCurrent: false) { player.jump(to: entry.id) }
                         .contextMenu {
@@ -46,8 +46,10 @@ struct QueueView: View {
                     Text(player.awaitsSongs ? "Finding more songs like this…" : "Nothing Up Next")
                         .foregroundStyle(.quiet)
                 }
-            } header: {
-                QueueHeader(player: player, count: upcoming.count)
+            } title: {
+                QueueTitle(count: upcoming.count)
+            } accessory: {
+                QueueButtons(player: player, isEmpty: upcoming.isEmpty)
             }
             .listRowBackground(Color.clear)
             #if os(macOS)

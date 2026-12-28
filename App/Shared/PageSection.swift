@@ -1,23 +1,29 @@
 import SwiftUI
 
-/// A section of a `PageList` with a title.
+/// A section with a title, of a `PageList` or of the queue.
 struct PageSection<Rows: View, Title: View, Accessory: View>: View {
     @ViewBuilder let rows: Rows
     @ViewBuilder let title: Title
     /// A button at the end of the title.
     @ViewBuilder let accessory: Accessory
+    #if os(iOS)
+    @Environment(\.dynamicTypeSize) private var textSize
+    #endif
 
     var body: some View {
         #if os(iOS)
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout())
         // A header would stay at the top without a background, and take the taps of the rows below. A row scrolls away.
         Section {
-            HStack {
+            layout {
                 title
                     // As the system has it in a header.
                     .font(.headline)
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
-                Spacer()
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 accessory
             }
             .listRowSeparator(.hidden)
