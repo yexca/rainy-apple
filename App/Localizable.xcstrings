@@ -3867,6 +3867,22 @@
         }
       }
     },
+    "No similar songs found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有找到相似的歌曲"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "似た曲が見つかりませんでした"
+          }
+        }
+      }
+    },
     "Normalization evens out loudness between songs or albums." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4455,6 +4471,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "次に再生"
+          }
+        }
+      }
+    },
+    "Play Similar Songs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放相似歌曲"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "似た曲を再生"
           }
         }
       }

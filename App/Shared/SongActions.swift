@@ -25,6 +25,11 @@ struct SongActions: View {
                 Button("Songs…", systemImage: "list.number") { segments.track = track }
             }
         }
+        if account.offersSimilar(to: track) {
+            Button("Play Similar Songs", systemImage: "wand.and.sparkles") {
+                Task { await account.playSimilar(to: track) }
+            }
+        }
         if !account.isReadOnly {
             Button("Add to Playlist…", systemImage: "text.badge.plus") { request.songs = SongsToAdd([track]) }
             StarButton(item: track)

@@ -135,6 +135,11 @@ opened on top of it, for each place.
   over.
 - Songs may have to be loaded before they play. The listener's latest choice
   counts: what an earlier one asked for changes nothing when it arrives.
+- "Play Similar Songs" plays a song and up to 50 others like it, which the server
+  chooses. When the song plays already, or a song inside its file does, it goes on,
+  and only what follows is replaced. When there are none, a notice says so. It is
+  not offered without the server, nor for an episode. The app does not call it
+  radio, because that is what stations are.
 - What cannot be done is not offered: a demo server refuses changes, so there
   the app has no stars and no playlist menus. An artist without songs, who only
   presents programs, has nothing to play, to queue, or to add to a playlist: no

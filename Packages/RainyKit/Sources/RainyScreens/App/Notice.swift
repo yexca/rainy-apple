@@ -17,6 +17,8 @@ public struct Notice: Identifiable, Equatable, Sendable {
         case playlistChangedElsewhere
         /// The collection has no song that can be played.
         case nothingToPlay
+        /// The server knows no song like the one the listener chose.
+        case nothingSimilar
         /// The listener hid the mascot in the corner, and may want to know how she comes back.
         case companionHidden
         case failed(APIError)

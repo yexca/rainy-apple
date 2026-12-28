@@ -132,6 +132,34 @@ public final class Account {
         if isLatest() { play(tracks, from: place) }
     }
 
+    /// How many songs follow the one that the listener wants more of.
+    private static let similarCount = 50
+
+    /// Plays a song, and then others like it. When it is the one that plays, or a song inside its file is, that goes
+    /// on, and they take the place of what would have come after it.
+    public func playSimilar(to track: Track) async {
+        let isLatest = choose()
+        do {
+            let found = try await send(.mix(seeds: [track.id], excluding: [track.id], limit: Self.similarCount))
+            guard isLatest() else { return }
+            let songs = found.filter { !isLost($0) }
+            guard !songs.isEmpty else { return say(.nothingSimilar) }
+            guard let index = player.currentIndex, player.current?.track?.id == track.id else {
+                return play([track] + songs, from: 0, shuffled: false)
+            }
+            let others = player.queue[(index + 1)...].map(\.id)
+            player.addToQueue(songs)
+            // Only now: with nothing left in the queue, infinite mode would look for songs, too.
+            player.remove(Set(others))
+            player.play()
+        } catch {
+            say(.failed(error))
+        }
+    }
+
+    /// Whether there can be songs like this one: the server looks for them, and only for music.
+    public func offersSimilar(to track: Track) -> Bool { !track.program && !isLost(track) && !player.isOffline }
+
     /// Songs that still have to be loaded do not replace what the listener chose after them.
     /// - Returns: Whether this is still the latest choice.
     private func choose() -> () -> Bool {
