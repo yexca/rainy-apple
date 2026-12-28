@@ -29,6 +29,7 @@ struct NowPlayingView: View {
         .choosesPlaylists()
         .opensSearchWithKeys()
         .showsSegments()
+        .sharesSongs()
         .onChange(of: account.player.current == nil) { _, isEmpty in
             if isEmpty { presentation.isExpanded = false }
         }

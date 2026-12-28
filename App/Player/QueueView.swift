@@ -34,7 +34,7 @@ struct QueueView: View {
                             Button("Remove", systemImage: "trash", role: .destructive) { player.remove([entry.id]) }
                             if let track = entry.track {
                                 Divider()
-                                SongActions(track: track)
+                                SongActions(track: track, entry: entry)
                             }
                         }
                 }

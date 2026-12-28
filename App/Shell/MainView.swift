@@ -66,6 +66,7 @@ struct MainView: View {
         .showsColors(of: colors)
         .choosesPlaylists()
         .showsSegments()
+        .sharesSongs()
         .sheet(item: $navigator.form) { PlaylistDetailsForm(form: $0) }
         .sheet(item: $navigator.genreChoice) { GenreChooser(choice: $0) }
         .namesPlaylist(navigator.newPlaylist) { Task { await navigator.newPlaylist.create(for: account) } }

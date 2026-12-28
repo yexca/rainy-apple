@@ -110,6 +110,7 @@ plays from the device ([downloads](offline.md#downloads)).
 | Tells a Mac that it works while `Account.isDownloading` | The system slows down an app without a window and without sound |
 | Has a Keychain access group on macOS | The Keychain that works as on iOS is only open to signed apps with one |
 | Explains its use of the local network (`NSLocalNetworkUsageDescription`) | The system asks the user before the first connection to a server at home |
+| Explains why it adds to the photo library (`NSPhotoLibraryAddUsageDescription`) | The share sheet offers to save a [picture](app.md#pictures-to-share), and the system ends an app that does not say why |
 | Lists in `NSExceptionDomains` where plain HTTP is allowed, and never sets `NSAllowsArbitraryLoads` | See below |
 | Sets `NSAllowsArbitraryLoadsForMedia` | Many radio stations have no HTTPS. It opens AVFoundation only, and App Store review asks for the reason |
 

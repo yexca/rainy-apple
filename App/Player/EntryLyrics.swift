@@ -14,7 +14,7 @@ struct EntryLyrics: View {
                 if sheet.isEmpty {
                     ContentUnavailableView("No Lyrics", systemImage: "quote.bubble")
                 } else {
-                    LyricLines(sheet: sheet, player: account.player)
+                    LyricLines(sheet: sheet, entry: entry, player: account.player)
                 }
             } else if let error = loader.error {
                 FailureView(error: error) { await loader.reload() }

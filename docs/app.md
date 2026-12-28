@@ -13,6 +13,7 @@ the package, where it is tested without a screen.
 | `App/Segments` | The songs inside one file |
 | `App/Downloads` | The page of what is on this device, the buttons, marks, and words of downloads, and the system's task for them |
 | `App/Player` | The player at the bottom, Now Playing, queue, and lyrics |
+| `App/Sharing` | The picture of a song or of its lyrics, and the sheet that makes it |
 | `App/Mascot` | The pictures of the mascot, pages with nothing to show, and the companion in the corner |
 | `App/Colors` | The colors of covers: reading the pixels, backgrounds, text and accent colors |
 | `App/Shared` | What several parts use: covers, rows, headers, placeholders, error texts |
@@ -24,6 +25,7 @@ the package, where it is tested without a screen.
 | `RainyScreens/Listening` | Periods, the listening report, and the history |
 | `RainyScreens/Library`, `RainyScreens/Player` | Places and pages, sort orders and filters, songs inside a file, lyrics |
 | `RainyScreens/Playlists` | Changing a playlist |
+| `RainyScreens/Sharing` | What is on a picture to share |
 | `RainyScreens/Downloads` | What can be done with a download, what can play now, the page of what is on this device, and when downloads go on in the background |
 | `RainyScreens/Mascot` | Which picture stands for a missing cover, what the companion does and says, and the two switches |
 | `RainyScreens/Colors` | Colors out of a cover, their contrast, and which cover counts |
@@ -89,13 +91,14 @@ opened on top of it, for each place.
   the end of the playlist end that.
 - The form with the details of a playlist, the list of genres, the name of a new
   playlist, and the question before deleting one belong to the window. As a part of
-  the page, they would close with the views. The list of songs inside a file is one
-  of them for the same reason.
+  the page, they would close with the views. The list of songs inside a file and
+  the picture to share are two of them for the same reason.
 - The window cannot show a second sheet. So each of its sheets asks for the
   password itself when the session ends, and the listener goes on there. Now
-  Playing covers the window and has its own list of songs and of playlists. It
-  closes instead, with the sheet above it. So do the settings, a sheet of the home
-  page: if they asked, too, the question would close with them.
+  Playing covers the window and has its own list of songs and of playlists, and its
+  own picture to share. It closes instead, with the sheet above it. So do the
+  settings, a sheet of the home page: if they asked, too, the question would close
+  with them.
 - On an iPad, a page in a window that became wider would take touches only where
   the smaller window was. `fillsTouchArea()` works around this error of UIKit.
 - On a Mac, a place that the listener comes back to shows its first page, and
@@ -463,6 +466,21 @@ are a sheet.
   language.
 - Lyrics and progress stand still in the background. Music plays for hours
   behind a locked screen, and nobody sees them there.
+
+### Pictures to Share
+
+- "Share…" in the menu of a song, and the button in the lyrics, open a sheet that
+  makes a picture: the cover with title and artist, or up to six lines of the
+  lyrics, with or without their translation. From the lyrics, it starts with the
+  line that is sung.
+- The app draws the picture itself, in the [colors of the cover](#colors-from-covers)
+  and always 1,080 pixels wide, whatever the text size and the appearance of the
+  device are. It names neither the server nor the listener, and there is no link: only
+  somebody with an account could open one.
+- The picture leaves the app only through the system's share sheet, by dragging it,
+  or on a Mac with "Copy Picture".
+- A song inside a file is shared with its own title. Without lyrics, the sheet has
+  only the cover to offer.
 
 ### Notices
 

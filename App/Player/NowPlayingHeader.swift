@@ -10,8 +10,8 @@ struct NowPlayingHeader: View {
             Button("Close", systemImage: "chevron.down") { presentation.isExpanded = false }
                 .keyboardShortcut(.cancelAction)
             Spacer()
-            if let track = account.player.current?.track {
-                Menu("More", systemImage: "ellipsis") { SongActions(track: track) }
+            if let entry = account.player.current, let track = entry.track {
+                Menu("More", systemImage: "ellipsis") { SongActions(track: track, entry: entry) }
                     .menuStyle(.button)
                     .menuIndicator(.hidden)
             }

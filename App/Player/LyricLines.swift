@@ -5,11 +5,13 @@ import SwiftUI
 /// Lyrics with times follow the music until the listener scrolls, and again a little later.
 struct LyricLines: View {
     let sheet: LyricSheet
+    let entry: QueueEntry
     let player: PlayerStore
 
     @AppStorage("showsLyricTranslations") private var showsTranslations = true
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(ShareRequest.self) private var share
     @State private var active: LyricSheet.Line.ID?
     @State private var isFollowing = true
     @State private var isTouched = false
@@ -45,14 +47,21 @@ struct LyricLines: View {
             .onChange(of: isFollowing) { if isFollowing { center(active, proxy) } }
         }
         .overlay(alignment: .topTrailing) {
-            if sheet.hasTranslations {
-                Button(showsTranslations ? "Hide Translation" : "Show Translation", systemImage: "translate") {
-                    showsTranslations.toggle()
+            VStack(alignment: .trailing, spacing: 8) {
+                if sheet.hasTranslations {
+                    Button(showsTranslations ? "Hide Translation" : "Show Translation", systemImage: "translate") {
+                        showsTranslations.toggle()
+                    }
                 }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.glass)
-                .padding(8)
+                Button("Share Lyrics", systemImage: "square.and.arrow.up") {
+                    share.song = SongToShare(entry, line: active ?? 0)
+                }
             }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            .padding(.horizontal, 8)
+            // Below the edge that fades in Now Playing.
+            .padding(.top, 24)
         }
         .task(id: Following(clock: player.clock, isInBackground: scenePhase == .background)) { await follow() }
         .task(id: isTouched) { await followAgain() }

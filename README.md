@@ -16,6 +16,7 @@ music server, for iPhone, iPad, and Mac.
 - A queue that continues where another device left off, shuffle, repeat, and a
   sleep timer
 - Lyrics that follow the song, also in two languages
+- Pictures of a song or of some lines of its lyrics, to share
 - What the sound is made of, and a quality for each kind of network
 - Albums, programs, playlists, favorites, and songs to download, as the original
   files. They play without a connection

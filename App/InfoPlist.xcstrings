@@ -22,6 +22,28 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rainy saves the pictures of songs that you make to your photo library when you ask it to."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你要保存歌曲分享图片时，Rainy 需要将图片存入照片图库。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作成した曲の画像を保存するときに、Rainy が写真ライブラリに追加します。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
