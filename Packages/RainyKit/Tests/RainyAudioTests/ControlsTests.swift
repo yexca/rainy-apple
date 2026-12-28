@@ -74,7 +74,7 @@ struct ControlsTests {
         #expect(center.last[MPNowPlayingInfoPropertyIsLiveStream] as? Bool == false)
         #expect(near(center.elapsed, 10, within: 0.05))
         #expect(center.isPlaying)
-        #expect(center.offered == .all)
+        #expect(center.offered == .song)
     }
 
     @Test func `the clock stands still while paused`() {
@@ -82,6 +82,22 @@ struct ControlsTests {
         #expect(center.last[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 0)
         #expect(center.elapsed == 10)
         #expect(center.isPlaying == false)
+    }
+
+    @Test func `an episode has its speed and offers skipping`() async throws {
+        var episode = Track(id: "e")
+        (episode.duration, episode.program) = (3600, true)
+        var info = NowPlayingInfo(entry: QueueEntry(episode), position: 10, rate: 2, isPlaying: true)
+        controls.show(info)
+        #expect(center.last[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 2)
+        #expect(center.last[MPNowPlayingInfoPropertyDefaultPlaybackRate] as? Double == 2)
+        #expect(center.offered == .episode)
+        try await Task.sleep(for: .milliseconds(300))
+        controls.placeholdersChanged()
+        #expect(try #require(center.elapsed) >= 10.6, "The clock runs with the speed")
+        info.isPlaying = false
+        controls.show(info)
+        #expect(center.last[MPNowPlayingInfoPropertyPlaybackRate] as? Double == 0)
     }
 
     @Test func `a live stream has no length and offers no seeking`() {

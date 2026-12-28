@@ -18,7 +18,9 @@ struct PlayerBarContent: View {
         HStack(spacing: 12) {
             HStack(spacing: 4) {
                 Button("Previous", systemImage: "backward.fill") { player.previous() }
+                if skips { SkipButton(player: player, direction: .back) }
                 PlayPauseButton(player: player).font(.title2)
+                if skips { SkipButton(player: player, direction: .forward) }
                 Button("Next", systemImage: "forward.fill") { player.next() }
             }
             if let entry = player.current {
@@ -58,6 +60,8 @@ struct PlayerBarContent: View {
         .buttonStyle(.icon(size: Self.buttonSize))
         .padding(.horizontal, 18)
     }
+
+    private var skips: Bool { player.current?.isEpisode == true && detail != .onlyButtons }
 
     private func isShown(_ panel: PlayerPanel) -> Bool {
         presentation.showsInspector && presentation.inspected == panel

@@ -6,8 +6,8 @@ import Foundation
 public protocol MediaControls: AnyObject {
     var onCommand: (@MainActor (RemoteCommand) -> Void)? { get set }
 
-    /// Shows what plays. Called when something changes, not for progress: the system runs the clock from `position` and
-    /// `isPlaying`. `nil` clears the display and turns the commands off.
+    /// Shows what plays. Called when something changes, not for progress: the system runs the clock from `position`,
+    /// `rate` and `isPlaying`. `nil` clears the display and turns the commands off.
     func show(_ info: NowPlayingInfo?)
 }
 
@@ -15,12 +15,15 @@ public protocol MediaControls: AnyObject {
 public struct NowPlayingInfo: Sendable {
     public var entry: QueueEntry
     public var position: TimeInterval
+    /// How fast it plays, or would.
+    public var rate: Double
     /// False while paused and while waiting for data.
     public var isPlaying: Bool
 
-    public init(entry: QueueEntry, position: TimeInterval, isPlaying: Bool) {
+    public init(entry: QueueEntry, position: TimeInterval, rate: Double = 1, isPlaying: Bool) {
         self.entry = entry
         self.position = position
+        self.rate = rate
         self.isPlaying = isPlaying
     }
 
@@ -36,7 +39,8 @@ public struct NowPlayingInfo: Sendable {
 /// Equal is what looks the same: a star of the song, for one, is no news here.
 extension NowPlayingInfo: Equatable {
     public static func == (one: Self, other: Self) -> Bool {
-        one.position == other.position && one.isPlaying == other.isPlaying && one.duration == other.duration
+        one.position == other.position && one.rate == other.rate && one.isPlaying == other.isPlaying
+            && one.duration == other.duration && one.entry.isEpisode == other.entry.isEpisode
             && one.title == other.title && one.artist == other.artist && one.album == other.album
             && one.coverArt == other.coverArt
     }
@@ -45,4 +49,12 @@ extension NowPlayingInfo: Equatable {
 public enum RemoteCommand: Equatable, Sendable {
     case play, pause, togglePlayPause, stop, next, previous
     case seek(to: TimeInterval)
+    /// Seconds, negative to go back.
+    case skip(by: TimeInterval)
+}
+
+/// Seconds that one press skips in an episode: back for what was missed, forward for what nobody wants to hear.
+public enum EpisodeSkip {
+    public static let back: TimeInterval = 15
+    public static let forward: TimeInterval = 30
 }

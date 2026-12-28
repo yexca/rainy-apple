@@ -35,6 +35,13 @@ struct NowPlayingControls: View {
             HStack {
                 panelButton(.lyrics)
                 Spacer()
+                if entry.isEpisode {
+                    EpisodeSpeedMenu(player: player)
+                        .menuStyle(.button)
+                        .menuIndicator(.hidden)
+                        .buttonStyle(.plain)
+                    Spacer()
+                }
                 SleepTimerMenu(player: player)
                     .menuStyle(.button)
                     .menuIndicator(.hidden)

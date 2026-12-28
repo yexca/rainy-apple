@@ -39,10 +39,14 @@ struct MiniPlayer: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens Now Playing")
-            if player.current != nil {
+            if let entry = player.current {
                 Group {
                     PlayPauseButton(player: player)
-                    if placement != .inline {
+                    if placement == .inline {
+                        EmptyView()
+                    } else if entry.isEpisode {
+                        SkipButton(player: player, direction: .forward)
+                    } else {
                         Button("Next", systemImage: "forward.fill") { player.next() }
                     }
                 }

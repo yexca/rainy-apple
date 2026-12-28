@@ -1595,6 +1595,22 @@
         }
       }
     },
+    "Back %lld Seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退 %lld 秒"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒戻る"
+          }
+        }
+      }
+    },
     "Bring her back in Settings › Mascot." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2443,6 +2459,22 @@
         }
       }
     },
+    "Episode Speed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节目播放速度"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エピソードの再生速度"
+          }
+        }
+      }
+    },
     "Everyone on this server can see and play a public playlist." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2599,6 +2631,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "似た曲を探しています…"
+          }
+        }
+      }
+    },
+    "Forward %lld Seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前进 %lld 秒"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒進む"
           }
         }
       }

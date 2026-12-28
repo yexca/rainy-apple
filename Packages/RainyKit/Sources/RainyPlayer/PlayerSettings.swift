@@ -19,6 +19,13 @@ public struct PlayerSettings: Equatable, Sendable {
     }
     public var skipsInstrumentals = true
 
+    /// How fast episodes of programs play; music never changes. The same for all of them.
+    public var episodeSpeed = 1.0 {
+        didSet { episodeSpeed = episodeSpeed.isFinite ? episodeSpeed.clamped(to: 0.5...3) : 1 }
+    }
+    /// What there is to choose from.
+    public static let episodeSpeeds = [0.75, 1, 1.25, 1.5, 1.75, 2]
+
     public var repeatMode = RepeatMode.off
     public var isInfinite = false
 
@@ -53,7 +60,7 @@ public enum RepeatMode: String, Codable, CaseIterable, Sendable { case off, all,
 extension PlayerSettings: Codable {
     private enum CodingKeys: CodingKey {
         case quality, meteredQuality, transcodeFormat, replayGain, preloadsNext
-        case skipsLongTracks, longTrackMinutes, skipsInstrumentals
+        case skipsLongTracks, longTrackMinutes, skipsInstrumentals, episodeSpeed
         case repeatMode, isInfinite, volume, isMuted, stopsWhenAway, awayMinutes
     }
 
@@ -74,6 +81,7 @@ extension PlayerSettings: Codable {
         read(.skipsLongTracks, into: &settings.skipsLongTracks)
         read(.longTrackMinutes, into: &settings.longTrackMinutes)
         read(.skipsInstrumentals, into: &settings.skipsInstrumentals)
+        read(.episodeSpeed, into: &settings.episodeSpeed)
         read(.repeatMode, into: &settings.repeatMode)
         read(.isInfinite, into: &settings.isInfinite)
         read(.volume, into: &settings.volume)

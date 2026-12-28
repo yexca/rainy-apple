@@ -448,6 +448,10 @@ are a sheet.
   the details: the format, the bit rate, and what the file has when the server
   converts it. It is about what was loaded, so a new choice in the settings shows
   with the next load. A station has none.
+- A program episode has buttons that go back 15 seconds and forward 30, around the
+  one that plays, and a menu with the speed. The menu also has shuffle and repeat,
+  whose buttons give way to it. Where there is room for one button only, as in the
+  accessory, it goes forward 30 seconds.
 - The Mac app plays on without a window, and saves before it ends.
 
 ### Lyrics
@@ -477,6 +481,7 @@ important first.
 | --- | --- |
 | Space on the Mac, Option-Command-P on an iPad | Play or pause |
 | Command and the right or left arrow | The next or the previous song |
+| Option-Command and the right or left arrow | 30 seconds forward or 15 back, in an episode |
 | Command-F | Opens the search, ready to type |
 | Escape on the Mac | Closes Now Playing |
 

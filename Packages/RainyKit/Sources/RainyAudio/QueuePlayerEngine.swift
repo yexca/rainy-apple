@@ -106,6 +106,7 @@ public final class QueuePlayerEngine: AudioEngine {
         reset()
         fillQueue()
         adjustVolume()
+        adjustRate()
         play()
     }
 
@@ -121,8 +122,10 @@ public final class QueuePlayerEngine: AudioEngine {
             upcoming = .continuing(request, boundary: observer)
         } else {
             let next = makeLoad(request, at: request.start)
-            // Behind another item, a transcode would not be buffered before its turn.
-            let queue = next.isTranscode ? makePlayer() : player
+            // Behind another item, a transcode would not be buffered before its turn. And a queue player has one rate
+            // for all of its items.
+            let isApart = next.isTranscode || request.rate != current.request.rate
+            let queue = isApart ? makePlayer() : player
             queue.insert(next.item, after: nil)
             upcoming = .queued(next, in: queue)
         }
@@ -202,6 +205,17 @@ public final class QueuePlayerEngine: AudioEngine {
         }
     }
 
+    public func setRate(_ rate: Double, for ticket: LoadTicket) {
+        guard let current, current.request.ticket == ticket else { return }
+        current.request.rate = rate
+        adjustRate()
+        // While paused, this would start it.
+        if player.rate != 0 { player.rate = reported == .playing ? Float(rate) : player.defaultRate }
+        if case .queued(let next, let queue) = upcoming, queue === player, next.request.rate != rate {
+            preload(next.request)
+        }
+    }
+
     public func setVolume(_ volume: Float, over duration: TimeInterval) {
         self.volume.move(to: volume, over: duration, at: fadeTime.now())
         adjustVolume()
@@ -255,8 +269,9 @@ public final class QueuePlayerEngine: AudioEngine {
         load.isSeeking = true
         let seek = load.seeks
         let time = load.itemTime(load.start)
-        // The item's clock would run on without sound while it waits for data, and playback would start late in it.
-        if !load.isBuffered(at: load.start) { player.pause() }
+        // The item's clock would run on without sound while it waits for data, and playback would start late in it. A
+        // transcode that is sought at more than its own speed gets stuck, so it starts again as after a load.
+        if !load.isBuffered(at: load.start) || load.isTranscode && player.rate > 1 { player.pause() }
         load.item.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self, weak load] arrived in
             Task { @MainActor in
                 guard let self, let load, load === self.current, load.seeks == seek else { return }
@@ -285,7 +300,7 @@ public final class QueuePlayerEngine: AudioEngine {
         guard let end = load.request.end, abs(next.start - end) < 0.05,
               // Any closer, and the item may stop before it hears of its new end.
               load.position < end - 0.5,
-              player.currentItem === load.item, !load.needsNewItem
+              player.currentItem === load.item, !load.needsNewItem, load.request.rate == next.rate
         else { return false }
         return switch (load.request.source, next.source) {
         case (.transcode(let track, let transcode, _), .transcode(let nextTrack, let nextTranscode, _)):
@@ -320,6 +335,14 @@ public final class QueuePlayerEngine: AudioEngine {
         player = other
         watchPlayer()
         adjustVolume()
+        adjustRate()
+    }
+
+    /// Sets what `play()` starts with. A stream without a length fails when it starts any faster than it is, but once
+    /// it plays, it can be: `reportPlaying` does that.
+    private func adjustRate() {
+        let rate = current?.request.rate ?? 1
+        player.defaultRate = Float(current?.isTranscode == true ? min(rate, 1) : rate)
     }
 
     // MARK: - Watching
@@ -406,6 +429,8 @@ public final class QueuePlayerEngine: AudioEngine {
         load.isSettled = true
         load.wasHeard = true
         reported = .playing
+        let rate = Float(load.request.rate)
+        if player.rate != rate { player.rate = rate }
         onSignal?(load.request.ticket, .playing(at: load.position))
     }
 

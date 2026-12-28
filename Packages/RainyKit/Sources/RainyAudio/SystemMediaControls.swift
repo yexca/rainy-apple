@@ -54,7 +54,13 @@ public final class SystemMediaControls: MediaControls {
         shown = info.map { ($0, .now) }
         findCover(info?.coverArt ?? "")
         publish()
-        center.offer(info == nil ? .none : info?.duration == nil ? .live : .all)
+        center.offer(Self.commands(for: info))
+    }
+
+    private static func commands(for info: NowPlayingInfo?) -> OfferedCommands {
+        guard let info else { return .none }
+        guard info.duration != nil else { return .live }
+        return info.entry.isEpisode ? .episode : .song
     }
 
     /// What stands in for missing covers is something else now, or nothing.
@@ -66,14 +72,15 @@ public final class SystemMediaControls: MediaControls {
     private func publish() {
         guard let (info, since) = shown else { return center.publish(nil, isPlaying: false) }
         // The system counts on from the moment of publishing, and a cover can arrive long after `show`.
-        let position = info.position + (info.isPlaying ? (ContinuousClock.now - since) / .seconds(1) : 0)
+        let position = info.position + (info.isPlaying ? (ContinuousClock.now - since) / .seconds(1) * info.rate : 0)
         var entry: [String: Any] = [
             MPMediaItemPropertyTitle: info.title,
             MPMediaItemPropertyArtist: info.artist,
             MPMediaItemPropertyAlbumTitle: info.album,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
-            MPNowPlayingInfoPropertyPlaybackRate: info.isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackRate: info.isPlaying ? info.rate : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: info.rate,
             MPNowPlayingInfoPropertyIsLiveStream: info.duration == nil,
         ]
         entry[MPMediaItemPropertyPlaybackDuration] = info.duration

@@ -111,7 +111,8 @@ extension PlayerState {
             start: entry.fileTime(position),
             end: entry.segment.map(\.end).flatMap { fileDuration > 0 && $0 >= fileDuration ? nil : $0 },
             fileDuration: fileDuration,
-            gain: gain(for: entry)
+            gain: gain(for: entry),
+            rate: rate(for: entry)
         )
     }
 
@@ -143,7 +144,9 @@ extension PlayerState {
 
 extension PlayerState.Load {
     init(_ request: LoadRequest, wait: PlayerState.Wait? = nil) {
-        self.init(ticket: request.ticket, source: request.source, gain: request.gain, wait: wait)
+        self.init(
+            ticket: request.ticket, source: request.source, gain: request.gain, rate: request.rate, wait: wait
+        )
     }
 }
 
@@ -163,11 +166,11 @@ extension PlayerState {
         return next
     }
 
-    /// Where in the current entry the next one is preloaded; nil when it is or cannot be.
+    /// Where in the current entry the next one is preloaded, 20 seconds before its turn; nil when it is or cannot be.
     var preloadPosition: TimeInterval? {
         guard preload == nil, let end = clock.end, let next = preloadable, next.id != failedPreload, canPlayNow(next)
         else { return nil }
-        return end - 20
+        return end - 20 * clock.rate
     }
 
     mutating func updatePreload() {

@@ -83,7 +83,7 @@ struct PlayerState {
     /// Nothing happens any more.
     var isClosed = false
 
-    /// Seconds of sound before the clock started last.
+    /// Like `heard`, until the clock started last.
     private var heardBefore: TimeInterval = 0
     private(set) var now = Moment(uptime: 0, date: .distantPast)
     private var effects: [PlayerEffect] = []
@@ -136,6 +136,7 @@ extension PlayerState {
         let ticket: LoadTicket
         let source: PlaybackSource
         var gain: Float
+        var rate: Double
         var hasSound = false
         /// Set while there should be sound but is none.
         var wait: Wait?
@@ -215,7 +216,8 @@ struct SeededGenerator: RandomNumberGenerator {
 extension PlayerState {
     var position: TimeInterval { clock.position(at: now) }
 
-    /// Seconds of sound since the player was made. What depends on listening compares two of these.
+    /// Seconds of recordings that were heard since the player was made, at any speed. What depends on listening
+    /// compares two of these.
     var heard: TimeInterval { heardBefore + clock.elapsed(at: now) }
 
     mutating func startClock(at position: TimeInterval) {
@@ -231,11 +233,28 @@ extension PlayerState {
     }
 
     private func uptime(whenHeard seconds: TimeInterval) -> TimeInterval? {
-        clock.isRunning ? now.uptime + seconds - heard : nil
+        clock.isRunning ? now.uptime + (seconds - heard) / clock.rate : nil
+    }
+
+    /// An episode plays as fast as the listener wants, everything else as it is.
+    func rate(for entry: QueueEntry?) -> Double { entry?.isEpisode == true ? settings.episodeSpeed : 1 }
+
+    private mutating func updateRate() {
+        let rate = rate(for: queue.current)
+        if rate != clock.rate {
+            let isRunning = clock.isRunning
+            stopClock()
+            clock.rate = rate
+            if isRunning { startClock(at: clock.anchor) }
+        }
+        guard case .loaded(var load) = stage, load.rate != rate else { return }
+        load.rate = rate
+        stage = .loaded(load)
+        emit(.setRate(rate, for: load.ticket))
     }
 
     private func uptime(whenAt position: TimeInterval) -> TimeInterval? {
-        clock.isRunning ? now.uptime + position - self.position : nil
+        clock.isRunning ? now.uptime + (position - self.position) / clock.rate : nil
     }
 }
 
@@ -243,6 +262,7 @@ extension PlayerState {
 
 extension PlayerState {
     private mutating func settle() {
+        updateRate()
         runStage()
         submitPlay()
         if let bookmark, (bookmark.savedAt + EpisodeBookmark.interval).isDue(at: heard) { saveBookmark() }
@@ -376,7 +396,7 @@ extension PlayerState {
     private var secondsUntilStop: TimeInterval? {
         let deadline = stopTimer.deadline?.timeIntervalSince(now.date)
         guard stopTimer.sleep == .endOfEntry, clock.isRunning, let duration = clock.end else { return deadline }
-        return min(deadline ?? .infinity, duration - position)
+        return min(deadline ?? .infinity, (duration - position) / clock.rate)
     }
 
     private var fadeStart: TimeInterval? {
@@ -394,11 +414,11 @@ extension PlayerState {
             shown = nil
             return
         }
-        let info = NowPlayingInfo(entry: entry, position: position, isPlaying: clock.isRunning)
+        let info = NowPlayingInfo(entry: entry, position: position, rate: clock.rate, isPlaying: clock.isRunning)
         if let shown {
             // The system runs the clock itself, so only a jump is news.
             var expected = shown.info
-            if expected.isPlaying { expected.position += now.uptime - shown.at }
+            if expected.isPlaying { expected.position += (now.uptime - shown.at) * expected.rate }
             if abs(expected.position - info.position) < 0.5 { expected.position = info.position }
             guard expected != info else { return }
         }

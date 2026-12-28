@@ -23,6 +23,8 @@ public struct PlaybackClock: Equatable, Sendable {
     var runningSince: TimeInterval?
     /// The entry's length; the position does not run past it.
     var end: TimeInterval?
+    /// Seconds of the entry in one second: not 1 for an episode that the listener wants faster or slower.
+    var rate = 1.0
 
     public var isRunning: Bool { runningSince != nil }
 
@@ -31,8 +33,8 @@ public struct PlaybackClock: Equatable, Sendable {
         min(anchor + elapsed(at: moment), end ?? .infinity)
     }
 
-    /// Seconds of sound since the clock started.
+    /// Seconds of the entry since the clock started.
     func elapsed(at moment: Moment) -> TimeInterval {
-        runningSince.map { max(0, moment.uptime - $0) } ?? 0
+        runningSince.map { max(0, moment.uptime - $0) * rate } ?? 0
     }
 }

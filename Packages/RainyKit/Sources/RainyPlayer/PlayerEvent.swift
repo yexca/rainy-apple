@@ -11,6 +11,8 @@ enum PlayerEvent {
     case next, previous
     case jump(to: QueueEntry.ID)
     case seek(to: TimeInterval)
+    /// Seconds from where the entry is; back when it is negative.
+    case skip(by: TimeInterval)
     case remove(Set<QueueEntry.ID>)
     case move(Set<QueueEntry.ID>, before: QueueEntry.ID?)
     case clearQueue, clearUpcoming
@@ -61,6 +63,7 @@ enum PlayerEffect: Equatable {
     /// File time.
     case seek(to: TimeInterval)
     case setGain(Float, for: LoadTicket, over: TimeInterval)
+    case setRate(Double, for: LoadTicket)
     case setVolume(Float, over: TimeInterval)
     case show(NowPlayingInfo?)
 

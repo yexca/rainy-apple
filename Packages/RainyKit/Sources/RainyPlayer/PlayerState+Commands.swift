@@ -18,6 +18,7 @@ extension PlayerState {
         case .previous: previous()
         case .jump(let id): jump(to: id)
         case .seek(let position): seek(to: position)
+        case .skip(let seconds): skip(by: seconds)
         case .remove(let ids): remove(ids)
         case .move(let ids, let target): queue.move(ids, before: target)
         case .clearQueue: if queue.current != nil { clearQueue() }
@@ -61,7 +62,7 @@ extension PlayerEvent {
     fileprivate var isCommand: Bool {
         switch self {
         case .playList, .playNext, .addToQueue, .play, .pause, .togglePlayPause, .next, .previous, .jump, .seek,
-             .remove, .move, .clearQueue, .clearUpcoming, .setShuffled, .setSleep, .sleep, .extendSleep,
+             .skip, .remove, .move, .clearQueue, .clearUpcoming, .setShuffled, .setSleep, .sleep, .extendSleep,
              .putBackLeftOutSongs, .takeServerQueue, .remote, .change: true
         default: false
         }
@@ -140,6 +141,17 @@ extension PlayerState {
         isPlaceChanged = true
     }
 
+    /// Whether it is known where the entry is. An episode may go on from a bookmark that has yet to be read, and
+    /// whoever skips from its start would lose it.
+    var canSkip: Bool {
+        guard let entry = queue.current, !entry.isLive else { return false }
+        return bookmark?.needsReading != true || clock.anchor > 0
+    }
+
+    private mutating func skip(by seconds: TimeInterval) {
+        if canSkip { seek(to: position + seconds) }
+    }
+
     private mutating func next() {
         guard queue.current != nil else { return }
         guard let index = indexAfterCurrent else { return finishQueue(awaitingSongs: true) }
@@ -183,6 +195,7 @@ extension PlayerState {
         case .next: next()
         case .previous: previous()
         case .seek(let position): seek(to: position)
+        case .skip(let seconds): skip(by: seconds)
         }
     }
 }

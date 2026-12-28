@@ -11,7 +11,7 @@ protocol MediaCenter: AnyObject {
     func offer(_ commands: OfferedCommands)
 }
 
-enum OfferedCommands { case none, live, all }
+enum OfferedCommands { case none, live, song, episode }
 
 @MainActor
 final class SystemMediaCenter: MediaCenter {
@@ -33,6 +33,14 @@ final class SystemMediaCenter: MediaCenter {
         listen(to: center.changePlaybackPositionCommand) { event in
             (event as? MPChangePlaybackPositionCommandEvent).map { .seek(to: $0.positionTime) }
         }
+        center.skipBackwardCommand.preferredIntervals = [EpisodeSkip.back as NSNumber]
+        center.skipForwardCommand.preferredIntervals = [EpisodeSkip.forward as NSNumber]
+        listen(to: center.skipBackwardCommand) { event in
+            (event as? MPSkipIntervalCommandEvent).map { .skip(by: -$0.interval) }
+        }
+        listen(to: center.skipForwardCommand) { event in
+            (event as? MPSkipIntervalCommandEvent).map { .skip(by: $0.interval) }
+        }
         offer(.none)
     }
 
@@ -49,7 +57,11 @@ final class SystemMediaCenter: MediaCenter {
 
     func offer(_ commands: OfferedCommands) {
         for (command, _) in targets { command.isEnabled = commands != .none }
-        center.changePlaybackPositionCommand.isEnabled = commands == .all
+        center.changePlaybackPositionCommand.isEnabled = commands == .song || commands == .episode
+        // The system shows these in place of "next" and "previous", which headphones still send.
+        for command in [center.skipBackwardCommand, center.skipForwardCommand] {
+            command.isEnabled = commands == .episode
+        }
     }
 
     private func listen(

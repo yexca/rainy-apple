@@ -31,8 +31,17 @@ struct AppCommands: Commands {
             Button("Previous") { player?.previous() }
                 .keyboardShortcut(.leftArrow)
                 .disabled(player?.current == nil)
-            Divider()
             if let player {
+                Divider()
+                Group {
+                    SkipButton(player: player, direction: .back)
+                        .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                    SkipButton(player: player, direction: .forward)
+                        .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                    EpisodeSpeedPicker(player: player)
+                }
+                .disabled(player.current?.isEpisode != true)
+                Divider()
                 PlaybackModeItems(player: player)
             }
         }

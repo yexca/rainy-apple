@@ -13,6 +13,7 @@ struct PlayerSettingsTests {
         settings.skipsLongTracks = false
         settings.longTrackMinutes = 25
         settings.skipsInstrumentals = false
+        settings.episodeSpeed = 1.25
         settings.repeatMode = .all
         settings.isInfinite = true
         settings.volume = 0.4
@@ -45,6 +46,12 @@ struct PlayerSettingsTests {
         #expect(settings.longTrackMinutes == 1)
         settings.longTrackMinutes = 100_000
         #expect(settings.longTrackMinutes == 600)
+        settings.episodeSpeed = 0
+        #expect(settings.episodeSpeed == 0.5)
+        settings.episodeSpeed = 100
+        #expect(settings.episodeSpeed == 3)
+        settings.episodeSpeed = .infinity
+        #expect(settings.episodeSpeed == 1)
         settings.volume = 1.2
         #expect(settings.volume == 1)
         settings.volume = .nan

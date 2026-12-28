@@ -22,6 +22,8 @@ public final class PlayerStore {
     /// What the server makes of the current entry's file; nil when the file plays as it is. Before anything is loaded,
     /// it is what would be.
     public private(set) var conversion: Transcode?
+    /// False for a station, and until it is known where an episode goes on.
+    public private(set) var canSkip = false
 
     /// The server does not answer, or there is no network. Songs play only when they are on this device, and it lasts
     /// until the server answers.
@@ -141,6 +143,8 @@ extension PlayerStore {
     public func jump(to entry: QueueEntry.ID) { send(.jump(to: entry)) }
     /// `position` counts from the start of the entry.
     public func seek(to position: TimeInterval) { send(.seek(to: position)) }
+    /// Moves by some seconds from where the entry is, back when they are negative. Does nothing unless `canSkip`.
+    public func skip(by seconds: TimeInterval) { send(.skip(by: seconds)) }
 
     public func remove(_ entries: Set<QueueEntry.ID>) { send(.remove(entries)) }
     /// Puts entries before another one, or at the end.
@@ -278,6 +282,7 @@ extension PlayerStore {
         phase = state.phase
         clock = state.clock
         conversion = state.conversion
+        canSkip = state.canSkip
         isOffline = state.isServerAway
         hasNetwork = state.hasNetwork
         isShuffled = state.queue.isShuffled
@@ -324,6 +329,7 @@ extension PlayerStore {
         case .stop: engine.stop()
         case .seek(let time): engine.seek(to: time)
         case .setGain(let gain, let ticket, let duration): engine.setGain(gain, for: ticket, over: duration)
+        case .setRate(let rate, let ticket): engine.setRate(rate, for: ticket)
         case .setVolume(let volume, let duration): engine.setVolume(volume, over: duration)
         case .show(let info): controls.show(info)
 

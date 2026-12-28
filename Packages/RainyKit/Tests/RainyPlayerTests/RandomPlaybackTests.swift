@@ -182,14 +182,16 @@ private final class Simulation {
         while problem == nil, now.uptime < end {
             let due = state.secondsUntilNextStep.map { state.now.uptime + $0 } ?? .infinity
             let isLive = if case .radio = engine.load?.source { true } else { false }
-            let engineEnds = engine.hasSound && !isLive ? now.uptime + max(0, engine.end - engine.position) : .infinity
+            let engineEnds = engine.hasSound && !isLive
+                ? now.uptime + max(0, engine.end - engine.position) / (engine.load?.rate ?? 1) : .infinity
             let next = min(end, due, engineEnds)
             let passed = next - now.uptime
             now.uptime = next
             now.date += passed
             if engine.hasSound {
-                engine.position += passed
-                play?.heard += passed
+                let rate = engine.load?.rate ?? 1
+                engine.position += passed * rate
+                play?.heard += passed * rate
             }
             if next == engineEnds { finishLoad() }
             deliverSignals()
@@ -320,7 +322,7 @@ private final class Simulation {
         func some() -> Set<QueueEntry.ID> {
             Set((0..<pick(1..<4)).compactMap { _ in ids.randomElement(using: &random) })
         }
-        switch pick(0..<44) {
+        switch pick(0..<46) {
         case 0..<4:
             return .playList(
                 newEntries(pick(1..<9)), startingAt: pick([nil, 0, 2, 7]), shuffled: pick([nil, true, false])
@@ -348,9 +350,10 @@ private final class Simulation {
             let queue = serverQueue([newTrack(), newTrack()], position: 20)
             return .serverQueue(ServerQueueContent(queue: queue, segments: [:]))
         case 40: return .takeServerQueue
+        case 41: return .skip(by: pick([-15, 30]))
         default:
             var settings = state.settings
-            switch pick(0..<8) {
+            switch pick(0..<9) {
             case 0:
                 settings.quality = pick(StreamQuality.allCases)
                 settings.meteredQuality = pick(StreamQuality.allCases)
@@ -360,6 +363,7 @@ private final class Simulation {
             case 4: settings.volume = pick([0, 0.5, 1])
             case 5: settings.replayGain = pick(ReplayGainMode.allCases)
             case 6: settings.isMuted.toggle()
+            case 7: settings.episodeSpeed = pick(PlayerSettings.episodeSpeeds)
             default: settings.skipsLongTracks.toggle()
             }
             return .change(settings)
@@ -442,6 +446,9 @@ private final class Simulation {
             engine.preload = nil
             engine.plays = false
             engine.hasSound = false
+        case .setRate(let rate, let ticket):
+            expect(engine.load?.ticket == ticket || !engine.signals.isEmpty, "Only the current load gets another rate")
+            if engine.load?.ticket == ticket { engine.load?.rate = rate }
         case .seek(let position):
             expect(position >= 0, "No position is before the start")
             engine.position = position
@@ -558,7 +565,10 @@ private final class Simulation {
         if case .loaded(let load) = state.stage {
             expect(load.wait == nil || !state.clock.isRunning, "What has sound does not wait")
             expect(state.clock.isRunning || load.wait != nil || !state.isPlaying, "What has no sound waits")
+            let speed = queue.current?.isEpisode == true ? state.settings.episodeSpeed : 1
+            expect(load.rate == speed, "Only an episode has a speed of its own")
             if engine.signals.isEmpty {
+                expect(engine.load?.rate == load.rate, "The engine plays at that rate")
                 expect(engine.load?.ticket == load.ticket, "The engine has what the player thinks")
                 expect(engine.plays == state.isPlaying, "The engine does what the listener wants")
                 expect(engine.hasSound == state.clock.isRunning, "The clock runs with the sound")
@@ -574,7 +584,7 @@ private final class Simulation {
         }
 
         if let entry = queue.current, let shown = state.shown {
-            let expected = shown.info.position + (shown.info.isPlaying ? now.uptime - shown.at : 0)
+            let expected = shown.info.position + (shown.info.isPlaying ? (now.uptime - shown.at) * shown.info.rate : 0)
             let isAtEnd = position == entry.duration
             expect(shown.info.title == entry.title, "The lock screen shows the current entry")
             expect(shown.info.isPlaying == state.clock.isRunning, "The lock screen knows whether there is sound")

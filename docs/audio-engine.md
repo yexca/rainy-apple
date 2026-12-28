@@ -86,6 +86,19 @@ the queue. This page holds the platform behavior its code depends on.
   while paused it does so on `play()`.
 - A seek past `forwardPlaybackEndTime` ends the item.
 
+## Speed
+
+- A transcode fails with -12640 of `CoreMediaErrorDomain` when it starts faster than
+  it was recorded, because it has no length. Slower is fine, and so is any speed for
+  a source with ranges. So a transcode starts at its own speed, and the engine raises
+  it once sound is heard.
+- A transcode that is sought while it plays faster gets stuck. The engine pauses it
+  before the seek and starts it as above.
+- `AVPlayer.defaultRate` holds the speed for the next `play()`; `rate` changes what
+  plays now.
+- The speed belongs to the player and not to the item. A preload with another speed,
+  such as a song after an episode, waits in a player of its own.
+
 ## Transitions
 
 - A preloaded original sits in the queue player behind the current item. Two
@@ -137,5 +150,9 @@ the queue. This page holds the platform behavior its code depends on.
   arrives.
 - The handlers that the media player framework calls for artwork and commands
   can run on any thread, so they must not inherit the main actor.
-- Previous and next are offered instead of the skip-interval commands, which
-  the lock screen would show in their place. A live stream offers no seeking.
+- The lock screen has room for one pair of commands and shows the skip intervals
+  when both are offered. So a song offers only previous and next. An episode offers
+  the intervals as well, and previous and next stay for headphones and cars. A live
+  stream offers no seeking.
+- The published speed is that of the entry. Without it, the system would count the
+  elapsed time wrong.

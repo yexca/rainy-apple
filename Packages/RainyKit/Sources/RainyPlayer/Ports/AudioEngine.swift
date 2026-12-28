@@ -37,6 +37,8 @@ public protocol AudioEngine: AnyObject {
 
     /// Moves the gain of a load, the current or the preloaded one, to a new value.
     func setGain(_ gain: Float, for ticket: LoadTicket, over duration: TimeInterval)
+    /// Changes how fast the current load plays. It does not start one that is paused.
+    func setRate(_ rate: Double, for ticket: LoadTicket)
     /// Moves the volume of everything the engine plays to a new value, 0...1.
     func setVolume(_ volume: Float, over duration: TimeInterval)
 }
@@ -59,6 +61,8 @@ public struct LoadRequest: Equatable, Sendable {
     public var fileDuration: TimeInterval
     /// Linear, 0...1. Applies to this load only, on top of the engine's volume.
     public var gain: Float
+    /// How fast it plays, 1 as it is. The pitch stays the same.
+    public var rate: Double
 
     public init(
         ticket: LoadTicket,
@@ -66,7 +70,8 @@ public struct LoadRequest: Equatable, Sendable {
         start: TimeInterval = 0,
         end: TimeInterval? = nil,
         fileDuration: TimeInterval = 0,
-        gain: Float = 1
+        gain: Float = 1,
+        rate: Double = 1
     ) {
         self.ticket = ticket
         self.source = source
@@ -74,6 +79,7 @@ public struct LoadRequest: Equatable, Sendable {
         self.end = end
         self.fileDuration = fileDuration
         self.gain = gain
+        self.rate = rate
     }
 }
 

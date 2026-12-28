@@ -38,6 +38,7 @@ final class StubEngine: AudioEngine {
     func stop() { isLoaded = false }
     func seek(to time: TimeInterval) {}
     func setGain(_ gain: Float, for ticket: LoadTicket, over duration: TimeInterval) {}
+    func setRate(_ rate: Double, for ticket: LoadTicket) {}
     func setVolume(_ volume: Float, over duration: TimeInterval) {}
 
     func report(_ signal: EngineSignal) {

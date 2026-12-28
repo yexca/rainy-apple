@@ -24,7 +24,7 @@ final class FakeEngine: AudioEngine {
 
     enum Call: Equatable {
         case load(PlaybackSource, start: TimeInterval), preload(PlaybackSource), cancelPreload
-        case play, pause, stop, seek(TimeInterval), setGain(Float), setVolume(Float)
+        case play, pause, stop, seek(TimeInterval), setGain(Float), setRate(Double), setVolume(Float)
     }
 
     private(set) var calls: [Call] = []
@@ -45,6 +45,7 @@ final class FakeEngine: AudioEngine {
     func stop() { calls.append(.stop) }
     func seek(to time: TimeInterval) { calls.append(.seek(time)) }
     func setGain(_ gain: Float, for ticket: LoadTicket, over duration: TimeInterval) { calls.append(.setGain(gain)) }
+    func setRate(_ rate: Double, for ticket: LoadTicket) { calls.append(.setRate(rate)) }
     func setVolume(_ volume: Float, over duration: TimeInterval) { calls.append(.setVolume(volume)) }
 
     func signal(_ signal: EngineSignal) {

@@ -42,6 +42,9 @@ They differ only for a song inside a longer file.
   as with *next*.
 - **Seeking** goes no further than 1 second before the end, because a stream
   that starts at the very end has no data. A station cannot be sought.
+- **Skipping** moves 15 seconds back or 30 forward, with the limits of a seek. The
+  app offers it for program episodes. It does nothing while the bookmark of the
+  episode is not read yet, because the new position would win over it.
 - **Removing** the current entry moves to the one that took its place, or to
   the new last one, and keeps playing or paused.
 - **Shuffle** puts the current entry first and the others in random order.
@@ -98,7 +101,7 @@ after the song it followed, but none before the current entry.
 - While the player is [offline](#offline), only downloads and stations load.
 - An episode whose bookmark cannot be read starts where this device last knew
   it to be, else at its start.
-- **Preload**: 20 seconds before the entry ends, what plays after it is
+- **Preload**: 20 seconds of listening before the entry ends, what plays after it is
   buffered, so the engine moves on without a gap. With repeat-one that is the
   same entry again. Nothing is preloaded for or after a radio station, before a
   program episode, whose bookmark is read first, when the setting is off, or
@@ -113,6 +116,16 @@ after the song it followed, but none before the current entry.
   already costs nothing more.
 - **Radio** plays the station's own stream at the live edge. Pausing unloads
   it.
+
+## Speed
+
+- Program episodes play at the speed the listener chose, from 0.75 to 2 times.
+  Everything else plays as it was recorded. The speed is one setting for all
+  episodes and changes at once.
+- What is counted in the recording stays so: positions, bookmarks, and the half of an
+  episode that makes a play. What the listener waits for is counted on the clock:
+  the timers, the preload, and the end of an entry.
+- The web player has no speed.
 
 ## Failures
 
@@ -203,8 +216,8 @@ a station.
 - **Now playing** when an entry's first sound is heard.
 - **A play** after half of the track or 4 minutes of listening, whichever is
   less, or 4 minutes when the length is unknown, with the time it started. Only
-  time with sound counts: a seek, a pause, and a stall do not. Each repetition
-  is a new play.
+  time with sound counts: a seek, a pause, and a stall do not. At another
+  [speed](#speed), it is the time in the recording. Each repetition is a new play.
 - Radio and segments report neither.
 - Plays and bookmarks are written to the device first and sent from there. How
   they reach the server, also after a time without one, is in
