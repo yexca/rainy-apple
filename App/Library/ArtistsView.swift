@@ -55,9 +55,9 @@ struct ArtistsView: View {
         } else {
             PageList {
                 ForEach(sections) { section in
-                    Section {
+                    PageSection {
                         ForEach(section.artists) { ArtistRow(artist: $0) }
-                    } header: {
+                    } title: {
                         Text(section.letter).foregroundStyle(.sectionTitle)
                     }
                     .sectionIndexLabel(Text(section.letter))

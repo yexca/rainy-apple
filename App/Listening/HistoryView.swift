@@ -18,12 +18,12 @@ struct HistoryView: View {
                         .listRowInsets(.vertical, 0)
                 }
                 ForEach(model.historyDays) { day in
-                    Section {
+                    PageSection {
                         ForEach(day.plays) { play in
                             HistoryRow(play: play)
                                 .onAppear { Task { await list.appeared(play) } }
                         }
-                    } header: {
+                    } title: {
                         Text(title(of: day.day))
                             .font(.headline)
                             .foregroundStyle(.sectionTitle)

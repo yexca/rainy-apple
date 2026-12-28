@@ -10,7 +10,7 @@ struct RecentSearchesView: View {
             ContentUnavailableView("Search Your Library", systemImage: "magnifyingglass")
         } else {
             PageList {
-                Section {
+                PageSection {
                     ForEach(account.searches.texts, id: \.self) { text in
                         Button { choose(text) } label: {
                             Label(text, systemImage: "clock.arrow.circlepath")
@@ -21,14 +21,11 @@ struct RecentSearchesView: View {
                         .swipeActions { removeButton(text) }
                         .contextMenu { removeButton(text) }
                     }
-                } header: {
-                    HStack {
-                        Text("Recent Searches")
-                            .foregroundStyle(.sectionTitle)
-                        Spacer()
-                        Button("Clear") { account.searches.clear() }
-                            .buttonStyle(.borderless)
-                    }
+                } title: {
+                    Text("Recent Searches").foregroundStyle(.sectionTitle)
+                } accessory: {
+                    Button("Clear") { account.searches.clear() }
+                        .buttonStyle(.borderless)
                 }
                 CompanionRoom()
             }

@@ -15,7 +15,7 @@ struct ShowEpisodes: View {
                 .listRowSeparator(.hidden)
             if show.hasSeveralYears {
                 ForEach(show.years) { year in
-                    Section { rows(of: year.episodes) } header: { title(of: year) }
+                    PageSection { rows(of: year.episodes) } title: { title(of: year) }
                 }
             } else if show.isDated {
                 rows(of: show.episodes)

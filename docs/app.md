@@ -534,6 +534,10 @@ go to the sidebar behind it.
   a cover gives another one.
 - `ProminentFill` is the fill of a prominent button. White text on the accent
   color is hard to read in the dark appearance.
+- A section with a title in a `PageList` is a `PageSection`. On an iPhone and an
+  iPad, its title scrolls away with the rows. The header of a `Section` would stay
+  at the top without a background, on the covers of the rows below, and take their
+  taps. On a Mac, the system gives it a background, so there it stays.
 - Every size of text works. With the accessibility sizes, headers and rows
   stack, and Now Playing leaves out the title when it shows a panel.
 - Every symbol button has a label, and a state is never shown by color alone.

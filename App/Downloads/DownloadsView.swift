@@ -56,13 +56,13 @@ private struct DownloadedSongs: View {
 
     var body: some View {
         if !songs.isEmpty {
-            Section {
+            PageSection {
                 ForEach(songs) { song in
                     DownloadedSongRow(song: song) {
                         account.play(songs.map(\.track), from: songs.firstIndex { $0.id == song.id })
                     }
                 }
-            } header: {
+            } title: {
                 Text(title)
                     .font(.headline)
                     .foregroundStyle(.sectionTitle)

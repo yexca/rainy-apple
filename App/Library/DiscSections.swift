@@ -11,7 +11,7 @@ struct DiscSections<Row: View>: View {
         let discs = Disc.discs(of: tracks)
         if discs.count > 1 {
             ForEach(discs) { disc in
-                Section { ForEach(disc.tracks, content: row) } header: { DiscTitle(disc: disc) }
+                PageSection { ForEach(disc.tracks, content: row) } title: { DiscTitle(disc: disc) }
             }
         } else {
             ForEach(tracks, content: row)

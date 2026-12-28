@@ -12,41 +12,41 @@ struct SearchResults: View {
     var body: some View {
         PageList {
             if !result.artists.isEmpty {
-                Section {
+                PageSection {
                     ForEach(result.artists) { artist in
                         NavigationLink(value: Destination.artist(artist.id)) { ArtistLabel(artist: artist) }
                     }
-                } header: {
+                } title: {
                     Text("Artists").foregroundStyle(.sectionTitle)
                 }
             }
             if !result.albums.isEmpty {
-                Section {
+                PageSection {
                     AlbumShelf(albums: result.albums, isInList: true)
                         .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
                         .listRowSeparator(.hidden)
-                } header: {
+                } title: {
                     Text("Albums").foregroundStyle(.sectionTitle)
                 }
             }
             if !playlists.isEmpty {
-                Section {
+                PageSection {
                     ForEach(playlists) { playlist in
                         NavigationLink(value: Destination.playlist(playlist.id)) { PlaylistLabel(playlist: playlist) }
                     }
-                } header: {
+                } title: {
                     Text("Playlists").foregroundStyle(.sectionTitle)
                 }
             }
             if !result.tracks.isEmpty {
-                Section {
+                PageSection {
                     ForEach(result.tracks) { track in
                         SongRow(track: track, page: nil) {
                             keep()
                             account.play(result.tracks, from: result.tracks.firstIndex { $0.id == track.id })
                         }
                     }
-                } header: {
+                } title: {
                     Text("Songs").foregroundStyle(.sectionTitle)
                 }
             }
