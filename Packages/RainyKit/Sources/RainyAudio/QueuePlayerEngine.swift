@@ -461,14 +461,14 @@ public final class QueuePlayerEngine: AudioEngine {
             onSignal?(load.request.ticket, .received)
         case .ended:
             guard load === current else { return }
-            if load.brokeOff { fail(load, .unreachable) } else { end(load) }
+            if load.brokeOff { fail(load, .unreachable, at: load.endPosition) } else { end(load) }
         case .failed(let failure):
-            fail(load, failure)
+            fail(load, failure, at: load.position)
         }
     }
 
     private func end(_ load: Load) {
-        let position = load.position
+        let position = load.endPosition
         reset()
         switch upcoming {
         case .queued(let next, let queue):
@@ -509,8 +509,7 @@ public final class QueuePlayerEngine: AudioEngine {
         onSignal?(next.ticket, .playing(at: current.position))
     }
 
-    private func fail(_ load: Load, _ failure: EngineFailure) {
-        let position = load.position
+    private func fail(_ load: Load, _ failure: EngineFailure, at position: TimeInterval) {
         if load === current {
             // What was preloaded must not start by itself now.
             stop()

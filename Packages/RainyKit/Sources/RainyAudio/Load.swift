@@ -58,6 +58,14 @@ final class Load {
         return time.isFinite ? origin + max(time, 0) : start
     }
 
+    /// File time at which the item ended. Its clock runs on past the sound while the machine stalls.
+    var endPosition: TimeInterval {
+        // Only a source with ranges has a duration. What has arrived is known up to half a second late.
+        let sound = item.duration.isNumeric ? item.duration : item.loadedTimeRanges.map(\.timeRangeValue.end).max()
+        let ends = [sound, item.forwardPlaybackEndTime].compactMap(\.self).filter(\.isNumeric)
+        return min(position, ends.min().map { origin + $0.seconds } ?? .infinity)
+    }
+
     /// Makes the item end at a file time; nil for the end of the file. One that is already past it ends at once.
     func stop(at end: TimeInterval?) {
         item.forwardPlaybackEndTime = end.map(itemTime) ?? .invalid

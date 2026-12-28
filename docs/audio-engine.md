@@ -52,13 +52,17 @@ the queue. This page holds the platform behavior its code depends on.
   interruption is reported as one. After quick pausing and playing the queue
   player goes through the changes once more, up to half a second later and
   longer on a busy machine.
+- An item's clock runs on past the end of the sound while the machine stalls. So
+  an end is reported no later than the duration, or than what has arrived when
+  there is none.
 
 ## Broken Connections
 
 - A transcode whose connection closes ends like a finished one:
   `didPlayToEndTime` without an error. The engine compares the position with
   the length the server gave and reports a stream that ends more than 3
-  seconds early as unreachable.
+  seconds early as unreachable. It compares the clock, because what has arrived
+  is known up to half a second late.
 - A transcode whose connection is reset stalls, and neither an end nor an error
   follows.
 - An original whose connection breaks is requested again by the system, but
