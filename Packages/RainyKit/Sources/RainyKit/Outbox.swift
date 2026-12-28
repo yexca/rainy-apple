@@ -48,8 +48,8 @@ public final class Outbox {
     @ObservationIgnored private var unsaved: Set<Change.ID> = []
     /// Changes with an answer that the database still has. The next start of the app would send them again.
     @ObservationIgnored private var answered: [Change] = []
-    /// The last position that was sent from here, whether or not an answer came.
-    @ObservationIgnored private var sentPositions: [Track.ID: Int64] = [:]
+    /// The positions that were sent from here, whether or not an answer came. Each can be the last one that arrived.
+    @ObservationIgnored private var sentPositions: [Track.ID: Set<Int64>] = [:]
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var isSignedOut = false
     @ObservationIgnored private var isStopped = false
@@ -230,7 +230,7 @@ public final class Outbox {
                 try await client.send(.star(type: type, [id], isOn), within: Self.limit)
                 note(isOn, for: Waiting.Star(type: type, id: id))
             case .position(let track, let milliseconds?):
-                sentPositions[track] = milliseconds
+                sentPositions[track, default: []].insert(milliseconds)
                 _ = try await client.send(.setBookmark(track, positionMs: milliseconds), within: Self.limit)
                 note(milliseconds, in: track)
             case .position(let track, nil):
@@ -271,7 +271,8 @@ public final class Outbox {
                   date > change.occurredAt
             else { return nil }
             // One that was sent from here may have arrived late, or the server's clock is ahead.
-            guard bookmark.positionMs == milliseconds || bookmark.positionMs != sentPositions[track] else { return nil }
+            let isOwn = sentPositions[track]?.contains(bookmark.positionMs) == true
+            guard bookmark.positionMs == milliseconds || !isOwn else { return nil }
             note(bookmark.positionMs, in: track)
             // The listener may have gone on here in the meantime.
             if changes.contains(where: { $0.id == change.id }) { keep([track: bookmark.positionMs]) }

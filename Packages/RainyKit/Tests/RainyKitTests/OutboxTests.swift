@@ -444,6 +444,27 @@ struct OutboxTests {
         await run.end()
     }
 
+    /// Only the first one arrived, and its answer was lost. The next one was sent as well, without an answer.
+    @Test func whatTheServerHasCanBeAnyOfTheOwnPositions() async throws {
+        intercept("/api/bookmarks/e1", times: 1) { [rainy, time] _, reply in
+            let date = (time.now + 90).millisecondsSince1970
+            rainy.change { ($0.bookmarks["e1"], $0.bookmarkDates["e1"]) = (30_000, date) }
+            rainy.server.isOffline = true
+            reply.cut()
+        }
+        let run = try start()
+        await run.outbox.add(.position("e1", milliseconds: 30_000))
+        await run.outbox.flush()
+        await run.outbox.add(.position("e1", milliseconds: 45_000))
+        await run.outbox.flush()
+        time.pass(120)
+        rainy.server.isOffline = false
+        await run.outbox.flush()
+        #expect(rainy.now.bookmarks["e1"] == 45_000)
+        #expect(run.answers == [.taken])
+        await run.end()
+    }
+
     @Test func aFreshPositionIsSentWithoutAQuestion() async throws {
         let date = (time.now + 1000).millisecondsSince1970
         rainy.change { ($0.bookmarks["e1"], $0.bookmarkDates["e1"]) = (90_000, date) }
