@@ -19,6 +19,8 @@ struct PanelView: View {
                 Color.black
                 LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 24)
             }
+            // As wide as what it covers.
+            .padding(.horizontal, -16)
         }
     }
 }
