@@ -30,7 +30,8 @@ public enum AlbumSort: String, ListSort {
         }
         return AlbumQuery(
             text: filter.text, sort: sort, order: self == .random ? nil : order, seed: self == .random ? seed : nil,
-            genre: filter.genre, starred: filter.isStarred
+            genre: filter.genre, fromYear: filter.years?.lowerBound, toYear: filter.years?.upperBound,
+            starred: filter.isStarred
         )
     }
 }
@@ -58,7 +59,8 @@ public enum SongSort: String, ListSort {
         case .starred: .starred
         }
         return TrackQuery(
-            text: filter.text, sort: sort, order: order, genre: filter.genre, starred: filter.isStarred
+            text: filter.text, sort: sort, order: order, genre: filter.genre,
+            fromYear: filter.years?.lowerBound, toYear: filter.years?.upperBound, starred: filter.isStarred
         )
     }
 }

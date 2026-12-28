@@ -22,6 +22,7 @@ struct FilterMenu: View {
                     if let genre = filter.genre { Text(genre) }
                 }
             }
+            if let decades = filter.decades.value, !decades.isEmpty { YearMenu(filter: filter, decades: decades) }
             if isActive {
                 Divider()
                 Button("Clear Filters", systemImage: "xmark") { filter.clear() }

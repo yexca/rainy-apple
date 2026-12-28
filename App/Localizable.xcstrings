@@ -215,6 +215,22 @@
         }
       }
     },
+    "%@s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 年代"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@年代"
+          }
+        }
+      }
+    },
     "%lld albums" : {
       "localizations" : {
         "en" : {
@@ -1335,6 +1351,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "すべての曲を削除しました"
+          }
+        }
+      }
+    },
+    "All Years" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部年份"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての年"
           }
         }
       }
@@ -7467,6 +7499,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "離席時に停止"
+          }
+        }
+      }
+    },
+    "Whole Decade" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整个年代"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この年代すべて"
           }
         }
       }

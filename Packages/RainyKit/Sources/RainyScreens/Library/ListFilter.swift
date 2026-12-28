@@ -7,10 +7,12 @@ public struct ListFilter: Hashable, Sendable {
     public var text: String
     /// The name of a genre.
     public var genre: String?
+    /// One year, or the ones of a decade. A song or an album without a year is in none.
+    public var years: ClosedRange<Int>?
     public var isStarred: Bool
 
-    public init(text: String = "", genre: String? = nil, isStarred: Bool = false) {
-        (self.text, self.genre, self.isStarred) = (text, genre, isStarred)
+    public init(text: String = "", genre: String? = nil, years: ClosedRange<Int>? = nil, isStarred: Bool = false) {
+        (self.text, self.genre, self.years, self.isStarred) = (text, genre, years, isStarred)
     }
 
     public var isEmpty: Bool { self == ListFilter() }
@@ -22,11 +24,20 @@ public protocol ListQuery: Hashable, Sendable {
 }
 
 extension AlbumQuery: ListQuery {
-    public var filter: ListFilter { ListFilter(text: text, genre: genre, isStarred: starred) }
+    public var filter: ListFilter {
+        ListFilter(text: text, genre: genre, years: years(from: fromYear, to: toYear), isStarred: starred)
+    }
 }
 
 extension TrackQuery: ListQuery {
-    public var filter: ListFilter { ListFilter(text: text, genre: genre, isStarred: starred) }
+    public var filter: ListFilter {
+        ListFilter(text: text, genre: genre, years: years(from: fromYear, to: toYear), isStarred: starred)
+    }
+}
+
+private func years(from first: Int?, to last: Int?) -> ClosedRange<Int>? {
+    guard let first, let last, first <= last else { return nil }
+    return first...last
 }
 
 extension ArtistQuery: ListQuery {
@@ -46,7 +57,7 @@ extension Account {
     }
 }
 
-/// Where a genre has to occur to be of use.
+/// Where a genre or a year has to occur to be of use.
 public enum GenreUse: Sendable {
     case albums, songs
 }

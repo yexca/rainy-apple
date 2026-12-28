@@ -149,14 +149,19 @@ opened on top of it, for each place.
 ### Filters
 
 - The server filters and sorts, because a list is loaded page by page.
-  `ListFilter` holds the text, the genre, and whether only favorites count, and
-  each sort order turns it into a query.
+  `ListFilter` holds the text, the genre, the years, and whether only favorites
+  count, and each sort order turns it into a query.
 - The text counts when the listener has not typed for 250 ms, everything else at
   once. The list from before stays until the next one is there, so an empty list
   is worded for the query it belongs to (`PagedList.query`).
 - A filter ends when its page closes. The order of a list is remembered.
 - The genres come from the server, only those with an album or a song for the
   list. When they cannot be loaded, the list works without them.
+- Albums and songs can be narrowed down to a decade or to one of its years. The
+  server has no list of years, so the app asks for the oldest and the newest and
+  offers the decades from one to the other, some of which may be empty. Years
+  before 1900 and after 2099 are mistakes in a tag and make no decade. What has no
+  year is in none, and artists have no year.
 - A list of favorites loads again after every star.
 - Artists by name come at once, in groups with a letter index. In another order,
   or with a filter, they are a plain list with pages. `ArtistsModel` changes from

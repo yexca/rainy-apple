@@ -10,10 +10,14 @@ struct ListFilterTests {
         (ListFilter(), ["sort=recent", "order=desc"]),
         (ListFilter(text: "rain"), ["q=rain", "sort=recent", "order=desc"]),
         (ListFilter(genre: "J-Pop"), ["sort=recent", "order=desc", "genre=J-Pop"]),
+        (ListFilter(years: 1990...1999), ["sort=recent", "order=desc", "fromYear=1990", "toYear=1999"]),
+        (ListFilter(years: 2004...2004), ["sort=recent", "order=desc", "fromYear=2004", "toYear=2004"]),
         (ListFilter(isStarred: true), ["sort=recent", "order=desc", "starred=true"]),
         (
-            ListFilter(text: "rain", genre: "J-Pop", isStarred: true),
-            ["q=rain", "sort=recent", "order=desc", "genre=J-Pop", "starred=true"]
+            ListFilter(text: "rain", genre: "J-Pop", years: 1990...1999, isStarred: true),
+            [
+                "q=rain", "sort=recent", "order=desc", "genre=J-Pop", "fromYear=1990", "toYear=1999", "starred=true",
+            ]
         ),
     ])
     func everyFilterReachesTheServer(filter: ListFilter, expected: [String]) throws {
@@ -68,11 +72,12 @@ struct ListFilterTests {
     @Test func theOtherFiltersCountAtOnce() async {
         let model = ListFilterModel(pause: .zero)
         model.genre = "Jazz"
+        model.years = 1990...1999
         model.isStarred = true
-        #expect(model.filter == ListFilter(genre: "Jazz", isStarred: true))
+        #expect(model.filter == ListFilter(genre: "Jazz", years: 1990...1999, isStarred: true))
         model.text = " rain "
         await model.applyText()
-        #expect(model.filter == ListFilter(text: "rain", genre: "Jazz", isStarred: true))
+        #expect(model.filter == ListFilter(text: "rain", genre: "Jazz", years: 1990...1999, isStarred: true))
     }
 
     @Test func clearingDoesNotWait() async {
@@ -80,6 +85,7 @@ struct ListFilterTests {
         model.text = "rain"
         await model.applyText()
         model.genre = "Jazz"
+        model.years = 2004...2004
         model.clear()
         #expect(model.text.isEmpty)
         #expect(model.filter.isEmpty)
@@ -101,5 +107,19 @@ struct ListFilterTests {
         #expect(genres.names(for: .songs) == ["Ambient", "Électro"])
         #expect(genres.names(for: .songs, matching: " elec") == ["Électro"])
         #expect(genres.names(for: .songs, matching: "jazz").isEmpty)
+    }
+
+    // MARK: Years
+
+    @Test func decadesHaveTheYearsTheLibraryCanHave() {
+        let decades = Decade.all(from: 1998, to: 2011)
+        #expect(decades.map(\.start) == [2010, 2000, 1990])
+        #expect(decades.map(\.range) == [2010...2019, 2000...2009, 1990...1999])
+        #expect(decades.map(\.years) == [[2011, 2010], Array((2000...2009).reversed()), [1999, 1998]])
+    }
+
+    @Test func aSingleYearLeavesNothingToChoose() {
+        #expect(Decade.all(from: 2004, to: 2004).isEmpty)
+        #expect(Decade.all(from: 2000, to: 2001).map(\.years) == [[2001, 2000]])
     }
 }

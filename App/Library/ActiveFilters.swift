@@ -6,7 +6,7 @@ struct ActiveFilters: View {
     let filter: ListFilterModel
 
     var body: some View {
-        if filter.isStarred || filter.genre != nil {
+        if filter.isStarred || filter.genre != nil || filter.years != nil {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     if filter.isStarred {
@@ -14,6 +14,9 @@ struct ActiveFilters: View {
                     }
                     if let genre = filter.genre {
                         chip(Text(genre), "guitars") { filter.genre = nil }
+                    }
+                    if let years = filter.years {
+                        chip(Text(years.title), "calendar") { filter.years = nil }
                     }
                 }
                 .pageMargins(.horizontal)

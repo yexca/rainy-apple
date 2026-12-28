@@ -45,6 +45,8 @@ private struct FiltersList: ViewModifier {
         return filter.genre != nil || !genres.names(for: use).isEmpty
     }
 
+    private var offersYears: Bool { filter.years != nil || filter.decades.value?.isEmpty == false }
+
     func body(content: Content) -> some View {
         content
             // What says that nothing matches is smaller than the page, and the filters stay at the top.
@@ -53,7 +55,7 @@ private struct FiltersList: ViewModifier {
             .safeAreaInset(edge: .top, spacing: 0) { ActiveFilters(filter: filter) }
             .toolbar {
                 // A demo server has no favorites.
-                if offersGenres || !account.isReadOnly {
+                if offersGenres || offersYears || !account.isReadOnly {
                     ToolbarItem(placement: .primaryAction) {
                         FilterMenu(filter: filter, offersGenres: offersGenres) {
                             navigator.genreChoice = GenreChoice(for: filter, of: use)
@@ -62,5 +64,6 @@ private struct FiltersList: ViewModifier {
                 }
             }
             .task(id: account.version) { await filter.loadGenres(from: account) }
+            .task(id: account.version) { await filter.loadDecades(for: use, from: account) }
     }
 }

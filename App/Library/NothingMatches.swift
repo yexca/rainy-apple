@@ -9,7 +9,7 @@ struct NothingMatches: View {
 
     var body: some View {
         BlankPage(title: title, symbol: symbol, pose: .lost) {
-            if filter.genre == nil, !filter.isStarred {
+            if filter.genre == nil, filter.years == nil, !filter.isStarred {
                 Text("Try a different name.")
             } else {
                 Text("Try removing a filter.")
