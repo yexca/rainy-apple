@@ -369,6 +369,16 @@ struct PlayerStoreTests {
         #expect(store.settings == expected)
     }
 
+    @Test func itIsKnownWhetherTheServerConverts() {
+        let store = store()
+        store.play([track("a")])
+        #expect(store.conversion == nil)
+        store.settings.quality = .kbps128
+        #expect(store.conversion == nil, "It plays on as it is")
+        store.play([track("b")])
+        #expect(store.conversion == Transcode(format: .mp3, bitrate: 128))
+    }
+
     @Test func activityOnlyMattersWhileItsTimerIsOn() {
         let store = store()
         store.noteActivity()

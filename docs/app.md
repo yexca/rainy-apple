@@ -438,6 +438,10 @@ are a sheet.
   cover](#colors-from-covers), so it always uses the dark appearance. The colors
   flow while the music plays and rest where they are in a pause, when the cover
   is a little smaller, too.
+- A label under the progress says what is heard, such as "Lossless", and opens
+  the details: the format, the bit rate, and what the file has when the server
+  converts it. It is about what was loaded, so a new choice in the settings shows
+  with the next load. A station has none.
 - The Mac app plays on without a window, and saves before it ends.
 
 ### Lyrics

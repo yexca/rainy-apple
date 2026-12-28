@@ -19,6 +19,9 @@ public final class PlayerStore {
     public private(set) var phase = PlaybackPhase.empty
     /// Where the current entry is. It does not change while playback goes on: ask it for the position when drawing.
     public private(set) var clock = PlaybackClock()
+    /// What the server makes of the current entry's file; nil when the file plays as it is. Before anything is loaded,
+    /// it is what would be.
+    public private(set) var conversion: Transcode?
 
     /// The server does not answer, or there is no network. Songs play only when they are on this device, and it lasts
     /// until the server answers.
@@ -271,6 +274,7 @@ extension PlayerStore {
         isPlaying = state.isPlaying
         phase = state.phase
         clock = state.clock
+        conversion = state.conversion
         isOffline = state.isServerAway
         hasNetwork = state.hasNetwork
         isShuffled = state.queue.isShuffled

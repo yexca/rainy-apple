@@ -40,12 +40,15 @@ struct PlaybackProgress: View {
                 slider
                 HStack {
                     Text(position.clockText)
-                    Spacer()
-                    if duration > 0 { Text(verbatim: "-" + max(0, duration - position).clockText) }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityHidden(true)
+                    if let track = player.current?.track { SoundBadge(track: track, conversion: player.conversion) }
+                    Text(verbatim: duration > 0 ? "-" + max(0, duration - position).clockText : "")
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityHidden(true)
                 }
                 .font(.caption)
                 .foregroundStyle(.quiet)
-                .accessibilityHidden(true)
             }
         case .inline:
             HStack(spacing: 8) {

@@ -1019,6 +1019,22 @@
         }
       }
     },
+    "%lld-bit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 位"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ビット"
+          }
+        }
+      }
+    },
     "15 More Minutes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1883,6 +1899,22 @@
         }
       }
     },
+    "Converted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已转码"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変換"
+          }
+        }
+      }
+    },
     "Corner Companion" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2471,6 +2503,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "少"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ファイル"
           }
         }
       }
@@ -3191,6 +3239,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最長連続: %lld 日"
+          }
+        }
+      }
+    },
+    "Lossless" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无损"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロスレス"
           }
         }
       }
@@ -4647,6 +4711,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "プレーヤー"
+          }
+        }
+      }
+    },
+    "Playing As" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实际播放"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中の形式"
           }
         }
       }
@@ -6109,6 +6189,22 @@
         }
       }
     },
+    "Sound Quality" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音质"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音質"
+          }
+        }
+      }
+    },
     "Started" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6505,6 +6601,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "このデバイスの再生キュー、カバー画像、最近の検索、ダウンロードした曲は削除されます。"
+          }
+        }
+      }
+    },
+    "The server converts this song because of the quality in Settings, or because this device can’t play the file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于设置中的音质上限，或这台设备无法播放该文件，服务器对这首歌做了转码。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定の音質、またはこのデバイスで再生できない形式のため、サーバーがこの曲を変換しています。"
           }
         }
       }

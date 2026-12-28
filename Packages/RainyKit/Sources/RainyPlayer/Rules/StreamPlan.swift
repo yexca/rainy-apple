@@ -35,7 +35,7 @@ extension PlaybackSource {
 
 extension Track {
     /// The server's own rule (`transcode.IsLossless`).
-    var isLossless: Bool {
+    public var isLossless: Bool {
         if Self.losslessSuffixes.contains(suffix.lowercased()) { return true }
         let codec = codec.lowercased()
         if Self.losslessCodecs.contains(where: codec.contains) { return true }

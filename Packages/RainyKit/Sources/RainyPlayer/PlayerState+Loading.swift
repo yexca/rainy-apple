@@ -115,6 +115,17 @@ extension PlayerState {
         )
     }
 
+    /// What the server makes of the current entry's file: as it is loaded, or as it would be.
+    var conversion: Transcode? {
+        let source = if case .loaded(let load) = stage {
+            load.source
+        } else {
+            queue.current.flatMap { source(for: $0, at: clock.anchor) }
+        }
+        guard case .transcode(_, let conversion, _) = source else { return nil }
+        return conversion
+    }
+
     private func source(for entry: QueueEntry, at position: TimeInterval, fromServer: Bool = false) -> PlaybackSource? {
         if case .station(let station) = entry.content { return URL(string: station.streamUrl).map { .radio($0) } }
         guard let track = entry.track else { return nil }

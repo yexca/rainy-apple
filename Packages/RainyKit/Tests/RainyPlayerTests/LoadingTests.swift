@@ -56,6 +56,19 @@ struct LoadingTests {
         ])
     }
 
+    @Test func whatWouldBePlayedIsKnownBeforeItIsLoaded() {
+        let player = Player()
+        #expect(player.state.conversion == nil)
+        player.start(songs("a", "b"))
+        player.send(.pause)
+        player.send(.next)
+        #expect(player.state.conversion == nil)
+        player.change { $0.quality = .kbps192 }
+        #expect(player.state.conversion == Transcode(format: .mp3, bitrate: 192))
+        player.send(.playList([station()], startingAt: 0, shuffled: nil))
+        #expect(player.state.conversion == nil)
+    }
+
     @Test func aFileTheEngineCannotPlayIsTranscoded() {
         let player = Player(canPlay: { $0.suffix != "ape" })
         player.send(.playList([QueueEntry(track("a") { $0.suffix = "ape" })], startingAt: 0, shuffled: nil))
