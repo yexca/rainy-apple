@@ -36,7 +36,8 @@ extension PlayerState {
 
         case .signal(let ticket, let signal): receive(signal, for: ticket)
         case .system(let event): receive(event)
-        case .networkChanged(let isAvailable): networkChanged(isAvailable: isAvailable)
+        case .networkChanged(let isAvailable, let isMetered):
+            networkChanged(isAvailable: isAvailable, isMetered: isMetered)
         case .connectionMayBeBack: askServer()
         case .enteredBackground: saveEverything()
         case .timePassed: break

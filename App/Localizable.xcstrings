@@ -3547,6 +3547,22 @@
         }
       }
     },
+    "Networks in Low Data Mode count as personal hotspots. A change applies from the next song on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启了低数据模式的网络也算作个人热点。更改从下一首歌开始生效。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省データモードのネットワークもインターネット共有として扱います。変更は次の曲から適用されます。"
+          }
+        }
+      }
+    },
     "New Playlist" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4491,6 +4507,22 @@
         }
       }
     },
+    "Personal hotspots and networks in Low Data Mode count as cellular. A change applies from the next song on." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个人热点和开启了低数据模式的网络也算作蜂窝网络。更改从下一首歌开始生效。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネット共有と省データモードのネットワークもモバイル通信として扱います。変更は次の曲から適用されます。"
+          }
+        }
+      }
+    },
     "Picked for You" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4983,6 +5015,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音質"
+          }
+        }
+      }
+    },
+    "Quality over Cellular" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蜂窝网络下的音质"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モバイル通信時の音質"
+          }
+        }
+      }
+    },
+    "Quality over Personal Hotspots" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "个人热点下的音质"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネット共有時の音質"
+          }
+        }
+      }
+    },
+    "Quality over Wi-Fi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 下的音质"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 接続時の音質"
           }
         }
       }

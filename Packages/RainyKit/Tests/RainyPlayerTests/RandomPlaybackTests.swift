@@ -300,7 +300,7 @@ private final class Simulation {
     private func changeConnection() {
         if pick(0..<2) == 0 { return isServerUp.toggle() }
         hasNetwork = pick([true, false])
-        send(.networkChanged(isAvailable: hasNetwork))
+        send(.networkChanged(isAvailable: hasNetwork, isMetered: pick([true, false])))
     }
 
     /// Downloads come, go, and break. The player hears nothing of it.
@@ -351,7 +351,9 @@ private final class Simulation {
         default:
             var settings = state.settings
             switch pick(0..<8) {
-            case 0: settings.quality = pick(StreamQuality.allCases)
+            case 0:
+                settings.quality = pick(StreamQuality.allCases)
+                settings.meteredQuality = pick(StreamQuality.allCases)
             case 1: settings.repeatMode = pick(RepeatMode.allCases)
             case 2: settings.isInfinite.toggle()
             case 3: settings.preloadsNext.toggle()

@@ -102,7 +102,7 @@ extension PlayerState {
 
     /// Nil for a station without a usable address. `position` is an entry time.
     private mutating func request(for entry: QueueEntry, at position: TimeInterval) -> LoadRequest? {
-        guard let source = source(for: entry, at: position) else { return nil }
+        guard let source = source(for: entry, at: position, isMetered: isMetered) else { return nil }
         tickets += 1
         let fileDuration = entry.track?.duration ?? 0
         return LoadRequest(
@@ -120,17 +120,19 @@ extension PlayerState {
         let source = if case .loaded(let load) = stage {
             load.source
         } else {
-            queue.current.flatMap { source(for: $0, at: clock.anchor) }
+            queue.current.flatMap { source(for: $0, at: clock.anchor, isMetered: isMetered) }
         }
         guard case .transcode(_, let conversion, _) = source else { return nil }
         return conversion
     }
 
-    private func source(for entry: QueueEntry, at position: TimeInterval, fromServer: Bool = false) -> PlaybackSource? {
+    private func source(
+        for entry: QueueEntry, at position: TimeInterval, isMetered: Bool, fromServer: Bool = false
+    ) -> PlaybackSource? {
         if case .station(let station) = entry.content { return URL(string: station.streamUrl).map { .radio($0) } }
         guard let track = entry.track else { return nil }
         let plan = StreamPlan(
-            quality: settings.quality,
+            quality: isMetered ? settings.meteredQuality : settings.quality,
             format: settings.transcodeFormat,
             localFile: fromServer ? nil : file(of: track),
             isPlayable: !undecodable.contains(track.id) && canPlay(track)
@@ -176,14 +178,18 @@ extension PlayerState {
         }
         guard clock.isRunning, let due = preloadPosition, due.isDue(at: position), let next = preloadable,
               let request = request(for: next, at: 0) else { return }
-        preload = Preload(entry: next.id, load: Load(request))
+        preload = Preload(entry: next.id, isMetered: isMetered, load: Load(request))
         emit(.preload(request))
     }
 
     private func isStillNext(_ ready: Preload) -> Bool {
         guard let next = preloadable, next.id == ready.entry else { return false }
-        // A download that is complete by now is no reason to start over right before the entry plays.
-        return source(for: next, at: 0, fromServer: !ready.load.source.isFile) == ready.load.source
+        // Neither a download that is complete by now nor another network is a reason to start over right before the
+        // entry plays.
+        let source = source(
+            for: next, at: 0, isMetered: ready.isMetered, fromServer: !ready.load.source.isFile
+        )
+        return source == ready.load.source
     }
 }
 

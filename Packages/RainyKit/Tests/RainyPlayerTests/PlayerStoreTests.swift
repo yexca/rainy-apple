@@ -360,12 +360,14 @@ struct PlayerStoreTests {
         #expect(!store.isMuted, "Moving the slider unmutes")
         #expect(store.volume == 0.6)
         store.settings.quality = .kbps128
+        store.settings.meteredQuality = .kbps192
 
         var expected = PlayerSettings()
         expected.repeatMode = .all
         expected.isInfinite = true
         expected.volume = 0.6
         expected.quality = .kbps128
+        expected.meteredQuality = .kbps192
         #expect(store.settings == expected)
     }
 

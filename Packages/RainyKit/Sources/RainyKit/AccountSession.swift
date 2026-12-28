@@ -158,7 +158,11 @@ public final class AccountSession {
             await player.restore()
         }
         watchingNetwork = Task { [weak self] in
-            for await path in NWPathMonitor() { self?.networkChanged(isAvailable: path.status == .satisfied) }
+            for await path in NWPathMonitor() {
+                self?.networkChanged(
+                    isAvailable: path.status == .satisfied, isMetered: path.isExpensive || path.isConstrained
+                )
+            }
         }
         outbox.onAnswer = { [weak self] in self?.hear($1, to: $0) }
         outbox.onSignedOut = { [weak self] in self?.serverEndedSession() }
@@ -178,8 +182,8 @@ public final class AccountSession {
     }
 
     /// The first state counts as well: the app may start without a network.
-    func networkChanged(isAvailable: Bool) {
-        player.networkChanged(isAvailable: isAvailable)
+    func networkChanged(isAvailable: Bool, isMetered: Bool = false) {
+        player.networkChanged(isAvailable: isAvailable, isMetered: isMetered)
         guard isAvailable else { return hadNoNetwork = true }
         outbox.wake()
         downloads.wake()

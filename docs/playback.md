@@ -88,10 +88,13 @@ after the song it followed, but none before the current entry.
   when it starts.
 - **Source**: a downloaded original if there is one that the engine can play.
   Otherwise the original when the engine can play it and it fits the quality
-  setting, else a transcode. A capped quality transcodes files that are
+  chosen for the network, else a transcode. A capped quality transcodes files that are
   lossless, of unknown bit rate, or above the cap. A file that cannot be played
   at the original quality is transcoded at 320 kbit/s. A download that turned
   out to be broken counts as none.
+- There are two **qualities**, one for a metered network: a cellular one, a
+  personal hotspot, or one in Low Data Mode. Without a network, the last one
+  counts. The web player has one.
 - While the player is [offline](#offline), only downloads and stations load.
 - An episode whose bookmark cannot be read starts where this device last knew
   it to be, else at its start.
@@ -105,7 +108,9 @@ after the song it followed, but none before the current entry.
   chosen again. One from the server stays when its download is complete before
   its turn, because a change that late could be heard.
 - A preload that fails is not repeated. The entry loads when its turn comes.
-- A new quality applies from the next load on, ReplayGain at once.
+- A new quality applies from the next load on, ReplayGain at once. A change of the
+  setting drops a preload, a change of the network keeps it: what is buffered
+  already costs nothing more.
 - **Radio** plays the station's own stream at the live edge. Pausing unloads
   it.
 

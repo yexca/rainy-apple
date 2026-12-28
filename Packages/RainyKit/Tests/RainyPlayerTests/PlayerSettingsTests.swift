@@ -6,6 +6,7 @@ struct PlayerSettingsTests {
     @Test func settingsReadBackTheSame() throws {
         var settings = PlayerSettings()
         settings.quality = .kbps192
+        settings.meteredQuality = .kbps128
         settings.transcodeFormat = .opus
         settings.replayGain = .album
         settings.preloadsNext = false
@@ -29,6 +30,13 @@ struct PlayerSettingsTests {
         expected.volume = 0.5
         expected.awayMinutes = 1
         #expect(settings == expected)
+    }
+
+    @Test(arguments: [#"{"quality": "192"}"#, #"{"quality": "192", "meteredQuality": "64"}"#])
+    func theQualityOfBeforeIsTheOneForEveryNetwork(stored: String) throws {
+        let settings = try JSONDecoder().decode(PlayerSettings.self, from: Data(stored.utf8))
+        #expect(settings.quality == .kbps192)
+        #expect(settings.meteredQuality == .kbps192)
     }
 
     @Test func numbersStayInTheirRange() {

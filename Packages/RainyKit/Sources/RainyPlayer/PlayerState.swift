@@ -44,6 +44,8 @@ struct PlayerState {
 
     /// What the system says. A station needs no more than this.
     var hasNetwork = true
+    /// Data may cost in this network, or in the last one while there is none.
+    var isMetered = false
     /// The server did not answer the last question, or there was no network since then.
     var isServerAway = false
     /// The number of the question on its way.
@@ -156,6 +158,8 @@ extension PlayerState {
 
     struct Preload: Equatable {
         let entry: QueueEntry.ID
+        /// Whether its source was chosen for a metered network.
+        let isMetered: Bool
         var load: Load
     }
 

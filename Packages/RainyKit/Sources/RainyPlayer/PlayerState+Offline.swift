@@ -73,8 +73,9 @@ extension PlayerState {
 // MARK: - While the connection is away
 
 extension PlayerState {
-    mutating func networkChanged(isAvailable: Bool) {
+    mutating func networkChanged(isAvailable: Bool, isMetered: Bool) {
         hasNetwork = isAvailable
+        if isAvailable { self.isMetered = isMetered }
         // Only an answer of the server ends this.
         if !isAvailable { isServerAway = true }
         // It is on its way through a network that is gone.

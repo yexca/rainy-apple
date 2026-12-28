@@ -7,16 +7,8 @@ struct PlaybackSettings: View {
 
     var body: some View {
         Section {
-            Picker("Streaming Quality", selection: $player.settings.quality) {
-                ForEach(StreamQuality.allCases, id: \.self) { quality in
-                    if let limit = quality.bitrateLimit {
-                        Text("\(limit) kbps").tag(quality)
-                    } else {
-                        Text("Original").tag(quality)
-                    }
-                }
-            }
-            .quietValue()
+            QualityPicker(title: quality, quality: $player.settings.quality)
+            QualityPicker(title: meteredQuality, quality: $player.settings.meteredQuality)
             Picker("Conversion Format", selection: $player.settings.transcodeFormat) {
                 ForEach(StreamFormat.allCases, id: \.self) { Text($0.name).tag($0) }
             }
@@ -25,10 +17,13 @@ struct PlaybackSettings: View {
             Text("Quality")
                 .foregroundStyle(.sectionTitle)
         } footer: {
-            Text("""
-            Original plays your files as they are. Songs above the limit, and formats this device can’t play, are \
-            converted by the server.
-            """)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("""
+                Original plays your files as they are. Songs above the limit, and formats this device can’t play, are \
+                converted by the server.
+                """)
+                Text(meteredNetworks)
+            }
             .foregroundStyle(.sectionTitle)
         }
         Section {
@@ -70,4 +65,18 @@ struct PlaybackSettings: View {
                 .foregroundStyle(.sectionTitle)
         }
     }
+    // A Mac has no cellular network of its own, but it can be on the hotspot of a phone.
+    #if os(macOS)
+    private let quality: LocalizedStringResource = "Streaming Quality"
+    private let meteredQuality: LocalizedStringResource = "Quality over Personal Hotspots"
+    private let meteredNetworks: LocalizedStringResource = """
+    Networks in Low Data Mode count as personal hotspots. A change applies from the next song on.
+    """
+    #else
+    private let quality: LocalizedStringResource = "Quality over Wi-Fi"
+    private let meteredQuality: LocalizedStringResource = "Quality over Cellular"
+    private let meteredNetworks: LocalizedStringResource = """
+    Personal hotspots and networks in Low Data Mode count as cellular. A change applies from the next song on.
+    """
+    #endif
 }

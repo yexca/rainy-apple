@@ -404,6 +404,12 @@ On an iPhone and an iPad, the settings are a sheet of the home page; on a Mac,
 they are a window of their own. What the listener chooses stays on the device
 and is for every account (`SettingsStore`).
 
+The quality of streams is chosen twice, for Wi-Fi and for cellular networks. As
+with [downloads](#downloads), personal hotspots and Low Data Mode count as
+cellular, and a Mac asks about hotspots. A device that knows only one choice, from
+before there were two, uses it for both. Downloads have the original quality
+whatever is chosen.
+
 The section "Downloads" has:
 
 - How much the complete files take.

@@ -37,10 +37,11 @@ final class Player {
         return new
     }
 
-    func change(_ change: (inout PlayerSettings) -> Void) {
+    @discardableResult
+    func change(_ change: (inout PlayerSettings) -> Void) -> [PlayerEffect] {
         var settings = state.settings
         change(&settings)
-        send(.change(settings))
+        return send(.change(settings))
     }
 
     /// Lets time pass and does what is due on the way.

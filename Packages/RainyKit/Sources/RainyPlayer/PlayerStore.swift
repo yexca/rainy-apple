@@ -194,7 +194,10 @@ extension PlayerStore {
     }
 
     /// The system has a network now, another one than before, or none. Call it for the first network, too.
-    public func networkChanged(isAvailable: Bool) { send(.networkChanged(isAvailable: isAvailable)) }
+    /// - Parameter isMetered: Data may cost there.
+    public func networkChanged(isAvailable: Bool, isMetered: Bool = false) {
+        send(.networkChanged(isAvailable: isAvailable, isMetered: isMetered))
+    }
 
     /// The app came to the front, or something else says that the server may answer again.
     public func checkConnection() { send(.connectionMayBeBack) }

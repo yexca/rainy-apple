@@ -28,7 +28,7 @@ enum PlayerEvent {
     case signal(LoadTicket, EngineSignal)
     case system(SystemAudioEvent)
     /// The system has a network, another one than before, or none.
-    case networkChanged(isAvailable: Bool)
+    case networkChanged(isAvailable: Bool, isMetered: Bool = false)
     /// The app came to the front, or something else says that the server may answer again.
     case connectionMayBeBack
     case enteredBackground

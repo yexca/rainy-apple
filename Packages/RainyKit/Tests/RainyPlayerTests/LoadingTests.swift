@@ -56,6 +56,34 @@ struct LoadingTests {
         ])
     }
 
+    @Test func theQualityFollowsTheNetworkFromTheNextLoadOn() {
+        let player = Player { $0.meteredQuality = .kbps128 }
+        let saving = Transcode(format: .mp3, bitrate: 128)
+        player.send(.networkChanged(isAvailable: true))
+        player.start(songs("a", "b", "c", "d"))
+        let leaving = player.send(.networkChanged(isAvailable: true, isMetered: true))
+        #expect(leaving.loads == [])
+        #expect(player.phase == .playing)
+        #expect(player.state.conversion == nil, "It goes on as it was loaded")
+
+        #expect(player.send(.next).loads.map(\.source) == [.transcode("b", saving, from: 0)])
+        #expect(player.state.conversion == saving)
+        player.send(.networkChanged(isAvailable: true))
+        #expect(player.state.conversion == saving)
+        #expect(player.send(.next).loads.map(\.source) == [.original("c")])
+        #expect(player.state.conversion == nil)
+    }
+
+    @Test func theQualityStaysWhileThereIsNoNetwork() {
+        let player = Player { $0.meteredQuality = .kbps128 }
+        player.send(.networkChanged(isAvailable: true, isMetered: true))
+        player.send(.networkChanged(isAvailable: false))
+        // The server may be on the same machine.
+        player.answer(.reachable)
+        player.send(.playList(songs("a"), startingAt: 0, shuffled: nil))
+        #expect(player.effects.loads.map(\.source.isTranscode) == [true])
+    }
+
     @Test func whatWouldBePlayedIsKnownBeforeItIsLoaded() {
         let player = Player()
         #expect(player.state.conversion == nil)
@@ -160,6 +188,18 @@ struct LoadingTests {
         #expect(effects.contains(.cancelPreload))
         #expect(effects.preloads.map(\.source) == change.preloads)
         #expect(player.phase == .playing)
+    }
+
+    @Test func anotherNetworkKeepsThePreload() {
+        let player = preloading(songs("a", "b")) { $0.meteredQuality = .kbps128 }
+        player.wait(165)
+        let effects = player.send(.networkChanged(isAvailable: true, isMetered: true))
+        #expect(!effects.contains(.cancelPreload))
+        #expect(effects.preloads == [])
+        // The listener's own change counts.
+        let changed = player.change { $0.quality = .kbps192 }
+        #expect(changed.contains(.cancelPreload))
+        #expect(changed.preloads.map(\.source) == [.transcode("b", Transcode(format: .mp3, bitrate: 128), from: 0)])
     }
 
     struct PreloadChange: CustomTestStringConvertible, Sendable {

@@ -5,6 +5,8 @@ import RainyModel
 /// changes. Shuffle belongs to the queue and is stored with it.
 public struct PlayerSettings: Equatable, Sendable {
     public var quality = StreamQuality.original
+    /// In place of `quality` where data may cost: over cellular, a personal hotspot, or in Low Data Mode.
+    public var meteredQuality = StreamQuality.original
     /// Used whenever the server transcodes.
     public var transcodeFormat = StreamFormat.mp3
     public var replayGain = ReplayGainMode.off
@@ -50,7 +52,7 @@ public enum RepeatMode: String, Codable, CaseIterable, Sendable { case off, all,
 // Another version of the app may have written them: a value it does not know leaves the default.
 extension PlayerSettings: Codable {
     private enum CodingKeys: CodingKey {
-        case quality, transcodeFormat, replayGain, preloadsNext
+        case quality, meteredQuality, transcodeFormat, replayGain, preloadsNext
         case skipsLongTracks, longTrackMinutes, skipsInstrumentals
         case repeatMode, isInfinite, volume, isMuted, stopsWhenAway, awayMinutes
     }
@@ -63,6 +65,9 @@ extension PlayerSettings: Codable {
             if let stored = try? values.decode(Value.self, forKey: key) { value = stored }
         }
         read(.quality, into: &settings.quality)
+        // There was one for every network before.
+        settings.meteredQuality = settings.quality
+        read(.meteredQuality, into: &settings.meteredQuality)
         read(.transcodeFormat, into: &settings.transcodeFormat)
         read(.replayGain, into: &settings.replayGain)
         read(.preloadsNext, into: &settings.preloadsNext)
