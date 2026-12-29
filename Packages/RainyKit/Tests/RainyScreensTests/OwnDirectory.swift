@@ -1,7 +1,7 @@
 import Testing
 @testable import KitSupport
 
-/// Gives every test a `TestDirectory`, and removes it when the test is over.
+/// Gives every test a `TestDirectory`, and removes it when the test is over. Only a few of them run at a time.
 struct OwnDirectory: SuiteTrait, TestTrait, TestScoping {
     var isRecursive: Bool { true }
 
@@ -11,14 +11,11 @@ struct OwnDirectory: SuiteTrait, TestTrait, TestScoping {
         performing function: @Sendable () async throws -> Void
     ) async throws {
         guard testCase != nil else { return try await function() }
-        let directory = TestDirectory()
-        do {
+        try await Crowd.shared.admit {
+            let directory = TestDirectory()
+            defer { await directory.remove() }
             try await TestDirectory.$current.withValue(directory) { try await function() }
-        } catch {
-            await directory.remove()
-            throw error
         }
-        await directory.remove()
     }
 }
 

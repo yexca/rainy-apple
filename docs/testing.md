@@ -55,6 +55,11 @@ These tests need no server and no network:
   wants it to.
 - `RainyModelTests/Fixtures` holds answers recorded from Rainy v0.4.4 with a
   synthetic library.
+- Limits of tests are in real time, so only a few tests with a session, a
+  database, or a player run at once: one for each processor, and at most 8
+  (`Crowd`). The traits `.ownDirectory` and `.uncrowded` see to that. A new suite
+  of that kind needs one of them, or it can fail on a slow machine such as the
+  runner of the CI.
 - A suite with `.ownDirectory` gives each test a directory (`TestDirectory`) and
   removes it afterwards. An archive that writes late cannot bring it back, and
   neither can a database that opens late.

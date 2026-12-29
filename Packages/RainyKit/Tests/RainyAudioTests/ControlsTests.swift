@@ -27,6 +27,7 @@ private final class Covers: Sendable {
     }
 }
 
+@Suite(.uncrowded)
 @MainActor
 struct ControlsTests {
     private let center = FakeCenter()
@@ -57,7 +58,7 @@ struct ControlsTests {
     )
 
     private func wait(for what: Comment, until isDone: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(20)
         while !isDone() {
             try #require(ContinuousClock.now < deadline, what)
             try await Task.sleep(for: .milliseconds(5))

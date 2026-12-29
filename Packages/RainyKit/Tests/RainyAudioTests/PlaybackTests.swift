@@ -130,8 +130,13 @@ struct PlaybackTests {
         try await Task.sleep(for: .milliseconds(600))
         #expect(rig.states.count == 1)
         let before = rig.log.count
+        let resumed = ContinuousClock.now
         rig.call { $0.play() }
-        try await rig.expect(.playing, after: before, at: position, within: 0.1)
+        let playing = try await rig.next(.playing, after: before)
+        // On a busy machine the report comes late, and the sound has moved on by then.
+        let passed = (playing.time - resumed) / .seconds(1)
+        let moved = try #require(playing.signal.position) - position
+        #expect(moved > -0.1 && moved < passed + 0.1, "\(moved) in \(passed) seconds")
     }
 
     @Test func `quick pausing and playing reports no pause`() async throws {
