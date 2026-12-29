@@ -55,6 +55,7 @@ public final class QueuePlayerEngine: AudioEngine {
     /// Checks that take a moment before something is reported. A new state of affairs cancels them.
     private var listening: Task<Void, Never>?
     private var doubting: Task<Void, Never>?
+    private var correcting: Task<Void, Never>?
 
     /// Has to happen before the process creates its first player object.
     private static let observation: Void = { AVPlayer.isObservationEnabled = true }()
@@ -209,8 +210,11 @@ public final class QueuePlayerEngine: AudioEngine {
         guard let current, current.request.ticket == ticket else { return }
         current.request.rate = rate
         adjustRate()
+        correcting?.cancel()
+        correcting = nil
         // While paused, this would start it.
         if player.rate != 0 { player.rate = reported == .playing ? Float(rate) : player.defaultRate }
+        if reported == .playing { watchRate(of: current) }
         if case .queued(let next, let queue) = upcoming, queue === player, next.request.rate != rate {
             preload(next.request)
         }
@@ -353,7 +357,10 @@ public final class QueuePlayerEngine: AudioEngine {
         watchingPlayer = Task { [weak self] in
             // The next item often becomes the current one only after the last one has reported its end.
             let changes = Observations {
-                (player.timeControlStatus, player.reasonForWaitingToPlay, player.currentItem.map(ObjectIdentifier.init))
+                (
+                    player.timeControlStatus, player.reasonForWaitingToPlay, player.rate,
+                    player.currentItem.map(ObjectIdentifier.init)
+                )
             }
             for await _ in changes { self?.look() }
         }
@@ -367,7 +374,11 @@ public final class QueuePlayerEngine: AudioEngine {
         else { return }
         switch player.timeControlStatus {
         case .playing:
-            if reported != .playing, !current.isSeeking { listen(to: current) }
+            if reported != .playing {
+                if !current.isSeeking { listen(to: current) }
+            } else if current.isFastTranscode || player.rate != Float(current.request.rate) {
+                watchRate(of: current)
+            }
         case .waitingToPlayAtSpecifiedRate:
             // The other reason, evaluating the buffering rate, is over in a moment, data or not.
             if player.reasonForWaitingToPlay == .toMinimizeStalls { reportStall() }
@@ -396,6 +407,35 @@ public final class QueuePlayerEngine: AudioEngine {
         }
     }
 
+    /// A transcode can refuse to play faster, and goes on at its own speed. And after a change of the rate, any item
+    /// can stand still although the queue player says that it plays. Both are over when it is told again, a moment
+    /// later.
+    private func watchRate(of load: Load) {
+        guard correcting == nil else { return }
+        correcting = Task { [weak self, weak load] in
+            var good = 0
+            // One that never takes its rate is left alone after some seconds.
+            for _ in 1...20 {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled, let self, let load else { return }
+                // Paused or waiting, it gets the rate with the next `playing`.
+                guard self.player.timeControlStatus == .playing, !load.isSeeking else { continue }
+                let rate = Float(load.request.rate)
+                if self.player.rate != rate {
+                    self.player.rate = rate
+                } else if load.item.timebase?.rate == 0 {
+                    self.player.pause()
+                    self.player.play()
+                } else {
+                    good += 1
+                    if good == 2 { return self.correcting = nil }
+                    continue
+                }
+                good = 0
+            }
+        }
+    }
+
     /// A pause counts once nothing has moved for a second. The system's reason for it, such as an interruption, can
     /// arrive after it, and the queue player goes through quick pausing and playing once more some time later.
     private func doubtPause() {
@@ -420,6 +460,8 @@ public final class QueuePlayerEngine: AudioEngine {
         listening = nil
         doubting?.cancel()
         doubting = nil
+        correcting?.cancel()
+        correcting = nil
     }
 
     // MARK: - Reporting
@@ -597,6 +639,8 @@ extension Load {
     fileprivate var isTranscode: Bool {
         if case .transcode = request.source { true } else { false }
     }
+
+    fileprivate var isFastTranscode: Bool { isTranscode && request.rate > 1 }
 
     /// Whether the item ended because its connection did. AVFoundation reports both alike.
     fileprivate var brokeOff: Bool {

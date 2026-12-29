@@ -109,6 +109,32 @@ final class Rig {
         return entry
     }
 
+    /// Waits for `playing` and checks that the sound goes on from a file time. On a busy machine the report comes late,
+    /// and the sound has moved on since `begin` by then.
+    func expectPlaying(
+        from time: TimeInterval,
+        since begin: ContinuousClock.Instant,
+        at rate: Double = 1,
+        after count: Int,
+        location: SourceLocation = #_sourceLocation
+    ) async throws {
+        let entry = try await next(.playing, after: count, at: location)
+        let moved = try #require(entry.signal.position, sourceLocation: location) - time
+        let passed = (entry.time - begin) / .seconds(1)
+        #expect(moved > -0.1 && moved < passed * rate + 0.1, "\(moved) in \(passed) seconds", sourceLocation: location)
+    }
+
+    /// The player's clock, and when it showed that. With an interruption between the two it looks again.
+    func readClock() -> (position: TimeInterval, time: ContinuousClock.Instant) {
+        var reading = (position: 0.0, time: ContinuousClock.now)
+        for _ in 1...20 {
+            reading.time = .now
+            reading.position = player.currentTime().seconds
+            if .now - reading.time < .milliseconds(5) { break }
+        }
+        return reading
+    }
+
     struct Timeout: Error {}
 
     enum Kind {

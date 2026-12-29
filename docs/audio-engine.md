@@ -96,6 +96,13 @@ the queue. This page holds the platform behavior its code depends on.
   it was recorded, because it has no length. Slower is fine, and so is any speed for
   a source with ranges. So a transcode starts at its own speed, and the engine raises
   it once sound is heard.
+- Right after its start a transcode can still refuse to play faster: the player changes
+  `rate` back to 1, with the reason `setRateFailed`, and says nothing else. The engine
+  sets it again after 0.3 seconds.
+- When the rate changes twice within about a tenth of a second, an item can stand still
+  while the player says that it plays: the `rate` of the item's `timebase` is 0. It
+  happens to transcodes, and less often to originals. The engine looks after 0.3 seconds,
+  then pauses and plays. The position can jump ahead by the time it stood still.
 - A transcode that is sought while it plays faster gets stuck. The engine pauses it
   before the seek and starts it as above.
 - `AVPlayer.defaultRate` holds the speed for the next `play()`; `rate` changes what
