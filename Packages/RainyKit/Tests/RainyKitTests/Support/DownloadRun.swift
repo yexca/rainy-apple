@@ -85,8 +85,6 @@ final class DownloadRun {
 }
 
 extension Downloads {
-    /// Nobody asks the server for anything small.
-    var isIdle: Bool { checkWork == nil && detailWork == nil && loudnessWork == nil }
     /// Nothing is left to do.
     var isDone: Bool {
         isIdle && checks.isEmpty && running.isEmpty && waitingCount == 0 && withoutDetails.isEmpty

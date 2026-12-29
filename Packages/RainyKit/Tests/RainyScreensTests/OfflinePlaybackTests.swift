@@ -37,8 +37,11 @@ struct OfflinePlaybackTests {
         }
         try await before(account)
         rainy.server.isOffline = true
-        account.player.checkConnection()
-        try await until { account.player.isOffline }
+        try await until {
+            // The answer to an earlier question may still be on its way, and nobody asks twice at a time.
+            if !account.player.isOffline { account.player.checkConnection() }
+            return account.player.isOffline
+        }
         return account
     }
 

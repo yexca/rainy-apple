@@ -19,6 +19,8 @@ final class Rig {
     private let muted: MutedPlayers
     private let engine: QueuePlayerEngine
     private var isCalling = false
+    /// When the engine was last asked for something that can move the sound.
+    private var asked = ContinuousClock.now
 
     init(_ server: LoopbackServer, session: (any AudioSession)? = nil, fadeTime: FadeTime = .system) {
         let muted = MutedPlayers()
@@ -44,13 +46,19 @@ final class Rig {
 
     /// Calls the engine. Every signal that comes before it returns is a failure.
     func call(_ body: (QueuePlayerEngine) -> Void) {
+        asked = .now
         isCalling = true
         body(engine)
         isCalling = false
     }
 
     func load(_ request: LoadRequest) { call { $0.load(request) } }
-    func preload(_ request: LoadRequest) { call { $0.preload(request) } }
+    func preload(_ request: LoadRequest) {
+        // What plays goes on as before.
+        let last = asked
+        call { $0.preload(request) }
+        asked = last
+    }
 
     func signals(_ ticket: Int) -> [EngineSignal] { log.filter { $0.ticket == ticket }.map(\.signal) }
 
@@ -94,7 +102,8 @@ final class Rig {
         return try #require(found)
     }
 
-    /// Waits like `next` and checks the file time that the signal carries.
+    /// Waits like `next` and checks the file time that the signal carries. Only for sound that stands still: while it
+    /// plays, use `expect(_:from:)`.
     @discardableResult
     func expect(
         _ kind: Kind,
@@ -109,19 +118,45 @@ final class Rig {
         return entry
     }
 
-    /// Waits for `playing` and checks that the sound goes on from a file time. On a busy machine the report comes late,
-    /// and the sound has moved on since `begin` by then.
-    func expectPlaying(
+    /// Waits like `next` and checks that the sound goes on from a file time.
+    ///
+    /// The signal carries where the sound is when the main actor gets to report it. On a busy machine that is late, and
+    /// the sound has moved on by then, but never further than the time that passed.
+    /// - Parameters:
+    ///   - other: Seconds of sound that play before that file time.
+    ///   - begin: When the sound could move at the earliest; nil for the last call of the engine.
+    @discardableResult
+    func expect(
+        _ kind: Kind,
+        of ticket: Int = 1,
+        after count: Int = 0,
         from time: TimeInterval,
-        since begin: ContinuousClock.Instant,
-        at rate: Double = 1,
-        after count: Int,
+        following other: TimeInterval = 0,
+        since begin: ContinuousClock.Instant? = nil,
+        rate: Double = 1,
         location: SourceLocation = #_sourceLocation
-    ) async throws {
-        let entry = try await next(.playing, after: count, at: location)
-        let moved = try #require(entry.signal.position, sourceLocation: location) - time
-        let passed = (entry.time - begin) / .seconds(1)
-        #expect(moved > -0.1 && moved < passed * rate + 0.1, "\(moved) in \(passed) seconds", sourceLocation: location)
+    ) async throws -> Entry {
+        let entry = try await next(kind, of: ticket, after: count, at: location)
+        let begin = begin ?? asked
+        #expect(
+            goesOn(entry, from: time, following: other, since: begin, rate: rate),
+            "\(entry.signal) after \((entry.time - begin) / .seconds(1)) seconds",
+            sourceLocation: location
+        )
+        return entry
+    }
+
+    /// The same for an entry that is there.
+    func goesOn(
+        _ entry: Entry,
+        from time: TimeInterval,
+        following other: TimeInterval = 0,
+        since begin: ContinuousClock.Instant? = nil,
+        rate: Double = 1
+    ) -> Bool {
+        guard let position = entry.signal.position else { return false }
+        let passed = (entry.time - (begin ?? asked)) / .seconds(1)
+        return position > time - 0.1 && position < time + (passed - other) * rate + 0.1
     }
 
     /// The player's clock, and when it showed that. With an interruption between the two it looks again.

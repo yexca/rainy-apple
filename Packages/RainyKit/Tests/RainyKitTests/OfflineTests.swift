@@ -189,6 +189,8 @@ struct OfflineTests {
         try await until { session.downloads.canDownload }
         session.downloads.download(Album(id: "a1"))
         try await until("the downloads") { session.downloads.isDone }
+        // The last answers may still be on their way to the database.
+        #expect(await session.downloads.write { _ in }.value)
         rainy.server.isOffline = true
         let services = AccountServices(
             client: session.client, outbox: session.outbox, downloads: session.downloads,

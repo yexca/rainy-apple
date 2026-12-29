@@ -41,9 +41,8 @@ struct RateTests {
             try await rig.next(.playing)
             try await expectRate(rate, of: rig)
             let before = rig.log.count
-            let sought = ContinuousClock.now
             rig.call { $0.seek(to: 10) }
-            try await rig.expectPlaying(from: 10, since: sought, at: rate, after: before)
+            try await rig.expect(.playing, after: before, from: 10, rate: rate)
             try await expectRate(rate, of: rig)
             states = rig.states
             // The seek itself is reported when it takes longer than a moment.

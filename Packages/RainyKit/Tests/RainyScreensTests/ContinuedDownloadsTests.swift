@@ -297,6 +297,7 @@ struct ContinuedDownloadsTests {
         #expect(task.ends == [false])
 
         // The downloads go on trying, as they do without a task.
+        try await until { account.session.downloads.hasGivenUp }
         rainy.server.isOffline = false
         account.session.downloads.wake()
         try await finish(account)
@@ -309,6 +310,7 @@ struct ContinuedDownloadsTests {
         rainy.server.isOffline = true
         open.finish()
         try await until { task.shown.last?.status == .waiting }
+        try await until { account.session.downloads.hasGivenUp && time.pauses.contains(.seconds(2)) }
         rainy.server.isOffline = false
         time.pass(2)
         try await finish(account)

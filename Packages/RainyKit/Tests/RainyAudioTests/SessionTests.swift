@@ -62,7 +62,7 @@ struct SessionTests {
         #expect(try await rig.next(.paused).signal == .paused(at: 5))
         session.isBusy = false
         rig.call { $0.play() }
-        try await rig.expect(.playing, at: 5)
+        try await rig.expect(.playing, from: 5)
     }
 
     @Test func `an interruption is reported as one, and playing takes the output back`() async throws {
@@ -96,17 +96,18 @@ struct SessionTests {
         rig.call { $0.setVolume(0.5, over: 0) }
         var before = rig.log.count
         rig.call { $0.seek(to: 18) }
-        try await rig.expect(.playing, after: before, at: 18)
+        try await rig.expect(.playing, after: before, from: 18)
         rig.preload(.original(2, "b", from: 19))
         before = rig.log.count
         session.send(.servicesReset)
-        try await rig.expect(.stalled, after: before, at: 18)
-        try await rig.expect(.playing, after: before, at: 18)
+        let stalled = try await rig.expect(.stalled, after: before, from: 18)
+        let position = try #require(stalled.signal.position)
+        try await rig.expect(.playing, after: before, from: position, since: stalled.time)
         #expect(rig.playersMade == 2)
         #expect(rig.player.volume == 0.5)
         #expect(session.activations == 2)
         try await rig.next(.ended, of: 1)
-        try await rig.expect(.playing, of: 2, at: 19)
+        try await rig.expect(.playing, of: 2, from: 19, following: 2)
     }
 
     @Test func `a paused load survives a reset of the media services`() async throws {
@@ -120,7 +121,7 @@ struct SessionTests {
         #expect(rig.states.count == 1)
         let before = rig.log.count
         rig.call { $0.play() }
-        try await rig.expect(.playing, after: before, at: 12)
+        try await rig.expect(.playing, after: before, from: 12)
     }
 
     #if !os(macOS)

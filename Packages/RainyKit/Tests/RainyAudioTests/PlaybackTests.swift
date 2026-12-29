@@ -14,7 +14,7 @@ struct PlaybackTests {
         let rig = Rig(server)
         rig.load(.original())
 
-        try await rig.expect(.playing, at: 0)
+        try await rig.expect(.playing, from: 0)
         try await rig.expect(.ended, at: 2)
         #expect(rig.states.count == 2, "\(rig.states)")
         #expect(server.requests.allSatisfy { $0.headers["cookie"] == "rainy_session=synthetic" })
@@ -24,7 +24,7 @@ struct PlaybackTests {
     func `an original can start inside the file`(pace: Int?) async throws {
         let rig = Rig(try await Music(seconds: 20, pace: pace).server())
         rig.load(.original(from: 18))
-        try await rig.expect(.playing, at: 18)
+        try await rig.expect(.playing, from: 18)
         try await rig.expect(.ended, at: 20)
     }
 
@@ -35,7 +35,7 @@ struct PlaybackTests {
         let server = try await Music().server()
         let rig = Rig(server)
         rig.load(LoadRequest(ticket: LoadTicket(number: 1), source: .file(url), start: 0.5))
-        try await rig.expect(.playing, at: 0.5)
+        try await rig.expect(.playing, from: 0.5)
         try await rig.next(.ended)
         #expect(server.requests.isEmpty)
     }
@@ -44,7 +44,7 @@ struct PlaybackTests {
         let server = try await Music(seconds: 10).server()
         let rig = Rig(server)
         rig.load(.transcode(from: 7, fileDuration: 10))
-        try await rig.expect(.playing, at: 7)
+        try await rig.expect(.playing, from: 7)
         try await rig.expect(.ended, at: 10)
         #expect(Set(server.streams) == ["/live/a@7.0"])
     }
@@ -130,9 +130,8 @@ struct PlaybackTests {
         try await Task.sleep(for: .milliseconds(600))
         #expect(rig.states.count == 1)
         let before = rig.log.count
-        let resumed = ContinuousClock.now
         rig.call { $0.play() }
-        try await rig.expectPlaying(from: position, since: resumed, after: before)
+        try await rig.expect(.playing, after: before, from: position)
     }
 
     @Test func `quick pausing and playing reports no pause`() async throws {
@@ -172,7 +171,7 @@ struct PlaybackTests {
         try await Task.sleep(for: .seconds(1))
         #expect(rig.log.isEmpty)
         rig.call { $0.play() }
-        try await rig.expect(.playing, at: 0)
+        try await rig.expect(.playing, from: 0)
     }
 
     // MARK: - Radio
@@ -192,7 +191,7 @@ struct PlaybackTests {
         #expect(rig.player.items().isEmpty)
         let before = rig.log.count
         rig.call { $0.play() }
-        try await rig.expect(.playing, after: before, at: 0)
+        try await rig.expect(.playing, after: before, from: 0)
         #expect(server.streams.count > requests)
     }
 

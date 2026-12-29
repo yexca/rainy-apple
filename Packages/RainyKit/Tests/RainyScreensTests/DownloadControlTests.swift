@@ -341,6 +341,7 @@ struct DownloadControlTests {
         try await until { account.downloadActivity?.pause == .noAnswer }
         #expect(account.downloadActivity?.canRetry == true)
         #expect(account.downloadActivity?.remaining == 2)
+        try await until { account.session.downloads.hasGivenUp }
         rainy.server.isOffline = false
         open.finish()
         account.retryDownloads()

@@ -60,6 +60,13 @@ These tests need no server and no network:
   (`Crowd`). The traits `.ownDirectory` and `.uncrowded` see to that. A new suite
   of that kind needs one of them, or it can fail on a slow machine such as the
   runner of the CI.
+- The sound goes on while a report waits for a busy main actor. A test of
+  `RainyAudio` says from where the sound goes on (`expect(_:from:)`), and any
+  position counts that it can have reached since. What only a quick report can
+  show is measured up to three times.
+- With `ManualTime`, a request that fails late waits for a time that nobody lets
+  pass. Before a test brings its server back, it waits until everything that was
+  on its way has failed (`hasGivenUp`, or `flush()` of the outbox).
 - A suite with `.ownDirectory` gives each test a directory (`TestDirectory`) and
   removes it afterwards. An archive that writes late cannot bring it back, and
   neither can a database that opens late.
