@@ -21,6 +21,7 @@ final class DownloadingTests {
     ) async throws -> LoopbackServer {
         let song = file ?? song
         let cuts = Mutex(cuts)
+        let part = self.file
         return try await LoopbackServer { request, reply in
             var headers = ["Content-Type": "audio/flac", "Content-Disposition": "attachment; filename=\"a.flac\""]
             headers["ETag"] = etag
@@ -36,7 +37,10 @@ final class DownloadingTests {
             let cut = cuts.withLock { $0.isEmpty ? nil : $0.removeFirst() }
             guard let cut else { return try await reply.write(body) }
             try await reply.write(body.prefix(cut))
-            try await Task.sleep(for: .milliseconds(50))
+            // What the client has not taken yet is lost when the connection breaks.
+            while (try? Data(contentsOf: part))?.count != song.count - body.count + cut {
+                try await Task.sleep(for: .milliseconds(10))
+            }
             reply.cut()
         }
     }

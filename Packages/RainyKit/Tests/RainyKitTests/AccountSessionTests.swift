@@ -303,6 +303,8 @@ struct AccountSessionTests {
         await session.outbox.add(.play("t1"))
         await session.outbox.setStar("a1" as Album.ID, true)
         #expect(session.unsentCount == 2)
+        // A try that began without the server would be the one that signing out waits for.
+        await session.outbox.flush()
         rainy.server.isOffline = false
         #expect(try await session.signOut())
         #expect(session.unsentCount == 0)

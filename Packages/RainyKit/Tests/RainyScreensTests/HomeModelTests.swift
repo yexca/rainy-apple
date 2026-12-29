@@ -132,7 +132,7 @@ struct HomeModelTests {
         let recap = try #require(model.recap)
         #expect(recap.month == CalendarMonth(year: 2026, month: 9))
         #expect(recap.artist == "Rain")
-        let request = try #require(rainy.server.requests.last)
+        let request = try #require(rainy.server.requests.last { $0.path == "/api/listening/report" })
         #expect(request.query["from"] == "1788188400000", "Midnight in Tokyo")
         #expect(request.query["to"] == "1790780400000")
         _ = await model.loadRecap(at: midnight, in: Self.tokyo, from: account)

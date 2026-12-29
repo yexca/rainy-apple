@@ -376,6 +376,8 @@ struct OutboxTests {
         #expect(second.outbox.star(type: "track", id: "t1") == false)
         await tap
         #expect(second.outbox.star(type: "track", id: "t2") == true)
+        // A try that began without the server would be the one the next line waits for.
+        await second.outbox.flush()
         rainy.server.isOffline = false
         await second.outbox.flush()
         #expect(rainy.now.stars == ["track/t2"])
@@ -552,6 +554,8 @@ struct OutboxTests {
         try await store.fill()
         await first.outbox.setStar("t1" as Track.ID, false)
         await first.outbox.add(.position("e1", milliseconds: nil))
+        // A try that began without the server would be the one the next line waits for.
+        await first.outbox.flush()
         rainy.server.isOffline = false
         await first.outbox.flush()
         #expect(first.outbox.changes.isEmpty)

@@ -399,7 +399,9 @@ struct DownloadChecksTests {
         #expect(run.downloads.song("s1") == nil)
         #expect(run.outbox.changes.count == 2)
 
-        // Taken in the end, which changes nothing any more.
+        // Taken in the end, which changes nothing any more. A try that is still refused would be the one the next line
+        // waits for.
+        await run.outbox.flush()
         rainy.change { $0.intercept = nil }
         await run.outbox.flush()
         try await run.finish()

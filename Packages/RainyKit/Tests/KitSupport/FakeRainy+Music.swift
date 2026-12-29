@@ -138,8 +138,8 @@ extension FakeRainy {
         try await reply.begin(status, headers: headers, length: body.count)
         guard let cut, cut < body.count else { return try await reply.write(Data(body)) }
         try await reply.write(Data(body.prefix(cut)))
-        // What was sent has to arrive before the connection breaks.
-        try await Task.sleep(for: .milliseconds(50))
+        // What was sent has to arrive before the connection breaks, also on a busy machine.
+        try await Task.sleep(for: .milliseconds(300))
         reply.cut()
     }
 }

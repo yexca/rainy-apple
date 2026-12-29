@@ -79,13 +79,14 @@ struct ListeningModelTests {
     private var reports: Int { rainy.count("GET /api/listening/report") }
     private var plays: Int? { model.report.value?.totals.plays }
 
-    @Test func itBeginsWithTheLast30Days() async {
+    @Test func itBeginsWithTheLast30Days() async throws {
         play([friday - 60, friday - 29 * 86_400, friday - 30 * 86_400])
         #expect(await load() == midnight)
         #expect(model.period == .days(30))
         #expect(plays == 2)
-        #expect(rainy.server.requests.last?.query["tz"] == "Asia/Tokyo")
-        #expect(rainy.server.requests.last?.query["to"] == nil)
+        let request = try #require(rainy.server.requests.last { $0.path == "/api/listening/report" })
+        #expect(request.query["tz"] == "Asia/Tokyo")
+        #expect(request.query["to"] == nil)
         #expect(rainy.count("GET /api/listening/history") == 0, "Nobody looks at it")
         #expect(model.days?.lowerBound == PartialDate(tag: "2026-09-03"))
         #expect(model.span?.years == [2026])

@@ -4,12 +4,14 @@ import Synchronization
 import Testing
 @testable import RainyPlayer
 
-/// Lets other tasks run until something is true.
+/// Lets other tasks run until something is true. Nobody here waits for anything but them, so the limit is the time the
+/// process works, which does not depend on what else the machine does.
 @MainActor
 func until(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
-    let deadline = ContinuousClock.now + .seconds(60)
+    let work = { clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) / 1_000_000_000 }
+    let deadline = work() + 60
     while !condition() {
-        guard ContinuousClock.now < deadline else {
+        guard work() < deadline else {
             Issue.record("It never happened", sourceLocation: sourceLocation)
             return
         }

@@ -170,7 +170,9 @@ struct AccountTests {
         await account.session.close()
         let next = try await Account.signedIn(to: rainy, in: account.session.directory).session
         account.change(to: next)
-        // Not before, or the account that `signedIn` made could be told.
+        // Not before, or the account that `signedIn` made could be told. And a try that began without the server would
+        // be the one the last line waits for.
+        await next.outbox.flush()
         rainy.server.isOffline = false
         await next.outbox.flush()
         #expect(account.stars.isStarred(FakeRainy.tracks[0]))
