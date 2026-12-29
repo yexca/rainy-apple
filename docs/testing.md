@@ -60,6 +60,8 @@ These tests need no server and no network:
   (`Crowd`). The traits `.ownDirectory` and `.uncrowded` see to that. A new suite
   of that kind needs one of them, or it can fail on a slow machine such as the
   runner of the CI.
+- The runner can stand still for longer than such a limit. A test that waits uses
+  `Patience`, which counts the time between two looks only up to 0.1 seconds.
 - The sound goes on while a report waits for a busy main actor. A test of
   `RainyAudio` says from where the sound goes on (`expect(_:from:)`), and any
   position counts that it can have reached since. What only a quick report can

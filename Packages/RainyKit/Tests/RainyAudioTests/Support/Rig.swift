@@ -3,6 +3,7 @@ import LoopbackServer
 import RainyModel
 import RainyPlayer
 import Testing
+@testable import KitSupport
 @testable import RainyAudio
 
 /// An engine without sound, and a log of what it reports.
@@ -71,9 +72,9 @@ final class Rig {
         at location: SourceLocation = #_sourceLocation,
         until isDone: () -> Bool
     ) async throws {
-        let deadline = ContinuousClock.now + limit
+        var patience = Patience(limit)
         while !isDone() {
-            guard ContinuousClock.now < deadline else {
+            guard patience.lasts() else {
                 Issue.record("""
                     Timed out waiting for \(what). \(log.map { "\($0.ticket): \($0.signal)" }) \
                     \(player.items().count) items, status \(player.timeControlStatus.rawValue), rate \(player.rate), \

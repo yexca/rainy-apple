@@ -58,9 +58,10 @@ struct ControlsTests {
     )
 
     private func wait(for what: Comment, until isDone: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(20)
+        var patience = Patience(.seconds(20))
         while !isDone() {
-            try #require(ContinuousClock.now < deadline, what)
+            let isEarly = patience.lasts()
+            try #require(isEarly, what)
             try await Task.sleep(for: .milliseconds(5))
         }
     }

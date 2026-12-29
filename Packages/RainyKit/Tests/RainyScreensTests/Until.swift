@@ -1,4 +1,5 @@
 import Testing
+@testable import KitSupport
 
 /// Lets time pass until something is true.
 @MainActor
@@ -8,9 +9,10 @@ func until(
     _ condition: () -> Bool,
     sourceLocation: SourceLocation = #_sourceLocation
 ) async throws {
-    let deadline = ContinuousClock.now + limit
+    var patience = Patience(limit)
     while !condition() {
-        try #require(ContinuousClock.now < deadline, what, sourceLocation: sourceLocation)
+        let isEarly = patience.lasts()
+        try #require(isEarly, what, sourceLocation: sourceLocation)
         try await Task.sleep(for: .milliseconds(5))
     }
 }
